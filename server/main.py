@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -125,6 +126,7 @@ def ensure_llm_server() -> bool:
     log = open(logpath, "ab")
     cmd = [LLAMA_BIN, "-m", LLM_GGUF, "--host", "127.0.0.1", "--port", port, "-ngl", "99",
            "-c", "4096", "-t", "8", "--jinja", "--alias", LLM_MODEL_NAME]
+    cmd += shlex.split(os.environ.get("KOTOBA_LLM_ARGS", ""))
     _llm_proc = subprocess.Popen(cmd, stdout=log, stderr=log)
     llm.model = LLM_MODEL_NAME
     for _ in range(120):

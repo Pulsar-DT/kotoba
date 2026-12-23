@@ -188,20 +188,24 @@ The final 2B has learned the output contract, dialogue voice and correction shap
 
 For the desktop/server brain the intended upgrade is **Gemma 4 26B A4B** (MoE, 30 layers, 128 experts top-8, 262k context), using the community fine-tune `huihui-ai/Huihui-gemma-4-26B-A4B-it-abliterated` (Apache-2.0).
 
-Status:
+**Training status: no Gemma fine-tune has been trained.** The 2B model above is the only model trained in this repo. What runs for the desktop 26B option is the pre-quantized community GGUF, used for inference only.
 
-- The bf16 weights are ~52 GB and do not fit on the 16 GB RX 6900 XT for full fine-tuning. QLoRA is also not practical here: bitsandbytes 4-bit works on ROCm in this environment, but transformers' Gemma 4 MoE experts are raw parameters rather than `Linear` layers, and Unsloth's guidance is >40 GB for 26B-A4B LoRA (MoE QLoRA not recommended). Training a 26B adapter would need a bigger GPU or a custom expert-quantized trainer.
-- A pre-quantized GGUF is available and downloaded separately: `gemma-4-26B-A4B-it-UD-IQ4_XS.gguf` (~13.4 GB) from `groxaxo/Huihui-gemma-4-26B-A4B-it-abliterated-GGUF`. It fits the desktop GPU for serving.
-- The backend is model-agnostic. Point it at the 26B GGUF (served on `:8088` with alias `gemma26`) instead of the 2B:
+Why 26B was not trained here:
+
+- The bf16 weights are ~52 GB and do not fit on the 16 GB RX 6900 XT for full fine-tuning. QLoRA is also not practical on this box: bitsandbytes 4-bit works on ROCm in this environment, but transformers' Gemma 4 MoE experts are raw parameters rather than `Linear` layers, and Unsloth's guidance is >40 GB for 26B-A4B LoRA (MoE QLoRA not recommended). Training a 26B adapter would need a bigger GPU (or a custom expert-quantized trainer, which this repo does not implement).
+- A pre-quantized GGUF was downloaded separately for inference: `gemma-4-26B-A4B-it-UD-IQ4_XS.gguf` (~13.4 GB) from `groxaxo/Huihui-gemma-4-26B-A4B-it-abliterated-GGUF`. It fits the 16 GB desktop GPU and serves at ~1.5–2 s per reply (thinking disabled).
+- On the same held-out eval: JSON valid 1.0, schema complete 1.0; open-ended answers are far more accurate than the 2B. On `correction_gold` it marked many error-containing sentences as already natural (0/36 expected corrections flagged), so it is much more permissive than the tuned 2B; prompt tuning or a future fine-tune would be needed to make it a strict corrector.
+- The backend is model-agnostic. Stop the 2B service, put the GGUF path in `KOTOBA_LLM_GGUF`, and let the backend spawn it with `--reasoning-budget 0`:
 
 ```sh
-~/llm/llamacpp/llama-b12810/llama-server \
-  -m /path/to/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf \
-  --host 127.0.0.1 --port 8088 -ngl 99 -c 4096 --jinja --alias gemma26 &
-KOTOBA_LLM_MODEL_NAME=gemma26 KOTOBA_SPAWN_LLM=0 scripts/run_server.sh
+systemctl --user stop kotoba.service
+KOTOBA_LLM_GGUF=/path/to/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf \
+KOTOBA_LLM_MODEL_NAME=gemma26 \
+KOTOBA_LLM_ARGS="--reasoning-budget 0" \
+scripts/run_server.sh
 ```
 
-Gemma 4's chat template enables a thinking mode by default; send `chat_template_kwargs: {"enable_thinking": false}` (or use `/no_think` conventions in the prompt) when serving it for the strict one-object JSON contract, otherwise replies can spend their token budget in reasoning and return empty content.
+Gemma 4's chat template enables a thinking mode by default; `--reasoning-budget 0` (or `chat_template_kwargs: {"enable_thinking": false}` in the request) disables it so replies don't spend the token budget in reasoning and return empty content.
 
 ## Phone (Denial, Pixel 7 Pro / Arch Linux ARM)
 
