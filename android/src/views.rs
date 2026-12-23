@@ -97,11 +97,23 @@ pub fn RubyText(text: String, reading: String, class_name: Option<String>) -> El
         && mostly_japanese(&text);
 
     if show_ruby {
-        rsx! {
-            span { class: "{cls}",
-                ruby { class: "jp-ruby",
-                    "{text}"
-                    rt { "{reading}" }
+        // Long sentences wrap awkwardly inside a single HTML <ruby> element in WebView;
+        // render a clean stacked furigana reading line above sentences and keep inline
+        // <ruby> for compact words/vocab cards.
+        if text.chars().count() > 8 {
+            rsx! {
+                div { class: "jp-ruby-block",
+                    div { class: "jp-reading", "{reading}" }
+                    div { class: "{cls}", "{text}" }
+                }
+            }
+        } else {
+            rsx! {
+                span { class: "{cls}",
+                    ruby { class: "jp-ruby",
+                        "{text}"
+                        rt { "{reading}" }
+                    }
                 }
             }
         }
@@ -1290,7 +1302,7 @@ pub fn VocabView(mut state: AppState) -> Element {
                         }
                     }
                 } else {
-                    if v.loading {
+                    if v.loading && v.cards.is_empty() {
                         div { class: "muted", "Loading vocabulary..." }
                     }
 

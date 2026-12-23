@@ -15,7 +15,7 @@ services:
       args:
         VOICE_EXTRA: ${VOICE_EXTRA:-kokoro}
     ports:
-      - "${VOICE_PORT:-8880}:8880"
+      - "${VOICE_PORT:-18473}:18473"
     environment:
       VOICE_BACKEND: ${VOICE_BACKEND:-kokoro}
       VOICE_MODEL: ${VOICE_MODEL:-}
@@ -36,7 +36,7 @@ services:
         VOICE_EXTRA: ${VOICE_EXTRA:-qwen3_tts}
         TORCH_BACKEND: cuda
     ports:
-      - "${VOICE_PORT:-8880}:8880"
+      - "${VOICE_PORT:-18473}:18473"
     environment:
       VOICE_BACKEND: ${VOICE_BACKEND:-qwen3_tts}
       VOICE_MODEL: ${VOICE_MODEL:-Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice}
@@ -64,7 +64,7 @@ services:
         VOICE_EXTRA: ${VOICE_EXTRA:-qwen3_tts}
         TORCH_BACKEND: rocm
     ports:
-      - "${VOICE_PORT:-8880}:8880"
+      - "${VOICE_PORT:-18473}:18473"
     environment:
       VOICE_BACKEND: ${VOICE_BACKEND:-qwen3_tts}
       VOICE_MODEL: ${VOICE_MODEL:-Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice}

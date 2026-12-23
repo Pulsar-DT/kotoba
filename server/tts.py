@@ -64,7 +64,7 @@ TTS_BACKEND_META: dict[str, dict[str, Any]] = {
     "qwen3_tts": {
         "label": "Qwen3-TTS (0.6B / 1.7B)",
         "languages": ["ja", "en", "zh", "ko", "es", "fr", "de", "it", "pt", "ru"],
-        "default_url": "http://127.0.0.1:8880/v1",
+        "default_url": "http://127.0.0.1:18473/v1",
         "default_model": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
         "default_voice": "Vivian",
         "notes": "Apache 2.0; high-naturalness prosody via in-process `qwen_tts` or HTTP sidecar.",
@@ -96,7 +96,7 @@ TTS_BACKEND_META: dict[str, dict[str, Any]] = {
     "openai_compat": {
         "label": "OpenAI-Compatible TTS",
         "languages": ["*"],
-        "default_url": "http://127.0.0.1:8880/v1",
+        "default_url": "http://127.0.0.1:18473/v1",
         "default_model": "tts-1",
         "default_voice": "alloy",
         "notes": "Any `/v1/audio/speech` server (Speaches, Kokoro-FastAPI, OpenAI, etc.).",

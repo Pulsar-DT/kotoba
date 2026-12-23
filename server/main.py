@@ -166,8 +166,8 @@ def _preload():
     except Exception as e:  # noqa: BLE001
         print("ASR preload:", e, flush=True)
     try:
-        get_pron()
-        print("Pronunciation model loaded on", _pron.device, flush=True)
+        pron = get_pron()
+        print("Pronunciation model loaded on", getattr(pron, "device", "auto"), flush=True)
     except Exception as e:  # noqa: BLE001
         print("Pronunciation preload failed:", e, flush=True)
     try:

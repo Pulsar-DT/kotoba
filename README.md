@@ -98,7 +98,7 @@ flowchart LR
     end
 
     LLM["BYO-LLM (OpenAI-compatible)\nllama.cpp · Ollama · OpenRouter · OpenAI"]
-    Voice["kotoba-voice (:8880)\nStandalone/Sidecar TTS\nCUDA · ROCm · Metal · CPU"]
+    Voice["kotoba-voice (:18473)\nStandalone/Sidecar TTS\nCUDA · ROCm · Metal · CPU"]
 
     Core -- "HTTP/JSON (LAN / Tailscale)" --> API
     Tools -- "Native tools / tool_calls" --> LLM
@@ -133,7 +133,7 @@ Run the main server with BYO-LLM (OpenRouter, OpenAI, Ollama, or `--profile loca
 ```sh
 KOTOBA_LLM_API_KEY=sk-... \
 KOTOBA_TTS_BACKEND=openai_compat \
-KOTOBA_TTS_URL=http://kotoba-voice-gpu:8880/v1 \
+KOTOBA_TTS_URL=http://kotoba-voice-gpu:18473/v1 \
   docker compose --profile voice-gpu up -d --build
 ```
 

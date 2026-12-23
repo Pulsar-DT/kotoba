@@ -27,22 +27,22 @@ VOICE_BACKEND=kokoro VOICE_EXTRA=kokoro \
 Then on the main Kotoba server, set:
 ```bash
 KOTOBA_TTS_BACKEND=openai_compat
-KOTOBA_TTS_URL=http://<VOICE_HOST_IP>:8880/v1
+KOTOBA_TTS_URL=http://<VOICE_HOST_IP>:18473/v1
 KOTOBA_TTS_API_KEY=my-secret
 ```
 
 ### Run as a sidecar in the main `docker-compose.yml`
 ```bash
 # Main server + NVIDIA GPU voice sidecar:
-KOTOBA_TTS_BACKEND=openai_compat KOTOBA_TTS_URL=http://kotoba-voice-gpu:8880/v1 \
+KOTOBA_TTS_BACKEND=openai_compat KOTOBA_TTS_URL=http://kotoba-voice-gpu:18473/v1 \
   docker compose --profile voice-gpu up -d --build
 
 # Main server + AMD ROCm GPU voice sidecar:
-KOTOBA_TTS_BACKEND=openai_compat KOTOBA_TTS_URL=http://kotoba-voice-amd:8880/v1 \
+KOTOBA_TTS_BACKEND=openai_compat KOTOBA_TTS_URL=http://kotoba-voice-amd:18473/v1 \
   docker compose --profile voice-amd up -d --build
 
 # Main server + CPU voice sidecar:
-KOTOBA_TTS_BACKEND=openai_compat KOTOBA_TTS_URL=http://kotoba-voice:8880/v1 \
+KOTOBA_TTS_BACKEND=openai_compat KOTOBA_TTS_URL=http://kotoba-voice:18473/v1 \
   docker compose --profile voice up -d --build
 ```
 
@@ -55,7 +55,7 @@ Point the main Kotoba server at any remote TTS host using either **environment v
 ```bash
 # Example: Qwen3-TTS running on a separate GPU machine (192.168.1.50 or Tailscale IP)
 export KOTOBA_TTS_BACKEND=qwen3_tts
-export KOTOBA_TTS_URL=http://192.168.1.50:8880/v1
+export KOTOBA_TTS_URL=http://192.168.1.50:18473/v1
 export KOTOBA_TTS_MODEL=Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice
 export KOTOBA_TTS_VOICE=Vivian
 export KOTOBA_TTS_API_KEY=""   # optional bearer token
@@ -69,7 +69,7 @@ curl -X PUT http://127.0.0.1:18472/api/config/tts \
   -H "Authorization: Bearer $KOTOBA_API_TOKEN" \
   -d '{
     "backend": "qwen3_tts",
-    "base_url": "http://192.168.1.50:8880/v1",
+    "base_url": "http://192.168.1.50:18473/v1",
     "model": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
     "voice": "Vivian"
   }'
@@ -116,7 +116,7 @@ def speech(req: SpeechReq):
 ```
 
 ```bash
-uvicorn qwen3_tts_server:app --host 0.0.0.0 --port 8880
+uvicorn qwen3_tts_server:app --host 0.0.0.0 --port 18473
 ```
 
 **On the main Kotoba server:**

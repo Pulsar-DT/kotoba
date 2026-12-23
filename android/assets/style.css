@@ -317,12 +317,25 @@ html, body {
 ruby.jp-ruby {
     ruby-position: over;
     ruby-align: center;
-    line-height: 2.1;
+    line-height: 1.9;
 }
 
 ruby.jp-ruby rt {
     font-size: 0.62em;
     color: var(--muted);
+    font-weight: 400;
+}
+
+.jp-ruby-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.jp-reading {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
     font-weight: 400;
 }
 

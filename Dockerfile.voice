@@ -6,7 +6,7 @@ ARG TORCH_BACKEND=cpu
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/cache/huggingface \
-    VOICE_PORT=8880
+    VOICE_PORT=18473
 
 WORKDIR /app
 
@@ -47,9 +47,9 @@ RUN if [ "$VOICE_EXTRA" = "kokoro" ]; then \
 
 COPY server/__init__.py server/tts.py server/voice_server.py ./server/
 
-EXPOSE 8880
+EXPOSE 18473
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8880/health || exit 1
+    CMD curl -fsS http://127.0.0.1:18473/health || exit 1
 
-CMD ["uvicorn", "server.voice_server:app", "--host", "0.0.0.0", "--port", "8880"]
+CMD ["uvicorn", "server.voice_server:app", "--host", "0.0.0.0", "--port", "18473"]

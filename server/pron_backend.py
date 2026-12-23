@@ -38,6 +38,10 @@ PUNCT_RE = re.compile(r"[\s、。，．！？!?.,・「」『』（）()\[\]【�
 class PronunciationBackend(ABC):
     """Abstract interface for all Kotoba pronunciation assessment backends."""
 
+    @property
+    def device(self) -> str:
+        return "cpu"
+
     @abstractmethod
     def analyze(
         self,
@@ -65,6 +69,12 @@ class Wav2Vec2Backend(PronunciationBackend):
         self._model_dir = model_dir or os.environ.get("KOTOBA_PRON_MODEL_DIR", "")
         self._device = device
         self._prefer_gpu = prefer_gpu
+
+    @property
+    def device(self) -> str:
+        if self._analyzer is not None and hasattr(self._analyzer, "device"):
+            return str(self._analyzer.device)
+        return str(self._device or ("cuda" if self._prefer_gpu else "cpu"))
 
     def _get_analyzer(self) -> Any:
         if self._analyzer is None:

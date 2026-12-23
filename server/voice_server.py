@@ -1,7 +1,7 @@
 """Standalone Kotoba Voice Model Hoster (OpenAI-compatible /v1/audio/speech).
 
 Run standalone on a GPU/CPU host or as a Docker sidecar:
-  VOICE_BACKEND=qwen3_tts uvicorn server.voice_server:app --host 0.0.0.0 --port 8880
+  VOICE_BACKEND=qwen3_tts uvicorn server.voice_server:app --host 0.0.0.0 --port 18473
 """
 from __future__ import annotations
 
@@ -97,4 +97,4 @@ def audio_speech(req: OpenAISpeechRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("server.voice_server:app", host="0.0.0.0", port=int(os.environ.get("VOICE_PORT", "8880")), log_level="info")
+    uvicorn.run("server.voice_server:app", host="0.0.0.0", port=int(os.environ.get("VOICE_PORT", "18473")), log_level="info")

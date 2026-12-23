@@ -48,7 +48,7 @@ from train.gen_tool_data import (  # noqa: E402
 VALID_MODES = ("chat", "pronunciation", "reading", "translation", "vocab_review")
 NON_JA_SKIP_TOOLS = {"log_error", "resolve_error", "set_level", "next_translation_prompt", "speak_example"}
 TEACHER_TOOLS_BY_MODE = {
-    "chat": ["lookup_word", "add_vocab", "record_vocab_review", "get_due_vocab", "start_drill", "start_scenario", "complete_scenario_goal", "get_learner_profile"],
+    "chat": ["lookup_word", "add_vocab", "record_vocab_review", "get_due_vocab", "start_drill", "start_scenario", "complete_scenario_goal", "get_learner_profile", "mark_known_up_to_tier", "save_pair_note", "delete_pair_note"],
     "pronunciation": ["repeat_drill_item", "advance_drill_item", "end_drill", "log_error", "resolve_error", "get_learner_profile"],
     "reading": ["generate_reading_passage", "highlight_reading_segment", "end_drill", "record_vocab_review"],
     "translation": ["grade_translation", "record_vocab_review", "end_drill"],
