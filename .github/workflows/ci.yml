@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-and-packs:
+    name: Python tests & pack validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi httpx pydantic numpy soundfile pykakasi jamdict jamdict-data uvicorn pytest
+
+      - name: Validate all 24 language packs & pair overlays
+        run: python scripts/validate_pack.py
+
+      - name: Run pytest suite
+        run: PYTHONPATH=. pytest -v tests/
+
+  rust-client-and-android:
+    name: Rust kotoba-client tests & Android check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux audio dev headers (for cpal check)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            kotoba-client -> kotoba-client/target
+            android -> android/target
+
+      - name: Test shared kotoba-client crate
+        run: cargo test --manifest-path kotoba-client/Cargo.toml
+
+      - name: Check Android Dioxus Mobile crate
+        run: cargo check --manifest-path android/Cargo.toml
+
+  docker-compose-lint:
+    name: Docker Compose validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docker-compose files
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.voice.yml config -q

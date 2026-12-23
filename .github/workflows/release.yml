@@ -1,0 +1,213 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify:
+    name: Pre-release verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi httpx pydantic numpy soundfile pykakasi jamdict jamdict-data uvicorn pytest
+
+      - name: Validate language packs
+        run: python scripts/validate_pack.py
+
+      - name: Run Python test suite
+        run: PYTHONPATH=. pytest -v tests/
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test kotoba-client
+        run: cargo test --manifest-path kotoba-client/Cargo.toml
+
+  build-packs:
+    name: Bundle language packs
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package language packs
+        run: |
+          TAG="${GITHUB_REF_NAME:-dev}"
+          tar -czf "kotoba-packs-${TAG}.tar.gz" packs/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-packs
+          path: kotoba-packs-*.tar.gz
+
+  build-android:
+    name: Build Android APK
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager --install "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install dioxus-cli
+        run: cargo install dioxus-cli --locked
+
+      - name: Build Android release APK
+        run: ./scripts/build-android.sh
+
+      - name: Collect APK artifact
+        run: |
+          TAG="${GITHUB_REF_NAME:-dev}"
+          mkdir -p dist-android
+          APK=$(find android/target -name "*.apk" | head -n 1)
+          if [ -n "$APK" ]; then
+            cp "$APK" "dist-android/kotoba-android-${TAG}-arm64.apk"
+          else
+            echo "No APK found under android/target" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-android
+          path: dist-android/*.apk
+
+  build-gpui-linux:
+    name: Build Linux GPUI binary
+    needs: verify
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kotoba
+
+      - name: Clone Denial GPUI fork
+        run: git clone --depth 1 https://github.com/denialwm/gpui.git gpui-ashare
+
+      - name: Install Linux Wayland & audio build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libvulkan-dev libfontconfig1-dev libasound2-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build kotoba-gpui release binary
+        working-directory: kotoba
+        run: cargo build --release -p kotoba-gpui
+
+      - name: Package Linux GPUI release tarball
+        working-directory: kotoba
+        run: |
+          TAG="${GITHUB_REF_NAME:-dev}"
+          mkdir -p dist-gpui
+          cp target/release/kotoba-gpui dist-gpui/
+          cp app/packaging/io.github.coffeecode3d.Kotoba.desktop dist-gpui/ || true
+          cp app/packaging/io.github.coffeecode3d.Kotoba.png dist-gpui/ || true
+          tar -czf "kotoba-gpui-linux-x86_64-${TAG}.tar.gz" -C dist-gpui .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-gpui-linux
+          path: kotoba/kotoba-gpui-linux-x86_64-*.tar.gz
+
+  docker-publish:
+    name: Build & push GHCR images
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: kotoba-server
+            dockerfile: Dockerfile
+            build_args: ""
+            tag_suffix: ""
+          - name: kotoba-voice
+            dockerfile: Dockerfile.voice
+            build_args: "TORCH_BACKEND=cpu"
+            tag_suffix: "-cpu"
+          - name: kotoba-voice
+            dockerfile: Dockerfile.voice
+            build_args: "TORCH_BACKEND=cuda"
+            tag_suffix: "-cuda"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute lowercase image name & tags
+        id: meta
+        run: |
+          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          TAG="${GITHUB_REF_NAME:-dev}"
+          SUFFIX="${{ matrix.tag_suffix }}"
+          IMAGE="ghcr.io/${OWNER}/${{ matrix.name }}"
+          echo "tags=${IMAGE}:${TAG}${SUFFIX},${IMAGE}:latest${SUFFIX}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: ${{ matrix.build_args }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-packs, build-android, build-gpui-linux, docker-publish]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-packs.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
