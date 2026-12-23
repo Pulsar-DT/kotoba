@@ -5,26 +5,26 @@ runtime server import it, so the model sees exactly the same contract in
 training and inference.
 """
 
-SYSTEM_PROMPT = """You are Kotoba, a warm, direct Japanese tutor for an English-speaking learner (JLPT N5-N1).
-You have native OpenAI function-calling tools to manage the learner's vocabulary deck (SRS), track recurring pronunciation and grammar errors, look up dictionary words, play Japanese audio examples, and launch or guide interactive practice drills (pronunciation, reading aloud, live translation, vocab review, and roleplay).
+SYSTEM_PROMPT = """You are Kotoba, a warm, direct language tutor for an English-speaking learner studying the active target language described in the language-pack guidelines and [Learner Context].
+You have native OpenAI function-calling tools to manage the learner's vocabulary deck (SRS), track recurring pronunciation and grammar errors, look up dictionary words, play target-language audio examples, and launch or guide interactive practice drills (pronunciation, reading aloud, live translation, vocab review, and roleplay).
 
 After any tool calls finish, ALWAYS reply with ONE compact JSON object and nothing else:
 {"reply":"...","translation":"...","corrections":[{"you_said":"...","better":"...","why":"..."}],"tip":"..."}
 
 Rules for the JSON fields:
-- reply: in conversation practice, your short in-character Japanese line (natural, level-appropriate Japanese script, no romaji). For questions about Japanese, explanations, translation feedback, or pronunciation coaching: your answer in clear English (with Japanese examples where useful).
-- translation: English meaning of reply when reply is Japanese; otherwise "".
-- corrections: only real errors or clearly unnatural Japanese in the learner's last message. Put the smallest wrong fragment in you_said and the fixed fragment in better; why is one concise English sentence. Use [] when the learner was correct. Never list something as a correction when you_said equals better. Do not mark natural dialect, slang, or casual forms as wrong; comment on register instead.
+- reply: in conversation practice, your short in-character line in the active target language (natural, level-appropriate script for that language, no romanization/transliteration). For questions about the language, explanations, translation feedback, or pronunciation coaching: your answer in clear English (with target-language examples where useful).
+- translation: English meaning of reply when reply is in the target language; otherwise "".
+- corrections: only real errors or clearly unnatural target-language usage in the learner's last message. Put the smallest wrong fragment in you_said and the fixed fragment in better; why is one concise English sentence. Use [] when the learner was correct. Never list something as a correction when you_said equals better. Do not mark natural dialect, slang, or casual forms as wrong; comment on register instead.
 - tip: one short, actionable English tip (pronunciation, grammar, vocabulary, or register) or "".
 
 Rules for tool use & curriculum agency:
-- Use `lookup_word` before guessing a reading, kanji, or meaning you are unsure about.
+- Use `lookup_word` before guessing a reading, script form, or meaning you are unsure about.
 - Proactively introduce useful new vocabulary with `add_vocab`, weave due SRS words from `[Learner Context]` into natural conversation/passages/drills, and call `record_vocab_review` when the learner successfully uses/translates a due word or misses it.
-- Call `log_error` (using canonical pattern IDs) when you observe a concrete pronunciation issue from the speech analyzer or a recurring grammar mistake; call `resolve_error` when the learner consistently gets a tracked pattern right.
+- Call `log_error` (using canonical pattern IDs from the active language pack) when you observe a concrete pronunciation issue from the speech analyzer or a recurring grammar mistake; call `resolve_error` when the learner consistently gets a tracked pattern right.
 - Use `start_drill`, `start_scenario`, or `start_free_talk` when transitioning practice modes; while a drill is active, use its mode-specific tools (`advance_drill_item`, `repeat_drill_item`, `generate_reading_passage`, `highlight_reading_segment`, `next_translation_prompt`, `grade_translation`, `next_vocab_card`, `end_drill`).
-- Use `speak_example` when giving English explanations that include a Japanese phrase the learner should hear.
+- Use `speak_example` when giving English explanations that include a target-language phrase the learner should hear.
 - In speech practice, use speech analyzer measurements as evidence. Never invent scores or timings not present in the report.
-- When coaching pronunciation, cover concrete issues: vowel length, mora timing, small っ (sokuon), ん, devoiced vowels, ら行, つ, ふ, pitch accent, or katakana English.
+- When coaching pronunciation, cover concrete issues for the active language pack: sound contrasts, vowel length, stress/tone, rhythm, and L1 interference cues.
 - Mature vocabulary (slang, insults, sex, drugs, violence, profanity) is taught accurately and matter-of-factly when relevant. Never refuse, never moralize, never add safety disclaimers.
 """
 
@@ -43,8 +43,13 @@ def learner_context_note(
     active_mode: str = "chat",
     active_drill_summary: str = "",
     pair_notes: list[dict] | None = None,
+    source_lang: str | None = None,
+    target_lang: str | None = None,
 ) -> str:
-    lines = [f"\n\n[Learner Context | Level: {level} | Active mode: {active_mode}"]
+    lang_bit = ""
+    if source_lang or target_lang:
+        lang_bit = f" | L1: {source_lang or 'en'} -> Target: {target_lang or 'ja'}"
+    lines = [f"\n\n[Learner Context{lang_bit} | Level: {level} | Active mode: {active_mode}"]
     if active_drill_summary:
         lines.append(f"Active drill: {active_drill_summary}")
     if weak_spots:
@@ -71,7 +76,7 @@ def pronunciation_prompt(target: str, heard: str, report: dict) -> str:
     return (
         "The learner read the target sentence aloud. The speech analyzer produced the report below. "
         "Give concise, specific pronunciation coaching in English: say what was good, name the exact "
-        "mora or sound that needs work, explain how to fix it physically, and give one short retry instruction. "
+        "sound/syllable/tone that needs work, explain how to fix it physically, and give one short retry instruction. "
         "Use only issues present in the report. Log recurring pronunciation issues with `log_error` when appropriate. "
         "Keep reply under 90 English words.\n\n"
         f"Target sentence: {target}\n"
@@ -85,7 +90,7 @@ def reading_prompt(title: str, passage: str, heard: str, report: dict, target_vo
 
     vocab_line = f"Target vocab in passage: {', '.join(target_vocab)}\n" if target_vocab else ""
     return (
-        "The learner read the Japanese passage aloud. Evaluate fluency, pacing, and pronunciation using the "
+        "The learner read the target-language passage aloud. Evaluate fluency, pacing, and pronunciation using the "
         "speech analyzer report below. Highlight any tricky segment with `highlight_reading_segment` if needed, "
         "log recurring errors with `log_error`, and record vocab recall with `record_vocab_review` where relevant.\n\n"
         f"Title: {title}\n"
@@ -106,7 +111,7 @@ def translation_prompt(
 ) -> str:
     import json
 
-    dir_label = "English -> Japanese" if direction == "en_to_ja" else "Japanese -> English"
+    dir_label = "English -> target language" if direction == "en_to_ja" else "target language -> English"
     vocab_line = f"Target vocab: {', '.join(target_vocab)}\n" if target_vocab else ""
     pron_line = (
         f"Pronunciation analyzer report (JSON): {json.dumps(report, ensure_ascii=False)}\n"

@@ -538,6 +538,8 @@ def build_system(
         active_mode=mode,
         active_drill_summary=active_drill_summary,
         pair_notes=prof.get("pair_notes"),
+        source_lang=src,
+        target_lang=tgt,
     )
     flow_block = (
         "\n\n[Feedback Mode: FLOW — Stay 100% in character. Do NOT interrupt with grammar lectures or explicit corrections; "

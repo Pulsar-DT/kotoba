@@ -9,6 +9,14 @@ from typing import Any, Callable
 from server.db import VALID_LEVELS, KotobaDB
 from server.dictionary import JapaneseDictionary, kana_and_romaji
 
+ALL_LEVELS = (
+    "N5", "N4", "N3", "N2", "N1",
+    "A1", "A2", "B1", "B2", "C1", "C2",
+    "HSK1", "HSK2", "HSK3", "HSK4", "HSK5", "HSK6",
+    "TOPIK1", "TOPIK2", "TOPIK3", "TOPIK4", "TOPIK5", "TOPIK6",
+)
+
+
 PRONUNCIATION_PATTERNS = [
     "long_vowel_short",
     "long_vowel_long",
@@ -73,27 +81,27 @@ CORE_TOOLS: list[dict[str, Any]] = [
         "Fetch due or learning SRS vocab cards so you can quiz the learner or weave them into conversation/passages.",
         {
             "limit": {"type": "integer", "minimum": 1, "maximum": 30, "description": "Max words to return (default 8)."},
-            "level": {"type": "string", "enum": list(VALID_LEVELS)},
+            "level": {"type": "string", "enum": list(ALL_LEVELS)},
             "status": {"type": "string", "enum": ["due", "learning", "all"], "description": "Filter by SRS status (default 'due')."},
         },
     ),
     _fn(
         "search_scenarios",
-        "Search available roleplay scenarios by JLPT level or keyword.",
+        "Search available roleplay scenarios by proficiency tier or keyword.",
         {
-            "level": {"type": "string", "enum": list(VALID_LEVELS)},
+            "level": {"type": "string", "enum": list(ALL_LEVELS)},
             "query": {"type": "string", "description": "Keyword in Japanese or English."},
         },
     ),
     _fn(
         "add_vocab",
-        "Add a Japanese word to the learner's SRS vocab deck. Missing reading/meaning are auto-filled from JMdict.",
+        "Add a target-language word to the learner's SRS vocab deck. Missing fields are auto-enriched from the active pack dictionary/deck.",
         {
-            "word": {"type": "string", "description": "Japanese word (kanji or kana)."},
-            "reading": {"type": "string", "description": "Hiragana reading."},
+            "word": {"type": "string", "description": "Target-language word or phrase."},
+            "reading": {"type": "string", "description": "Reading/transliteration in the target language, if applicable."},
             "meaning": {"type": "string", "description": "Concise English meaning."},
-            "example": {"type": "string", "description": "Natural Japanese example sentence."},
-            "level": {"type": "string", "enum": list(VALID_LEVELS)},
+            "example": {"type": "string", "description": "Natural target-language example sentence."},
+            "level": {"type": "string", "enum": list(ALL_LEVELS)},
             "tags": {"type": "array", "items": {"type": "string"}},
             "notes": {"type": "string", "description": "Short usage or nuance note."},
         },

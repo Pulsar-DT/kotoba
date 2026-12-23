@@ -1,0 +1,37 @@
+{
+  "input": {
+    "traj_total": 28,
+    "traj_train": 17,
+    "traj_eval": 11,
+    "old_correction_gold_train": 20,
+    "old_dialogue_train": 10,
+    "old_meta_train": 10,
+    "old_pron_train": 5,
+    "old_general_ja_train": 5,
+    "old_meta_eval": 2
+  },
+  "skipped": {
+    "too_long": 6,
+    "too_long_train": 5,
+    "too_long_eval": 1
+  },
+  "by_pack": {
+    "ja": 61,
+    "es": 13
+  },
+  "by_mode": {
+    "chat": 53,
+    "pronunciation": 10,
+    "translation": 4,
+    "vocab_review": 4,
+    "reading": 3
+  },
+  "assistant_tokens": 11199,
+  "examples": 74,
+  "train_written": 62,
+  "eval_written": 12,
+  "mean_len": 2329.7,
+  "p50": 2264,
+  "p95": 2790,
+  "max": 2946
+}

@@ -74,6 +74,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=str(ROOT / "models" / "qwen35-2b-abliterated-bf16"))
     ap.add_argument("--data-dir", default=str(ROOT / "data"))
+    ap.add_argument("--train-file", default="train_tok.jsonl")
+    ap.add_argument("--eval-file", default="eval_tok.jsonl")
+    ap.add_argument("--log-name", default="train_log.jsonl")
     ap.add_argument("--output", default=str(ROOT / "models" / "kotoba-lora"))
     ap.add_argument("--merged", default=str(ROOT / "models" / "kotoba-merged"))
     ap.add_argument("--epochs", type=int, default=2)
@@ -99,10 +102,10 @@ def main():
     out_dir = Path(args.output)
     out_dir.mkdir(parents=True, exist_ok=True)
     (ROOT / "logs").mkdir(exist_ok=True)
-    log_path = ROOT / "logs" / "train_log.jsonl"
+    log_path = ROOT / "logs" / args.log_name
 
-    train = load_jsonl(str(Path(args.data_dir) / "train_tok.jsonl"))
-    ev = load_jsonl(str(Path(args.data_dir) / "eval_tok.jsonl"))
+    train = load_jsonl(str(Path(args.data_dir) / args.train_file))
+    ev = load_jsonl(str(Path(args.data_dir) / args.eval_file))
     random.Random(args.seed).shuffle(train)
     if args.max_train:
         train = train[: args.max_train]
@@ -131,8 +134,8 @@ def main():
     total_steps = steps_per_epoch * args.epochs
     if args.max_steps:
         total_steps = min(total_steps, args.max_steps)
-    if (ROOT / "logs" / "train_log.jsonl").exists():
-        log_path = ROOT / "logs" / f"train_log_{int(time.time())}.jsonl"
+    if log_path.exists():
+        log_path = ROOT / "logs" / f"{Path(args.log_name).stem}_{int(time.time())}.jsonl"
 
     log(log_path, {"event": "start", "train": len(train), "eval": len(ev), "epochs": args.epochs,
                    "steps_per_epoch": steps_per_epoch, "total_steps": total_steps, "lr": args.lr,
