@@ -311,3 +311,16 @@ def test_standalone_voice_server(monkeypatch: pytest.MonkeyPatch):
         assert r_sp.headers["content-type"] == "audio/wav"
         assert r_sp.headers["x-duration-ms"] == "420"
         assert r_sp.content.startswith(b"RIFF")
+
+
+def test_wav2vec2_backend_non_ja_transcript_fallback():
+    import numpy as np
+    from server.pron_backend import Wav2Vec2Backend
+
+    backend = Wav2Vec2Backend()
+    audio = np.zeros(16000, dtype=np.float32)
+    rep = backend.analyze(audio, target="Buenos días amigo", heard="Buenos dias", asr_confidence=0.9, lang="es")
+    assert rep["backend"] == "transcript"
+    assert rep["lang"] == "es"
+    assert rep["score"] is not None and rep["score"] < 100
+    assert any(it.get("type") == "dropped_word" for it in rep["issues"])

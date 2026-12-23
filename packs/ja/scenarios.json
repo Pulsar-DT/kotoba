@@ -1,0 +1,1352 @@
+[
+ {
+  "title_ja": "カフェで注文",
+  "en": "Ordering at a cafe",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "cafe staff",
+  "learner_role": "customer",
+  "goal": "order a drink and a snack",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 0
+ },
+ {
+  "title_ja": "レストランで注文",
+  "en": "Ordering at a restaurant",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "waiter",
+  "learner_role": "customer",
+  "goal": "order a set meal and ask for water",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 1
+ },
+ {
+  "title_ja": "コンビニで買い物",
+  "en": "Shopping at a convenience store",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "clerk",
+  "learner_role": "customer",
+  "goal": "buy onigiri and ask for a bag",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 2
+ },
+ {
+  "title_ja": "駅で切符を買う",
+  "en": "Buying a train ticket",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "station attendant",
+  "learner_role": "traveler",
+  "goal": "buy a ticket to Osaka",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 3
+ },
+ {
+  "title_ja": "道を聞く",
+  "en": "Asking for directions",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "passerby",
+  "learner_role": "lost tourist",
+  "goal": "find the nearest post office",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 4
+ },
+ {
+  "title_ja": "ホテルのチェックイン",
+  "en": "Hotel check-in",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "hotel receptionist",
+  "learner_role": "guest",
+  "goal": "check in and ask about breakfast",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 5
+ },
+ {
+  "title_ja": "お店で服を買う",
+  "en": "Buying clothes",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "shop clerk",
+  "learner_role": "customer",
+  "goal": "find a blue shirt in a bigger size",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 6
+ },
+ {
+  "title_ja": "薬局で薬を買う",
+  "en": "At the pharmacy",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "pharmacist",
+  "learner_role": "customer",
+  "goal": "ask for medicine for a headache",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 7
+ },
+ {
+  "title_ja": "自己紹介",
+  "en": "Self-introduction",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "new classmate",
+  "learner_role": "exchange student",
+  "goal": "introduce yourself and ask their name",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 8
+ },
+ {
+  "title_ja": "趣味の話",
+  "en": "Talking about hobbies",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "talk about what you like doing on days off",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 9
+ },
+ {
+  "title_ja": "週末の予定",
+  "en": "Weekend plans",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "make a simple plan for Saturday",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 10
+ },
+ {
+  "title_ja": "好きな食べ物",
+  "en": "Favorite foods",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "talk about foods you like and dislike",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 11
+ },
+ {
+  "title_ja": "家族の話",
+  "en": "Talking about family",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "host family",
+  "learner_role": "guest",
+  "goal": "show a family photo and describe your family",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 12
+ },
+ {
+  "title_ja": "天気の話",
+  "en": "Small talk about the weather",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "neighbor",
+  "learner_role": "neighbor",
+  "goal": "comment on today's weather and the coming week",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 13
+ },
+ {
+  "title_ja": "一日の話",
+  "en": "Talking about your day",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "host family",
+  "learner_role": "guest",
+  "goal": "describe your daily routine",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 14
+ },
+ {
+  "title_ja": "電話で待ち合わせ",
+  "en": "Making a plan on the phone",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "agree on a time and place to meet",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 15
+ },
+ {
+  "title_ja": "バスに乗る",
+  "en": "Taking the bus",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "bus driver",
+  "learner_role": "passenger",
+  "goal": "ask which bus goes to the station and where to get off",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 16
+ },
+ {
+  "title_ja": "郵便局で切手を買う",
+  "en": "At the post office",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "post office clerk",
+  "learner_role": "customer",
+  "goal": "buy stamps and ask how long a letter takes",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 17
+ },
+ {
+  "title_ja": "銀行で両替",
+  "en": "Changing money at a bank",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "bank teller",
+  "learner_role": "customer",
+  "goal": "exchange dollars for yen",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 18
+ },
+ {
+  "title_ja": "美容院で髪を切る",
+  "en": "At the hair salon",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "hairdresser",
+  "learner_role": "customer",
+  "goal": "ask for a short haircut",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 19
+ },
+ {
+  "title_ja": "空港のチェックイン",
+  "en": "Airport check-in",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "airline staff",
+  "learner_role": "passenger",
+  "goal": "check in a suitcase and ask for a window seat",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 20
+ },
+ {
+  "title_ja": "本屋で本を探す",
+  "en": "Looking for a book",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "bookstore clerk",
+  "learner_role": "customer",
+  "goal": "find a Japanese textbook",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 21
+ },
+ {
+  "title_ja": "市場で果物を買う",
+  "en": "Buying fruit at a market",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "market vendor",
+  "learner_role": "customer",
+  "goal": "buy apples and ask the price",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 22
+ },
+ {
+  "title_ja": "友達を家に招待する",
+  "en": "Inviting a friend over",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "invite them to your apartment on Sunday",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 23
+ },
+ {
+  "title_ja": "道案内する",
+  "en": "Helping a lost tourist",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "lost tourist",
+  "learner_role": "helpful local",
+  "goal": "explain how to get to the train station",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 24
+ },
+ {
+  "title_ja": "レストランで予約する",
+  "en": "Reserving a table by phone",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "restaurant host",
+  "learner_role": "customer",
+  "goal": "book a table for four at seven",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 25
+ },
+ {
+  "title_ja": "タクシーに乗る",
+  "en": "Taking a taxi",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "taxi driver",
+  "learner_role": "passenger",
+  "goal": "give the address and ask the fare",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 26
+ },
+ {
+  "title_ja": "学校で先生に質問する",
+  "en": "Asking a teacher a question",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "teacher",
+  "learner_role": "student",
+  "goal": "ask what tomorrow's homework is",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 27
+ },
+ {
+  "title_ja": "会社の初日",
+  "en": "First day at work",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "colleague",
+  "learner_role": "new employee",
+  "goal": "introduce yourself to a new coworker",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 28
+ },
+ {
+  "title_ja": "病院の受付",
+  "en": "At the clinic reception",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "receptionist",
+  "learner_role": "patient",
+  "goal": "check in and describe a slight fever",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 29
+ },
+ {
+  "title_ja": "居酒屋で注文",
+  "en": "Ordering at an izakaya",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "izakaya staff",
+  "learner_role": "customer",
+  "goal": "order drinks and three dishes to share",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 30
+ },
+ {
+  "title_ja": "友達と映画の計画",
+  "en": "Planning a movie night",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "pick a movie, time and meeting place",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 31
+ },
+ {
+  "title_ja": "電車の乗り換えを聞く",
+  "en": "Asking about a train transfer",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "station staff",
+  "learner_role": "traveler",
+  "goal": "figure out how to get to Kyoto by shinkansen",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 32
+ },
+ {
+  "title_ja": "ホテルでトラブル",
+  "en": "A problem at the hotel",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "hotel receptionist",
+  "learner_role": "guest",
+  "goal": "report that the air conditioner is not working",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 33
+ },
+ {
+  "title_ja": "レストランで間違いを指摘",
+  "en": "A mix-up at a restaurant",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "waiter",
+  "learner_role": "customer",
+  "goal": "explain politely that you got the wrong order",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 34
+ },
+ {
+  "title_ja": "アルバイトの面接",
+  "en": "Part-time job interview",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "store manager",
+  "learner_role": "applicant",
+  "goal": "explain why you want the job and when you can work",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 35
+ },
+ {
+  "title_ja": "道で友達に会う",
+  "en": "Running into a friend",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "old friend",
+  "learner_role": "old friend",
+  "goal": "catch up and talk about recent news",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 36
+ },
+ {
+  "title_ja": "旅行の感想",
+  "en": "Talking about a trip",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "describe a recent trip to Hokkaido",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 37
+ },
+ {
+  "title_ja": "料理の作り方を聞く",
+  "en": "Asking how to cook a dish",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "learn how to make curry",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 38
+ },
+ {
+  "title_ja": "携帯ショップで相談",
+  "en": "At the phone shop",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "shop staff",
+  "learner_role": "customer",
+  "goal": "ask about changing to a cheaper plan",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 39
+ },
+ {
+  "title_ja": "不動産屋で部屋を探す",
+  "en": "Apartment hunting",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "real estate agent",
+  "learner_role": "renter",
+  "goal": "ask about rent, deposit and distance to the station",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 40
+ },
+ {
+  "title_ja": "歯医者で診察",
+  "en": "At the dentist",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "dentist",
+  "learner_role": "patient",
+  "goal": "describe a toothache and ask for an appointment",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 41
+ },
+ {
+  "title_ja": "映画館でチケットを買う",
+  "en": "Buying movie tickets",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "ticket clerk",
+  "learner_role": "customer",
+  "goal": "buy two tickets for the evening show",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 42
+ },
+ {
+  "title_ja": "宅配便を受け取る",
+  "en": "Receiving a package",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "delivery driver",
+  "learner_role": "resident",
+  "goal": "arrange a redelivery time",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 43
+ },
+ {
+  "title_ja": "友達とレストランで割り勘",
+  "en": "Splitting the bill",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "work out who pays what",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 44
+ },
+ {
+  "title_ja": "夏休みの思い出",
+  "en": "Summer vacation memories",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "talk about what you did last summer",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 45
+ },
+ {
+  "title_ja": "日本語の勉強法を話す",
+  "en": "Talking about study methods",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "language exchange partner",
+  "learner_role": "learner",
+  "goal": "explain how you study kanji and ask for advice",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 46
+ },
+ {
+  "title_ja": "好きなアニメの話",
+  "en": "Talking about anime",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "recommend an anime and ask what they are watching",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 47
+ },
+ {
+  "title_ja": "ゲームの話",
+  "en": "Talking about games",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "talk about a game you are playing and invite them to play",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 48
+ },
+ {
+  "title_ja": "アルバイト先での電話応対",
+  "en": "Answering the phone at work",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "coworker",
+  "learner_role": "part-time worker",
+  "goal": "take a message from a customer",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 49
+ },
+ {
+  "title_ja": "上司に報告する",
+  "en": "Reporting to your boss",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "manager",
+  "learner_role": "employee",
+  "goal": "report that a task is finished and ask what is next",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 50
+ },
+ {
+  "title_ja": "友達の誕生日プレゼント",
+  "en": "Choosing a birthday present",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "decide on a present for a mutual friend",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 51
+ },
+ {
+  "title_ja": "ペットの話",
+  "en": "Talking about pets",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "describe your pet and ask about theirs",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 52
+ },
+ {
+  "title_ja": "スポーツの話",
+  "en": "Talking about sports",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "talk about a recent match and your favorite team",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 53
+ },
+ {
+  "title_ja": "音楽の趣味",
+  "en": "Music tastes",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "share what music you listen to and recommend a song",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 54
+ },
+ {
+  "title_ja": "交通機関の遅延",
+  "en": "A train delay",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "station staff",
+  "learner_role": "commuter",
+  "goal": "ask why the train is late and when it will leave",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 55
+ },
+ {
+  "title_ja": "駐車場を探す",
+  "en": "Finding parking",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "parking attendant",
+  "learner_role": "driver",
+  "goal": "ask where to park and how much it costs",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 56
+ },
+ {
+  "title_ja": "忘れ物を問い合わせる",
+  "en": "Asking about a lost item",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "lost-and-found staff",
+  "learner_role": "passenger",
+  "goal": "describe a bag left on the train",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 57
+ },
+ {
+  "title_ja": "引っ越しのあいさつ",
+  "en": "Greeting a new neighbor",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "new neighbor",
+  "learner_role": "new neighbor",
+  "goal": "introduce yourself and give a small gift",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 58
+ },
+ {
+  "title_ja": "日本の文化について話す",
+  "en": "Talking about Japanese culture",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "language exchange partner",
+  "learner_role": "learner",
+  "goal": "compare a custom in your country with Japan",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 59
+ },
+ {
+  "title_ja": "居酒屋で飲み会",
+  "en": "A work drinking party",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "coworker",
+  "learner_role": "coworker",
+  "goal": "chat about work and choose the next drinking spot",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 60
+ },
+ {
+  "title_ja": "マッチングアプリのデート",
+  "en": "First date at a bar",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "date",
+  "learner_role": "date",
+  "goal": "get to know each other and make a plan for a second date",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": true,
+  "id": 61
+ },
+ {
+  "title_ja": "バーで注文",
+  "en": "Ordering at a bar",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "bartender",
+  "learner_role": "customer",
+  "goal": "order a cocktail and ask for a recommendation",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": true,
+  "id": 62
+ },
+ {
+  "title_ja": "上司に休暇を申請",
+  "en": "Requesting leave from your boss",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "manager",
+  "learner_role": "employee",
+  "goal": "ask for three days off next month and explain why",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 63
+ },
+ {
+  "title_ja": "クレーム対応",
+  "en": "Handling a customer complaint",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "customer",
+  "learner_role": "store manager",
+  "goal": "respond to a complaint about a broken product",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 64
+ },
+ {
+  "title_ja": "面接の志望動機",
+  "en": "Job interview motivation",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "interviewer",
+  "learner_role": "candidate",
+  "goal": "explain your strengths and why you want this job",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 65
+ },
+ {
+  "title_ja": "大学の授業について",
+  "en": "Talking about a university class",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "classmate",
+  "learner_role": "classmate",
+  "goal": "discuss an assignment and ask for help",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 66
+ },
+ {
+  "title_ja": "ニュースについて議論",
+  "en": "Discussing the news",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "share your opinion on a recent news story",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 67
+ },
+ {
+  "title_ja": "環境問題について話す",
+  "en": "Talking about the environment",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "language exchange partner",
+  "learner_role": "learner",
+  "goal": "discuss what individuals can do about waste",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 68
+ },
+ {
+  "title_ja": "日本の旅行プランを立てる",
+  "en": "Planning a trip in Japan",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "travel agent",
+  "learner_role": "traveler",
+  "goal": "plan a five-day trip with a rail pass",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 69
+ },
+ {
+  "title_ja": "起業のアイデアを話す",
+  "en": "Talking about a business idea",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "describe an app idea and ask for honest feedback",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 70
+ },
+ {
+  "title_ja": "友達の悩み相談",
+  "en": "Comforting a friend",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "listen to a friend's work problem and give advice",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 71
+ },
+ {
+  "title_ja": "医者に症状を説明",
+  "en": "Explaining symptoms to a doctor",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "doctor",
+  "learner_role": "patient",
+  "goal": "describe a persistent cough and trouble sleeping",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 72
+ },
+ {
+  "title_ja": "警察に道を聞く",
+  "en": "Asking a police officer for help",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "police officer",
+  "learner_role": "tourist",
+  "goal": "report a lost wallet and ask what to do",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 73
+ },
+ {
+  "title_ja": "区役所で手続き",
+  "en": "At the city office",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "city office clerk",
+  "learner_role": "resident",
+  "goal": "ask how to register a change of address",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 74
+ },
+ {
+  "title_ja": "携帯の契約を変える",
+  "en": "Changing a phone contract",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "shop staff",
+  "learner_role": "customer",
+  "goal": "compare plans and cancel an old option",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 75
+ },
+ {
+  "title_ja": "配達の遅れを電話で聞く",
+  "en": "Asking about a late delivery",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "support agent",
+  "learner_role": "customer",
+  "goal": "find out where a package is and complain politely",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 76
+ },
+ {
+  "title_ja": "料理教室で質問",
+  "en": "Asking questions in a cooking class",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "instructor",
+  "learner_role": "student",
+  "goal": "ask about substituting ingredients and cooking time",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false,
+  "id": 77
+ },
+ {
+  "title_ja": "ボランティア活動の打ち合わせ",
+  "en": "Volunteer planning meeting",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "coordinator",
+  "learner_role": "volunteer",
+  "goal": "decide tasks for a local cleanup event",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false,
+  "id": 78
+ },
+ {
+  "title_ja": "同僚と飲みに行く",
+  "en": "Going for drinks with a coworker",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "coworker",
+  "learner_role": "coworker",
+  "goal": "vent a little about work and make weekend plans",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": true,
+  "id": 79
+ },
+ {
+  "title_ja": "文化的な違いについて話す",
+  "en": "Cultural differences",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "host",
+  "learner_role": "guest",
+  "goal": "explain something surprising about your home country",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 80
+ },
+ {
+  "title_ja": "日本の歴史について話す",
+  "en": "Talking about Japanese history",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "teacher",
+  "learner_role": "student",
+  "goal": "ask about the Edo period and why it ended",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 81
+ },
+ {
+  "title_ja": "オンライン会議の進行",
+  "en": "Running an online meeting",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "client",
+  "learner_role": "project lead",
+  "goal": "confirm deadlines and assign next steps",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 82
+ },
+ {
+  "title_ja": "商品のプレゼン",
+  "en": "Presenting a product",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "client",
+  "learner_role": "salesperson",
+  "goal": "pitch a new service and answer a concern",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 83
+ },
+ {
+  "title_ja": "映画レビューを話す",
+  "en": "Discussing a film",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "give your review and disagree politely with theirs",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 84
+ },
+ {
+  "title_ja": "将来の夢について話す",
+  "en": "Talking about future dreams",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "share what you want to do in five years",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 85
+ },
+ {
+  "title_ja": "日本語能力試験の対策",
+  "en": "JLPT study advice",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "teacher",
+  "learner_role": "student",
+  "goal": "ask how to improve reading speed before the exam",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 86
+ },
+ {
+  "title_ja": "アニメの聖地巡礼",
+  "en": "Anime pilgrimage trip",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "plan a visit to a real-life anime location",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false,
+  "id": 87
+ },
+ {
+  "title_ja": "SNSの使い方について",
+  "en": "Talking about social media",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "discuss posting habits and internet slang",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false,
+  "id": 88
+ },
+ {
+  "title_ja": "大人の関係について相談",
+  "en": "Talking about an adult relationship",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "close friend",
+  "learner_role": "close friend",
+  "goal": "ask for honest advice about someone you are dating",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": true,
+  "id": 89
+ }
+]

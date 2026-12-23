@@ -1,0 +1,350 @@
+{
+ "0": {
+  "reply": "Think of は as 'as for...' — it sets the topic and usually marks known information. が marks the grammatical subject, especially new or spotlighted information. 私は学生です = As for me, I'm a student. 誰が来ましたか？ = Who came? (the answer takes が: 田中さんが来ました). 象は鼻が長い = Elephants — their trunks are long (は sets the topic, が marks the part described). 雨が降っています = It's raining (が presents the event as new information). A useful shortcut: use は for something already on both people's minds, and が to introduce or emphasize something. は is not the subject marker; it can replace が, を or に to topicalize.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Translating as 'As for X,...' → は; answering 'who/what' → が."
+ },
+ "1": {
+  "reply": "に marks a point in space or time: where something exists (います/あります), where it goes (行きます), or a specific time. で marks the place where an action happens, or the means/tool used. 公園に猫がいます = There is a cat in the park (existence). 公園で猫が寝ています = A cat is sleeping in the park (action). 学校に行きます = I go to school (destination). 学校で勉強します = I study at school (activity location). 電車で行きます = I go by train (means). With あります/います, the place takes に, not で.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Existing or going there → に; an action happening there → で."
+ },
+ "4": {
+  "reply": "Godan verbs: change the final u-sound to the e-row and add る: 書く→書ける, 飲む→飲める, 行く→行ける, 買う→買える. Ichidan verbs: drop る and add られる: 食べる→食べられる, 見る→見られる. Irregular: する→できる, 来る→来られる. Use the potential form for ability or possibility: 漢字が読めます (I can read kanji). The object often takes が (を is common in casual speech). ことができる means the same but is longer and more formal: 漢字を読むことができます. In everyday conversation the potential form is more natural. 見える (visible) and 聞こえる (audible) are separate verbs, not potentials of 見る/聞く.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Drill godan e-row + る first; it covers most verbs."
+ },
+ "5": {
+  "reply": "〜たい expresses your own wish: 寿司が食べたい (I want to eat sushi). The object can take が (traditional) or を. You normally do not use 〜たい for a third person's feelings directly. For that, use 〜たがる 'seems to want': 妹はケーキを食べたがっている (My little sister wants to eat cake). たがる attaches to the masu-stem: 食べます→食べたがる, 行きます→行きたがる. Do not say 私が食べたがる about yourself. Asking someone directly with 〜たい？ is fine: 何が食べたい？ (What do you want to eat?).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Your own want → たい; someone else's want you observe → たがる."
+ },
+ "6": {
+  "reply": "〜ている has three main uses. 1) Action in progress: 今、ご飯を食べています (I'm eating now). 2) Resulting state: 窓が開いています (The window is open); 東京に住んでいます (I live in Tokyo); 結婚しています (I'm married). 3) Habitual action or general truth: 毎朝、走っています (I run every morning). Verb type is a clue: activity verbs like 食べる/読む usually mean 'in progress'; change-of-state verbs like 開く/死ぬ/始まる usually describe a resulting state; 住む, 勤める and 知る describe states. Context decides in the end.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Ask: is this an action happening now, or a state that exists now?"
+ },
+ "7": {
+  "reply": "〜ておく = do something in advance, on purpose: 明日のパーティーのためにビールを買っておきます (I'll buy beer in advance for tomorrow's party). 〜てある = a resulting state left by someone's intentional action; the object usually takes が: 窓が開けてあります (The window has been opened / is left open); ビールが冷蔵庫に入れてあります (The beer is kept in the fridge). てある focuses on the visible state, ておく focuses on the preparation. For a plain 'the window is open', use 窓が開いています — not 窓が開いてある.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Preparation action → ておく; prepared state → てある with が."
+ },
+ "8": {
+  "reply": "〜てしまう adds a sense of completion or finality, often with regret or surprise: ケーキを全部食べてしまった (I ate the whole cake — oops / and now it's gone). It can also add emphasis without regret: 宿題をやってしまいましょう (Let's just finish the homework). Casual contractions: 〜ちゃう (食べちゃった), 〜じゃう (飲んじゃった). Plain past 食べた is neutral; てしまった adds emotion. In predictions it can suggest an unfortunate or completed outcome: 電車が行ってしまった (The train has gone).",
+  "translation": "",
+  "corrections": [],
+  "tip": "If there is a 'done and dusted' or 'oops' nuance, reach for てしまう."
+ },
+ "10": {
+  "reply": "There are two different そう. 1) Appearance ('looks like / seems about to'): verbs take the masu-stem + そう: 雨が降りそうです (It looks like it will rain); ケーキがおいしそうです (The cake looks delicious). い-adjectives drop い + そう: おいしい→おいしそう; いい→よさそう; ない→なさそう. な-adjectives + そう: 元気そうです. 2) Hearsay ('I heard that'): plain form + そう: 雨が降るそうです (I heard it will rain); 彼は忙しいそうです (I heard he is busy); 元気だそうです (I heard he is well).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Masu-stem + そう = my eyes tell me; plain form + そう = someone told me."
+ },
+ "11": {
+  "reply": "All three mean 'seems/like', with different feel. 〜ようだ is formal and based on your impression or evidence: 誰か来たようだ (It seems someone came); it also means 'like': 夢のようだ (like a dream). 〜みたいだ is the casual spoken version of ようだ: 誰か来たみたい; 犬みたい (like a dog). 〜らしい is 'apparently / I hear / typical of': 彼は来ないらしい (Apparently he isn't coming); 学生らしい (student-like). Formation: ようだ = verb/い-adj plain + ようだ; noun + の + ようだ; な-adj + な + ようだ. みたいだ follows the same pattern. らしい = plain form + らしい (no だ before it: 学生らしい).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Formal impression → ようだ; casual impression → みたい; hearsay or 'typical of' → らしい."
+ },
+ "12": {
+  "reply": "はず = should / is expected to, based on logic, schedule or expectation: 彼はもう着いているはずだ (He should have arrived by now); 明日は休みのはずです (Tomorrow should be a day off). べき = ought to / should, based on duty, morals or advice: 約束は守るべきだ (You should keep promises); もっと勉強すべきです (You ought to study more). はず is about what you believe is true; べき is about what is right. Related forms: はずがない (can't be), べきではない (should not). べき attaches to the dictionary form (する→するべき; するべき/すべき both exist).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Predicting reality → はず; giving advice → べき."
+ },
+ "14": {
+  "reply": "Both mean 'only', but they behave differently. だけ is neutral and can be followed by a positive or negative verb: 水だけ飲みました (I only drank water); 好きなだけ食べてください (Eat as much as you like). しか〜ない means 'nothing but / only' and always requires a negative verb, adding a feeling of limitation or scarcity: 水しか飲みませんでした (I drank nothing but water); 五分しかありません (I have only five minutes). 時間がない alone just means 'I have no time' — it is not the 'only' pattern. だけ can also mean 'as much as'.",
+  "translation": "",
+  "corrections": [],
+  "tip": "'Only' + positive verb → だけ; 'only' + negative verb → しか〜ない."
+ },
+ "15": {
+  "reply": "と: natural consequence or automatic result, often general truths, instructions or directions: 春になると桜が咲きます (When spring comes, the cherry blossoms bloom); 右に曲がると駅です (If you turn right, it's the station). ば: general or hypothetical condition, good for advice and hypotheticals: お金があれば行きます (If I had money, I'd go); 勉強すれば合格できます (If you study, you can pass). たら: the most flexible, 'when/if/after', common for specific future events, requests and discoveries: 雨が降ったら行きません (If it rains, I won't go); 着いたら電話してください (Call me when you arrive). なら: 'if it's the case that...', commenting on what someone just said: 温泉なら、箱根がいいですよ (If it's hot springs you want, Hakone is good). Note: in the と-clause, a volitional/request expression does not normally follow.",
+  "translation": "",
+  "corrections": [],
+  "tip": "When unsure, たら is the safest everyday conditional."
+ },
+ "16": {
+  "reply": "The causative means 'make or let someone do something'. Godan verbs: change the final u-sound to the a-row and add せる: 行く→行かせる, 飲む→飲ませる, 話す→話させる, 買う→買わせる. Ichidan verbs: drop る and add させる: 食べる→食べさせる, 見る→見させる. Irregular: する→させる, 来る→来させる. Pattern: causer は + doer に + object を + causative verb. 先生は学生に作文を書かせました (The teacher made the students write an essay). With intransitive verbs the doer can take を: 子供を遊ばせる. Meaning can be 'make' (force) or 'let' (allow), decided by context. 〜させてください = please let me do.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Godan: a-row + せる; ichidan: + させる; する→させる, 来る→来させる."
+ },
+ "17": {
+  "reply": "The passive is formed like the potential for ichidan verbs. Godan: u → a + れる: 書く→書かれる, 飲む→飲まれる, 話す→話される, 買う→買われる. Ichidan: drop る + られる: 食べる→食べられる, 見る→見られる. Irregular: する→される, 来る→来られる. Uses: direct passive: 先生に褒められました (I was praised by the teacher); indirect passive (often unpleasant): 私は兄にケーキを食べられました (My cake was eaten by my brother); neutral passive: 日本ではお辞儀がされます (Bowing is done in Japan); general statement: 20歳で成人と見なされます (At 20 you are considered an adult). The agent takes に (or によって in formal writing).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Ichidan passive and potential look the same (食べられる); context tells you which."
+ },
+ "19": {
+  "reply": "There are three layers. 丁寧語 (polite です/ます) is polite to anyone. 尊敬語 (respectful) elevates the other person's action: いらっしゃる (be/go/come), おっしゃる (say), なさる (do), 召し上がる (eat/drink), ご覧になる (look). 謙譲語 (humble) lowers your own action toward the other person: 参る (go/come), 申す (say), いたす (do), いただく (eat/receive), 拝見する (look at). Example: 先生は何を召し上がりますか (What will you eat, Professor?); 私は駅から参ります (I'll come from the station). The common pattern is お + masu-stem + になる for respectful verbs and お/ご + noun + する/いたす for humble ones.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Learn the irregular verbs (いらっしゃる/おっしゃる/なさる/召し上がる/ご覧になる, 参る/申す/いたす/いただく/拝見する) first."
+ },
+ "23": {
+  "reply": "Japanese counts with classifiers. 〜つ: general things, 1–9 (ひとつ, ふたつ, みっつ, よっつ, いつつ, むっつ, ななつ, やっつ, ここのつ), 10 is とお. 個 (こ): small round/general objects (りんご三個). 人 (にん): people — ひとり, ふたり, さんにん, よにん. 枚 (まい): flat things (paper, shirts, plates). 本 (ほん): long thin objects (bottles, pens, umbrellas) — いっぽん, にほん, さんぼん. 匹 (ひき): small animals — いっぴき, にひき, さんびき. 冊 (さつ): books. 台 (だい): machines and vehicles. 杯 (はい): cups and glasses — いっぱい, にはい, さんばい.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use 〜つ as a beginner fallback for up to nine things; 個 works for many small objects."
+ },
+ "25": {
+  "reply": "こ words point near the speaker: これ (this thing), ここ (here), こちら (this way / this person, polite). そ words point near the listener or refer back to what was just said: それ, そこ, そちら. あ words point far from both speakers or to shared knowledge: あれ, あそこ, あちら. ど words make questions: どれ (which), どこ (where), どちら (which way / who, polite). Series: これ/それ/あれ/どれ (things); この/その/あの/どの + noun (この本 = this book); ここ/そこ/あそこ/どこ (places); こちら/そちら/あちら/どちら (directions/people); こんな/そんな/あんな/どんな + noun (this kind of).",
+  "translation": "",
+  "corrections": [],
+  "tip": "In conversation, そ is for something your listener just mentioned; あ is for something you both already know."
+ },
+ "26": {
+  "reply": "Words that describe likes, dislikes, ability and desire — 好き, 嫌い, 上手, 下手, ほしい, わかる — behave like adjectives, not action verbs. They take が for the thing described: 私はコーヒーが好きです (I like coffee); 日本語がわかります (I understand Japanese); 車がほしいです (I want a car). If you topicalize the object, は replaces が: コーヒーは好きです (As for coffee, I like it). In casual speech を is increasingly heard with 好き, but が is the safe standard.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Do not translate 'like' as an action verb; think 'coffee is likable to me'."
+ },
+ "27": {
+  "reply": "Many Japanese verbs come in pairs: an intransitive verb (自動詞) describes a change or state that happens by itself, and a transitive verb (他動詞) describes someone making that change. Intransitive verbs often end in -aru, -eru or -iru and take が: ドアが開く (the door opens); 電気がつく (the light comes on). Transitive verbs often end in -asu/-osu/-su or -eru and take を: ドアを開ける (open the door); 電気をつける (turn on the light). Endings are only a clue, not a guarantee, so learn each pair with a short scene using が or を.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorise pairs as sentences (ドアが開いた / ドアを開けた), not as isolated verbs."
+ },
+ "28": {
+  "reply": "Common pairs (intransitive / transitive): 開く / 開ける (open); 閉まる / 閉める (close); 入る / 入れる (enter / put in); 出る / 出す (exit / take out); 落ちる / 落とす (fall / drop); 壊れる / 壊す (break); 付く / 付ける (come on / turn on, attach); 消える / 消す (go out / turn off); 始まる / 始める (begin / start); 止まる / 止める (stop); 届く / 届ける (arrive / deliver); 見つかる / 見つける (be found / find). Scene: 電気がついた (the light came on) vs 電気をつけた (I turned on the light).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Group them by ending (-ku/-keru, -ru/-su, -reru/-su) and drill with が/を."
+ },
+ "29": {
+  "reply": "を marks the space traversed or the route of movement: 公園を歩く (walk through the park); 道を渡る (cross the street); 橋を渡る (cross a bridge); 空を飛ぶ (fly through the sky); 角を曲がる (turn the corner); 駅を出る (leave the station); 家を出る (leave home). It can also mark a point of departure or transfer: バスを降りる (get off the bus); 電車を乗り換える (transfer trains). This を is not the direct-object marker; it describes the path or the starting point. 歩く can also take で when you mean the place where you walk in general.",
+  "translation": "",
+  "corrections": [],
+  "tip": "If the verb is motion through, along, or out of a place, を is often the right particle."
+ },
+ "34": {
+  "reply": "前に: 'before doing', verb in dictionary form + 前に: 寝る前に歯を磨きます (I brush my teeth before bed); noun + の + 前に: 食事の前に. 後で: 'after doing', verb in ta-form + 後で: 食べた後で散歩します (I walk after eating); noun + の + 後で: 授業の後で (after class). てから: after doing, emphasizing sequence (one thing first): 手を洗ってから食べます (I eat after washing my hands); also 'ever since': 日本に来てから、寿司が好きになりました. た後で is more neutral and slightly more formal than てから. You cannot attach てから directly to a noun.",
+  "translation": "",
+  "corrections": [],
+  "tip": "前に takes the dictionary form; 後で takes the ta-form; てから links actions in sequence."
+ },
+ "38": {
+  "reply": "These show how sure you are. かもしれない = maybe, might (roughly 50% or less): 雨が降るかもしれません (It might rain). でしょう = probably, right? (fairly confident; with rising intonation it asks for confirmation): 明日は晴れるでしょう (It will probably be sunny tomorrow); 明日来るでしょう？ (You're coming tomorrow, right?). に違いない = must be, I'm sure (strong conviction): 彼は犯人に違いない (He must be the culprit). Politeness: かもしれません and でしょう are polite; plain かも and だろう are casual. はず (logical expectation) and ようだ/らしい (seems/apparently) add different nuance.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Low certainty → かもしれない; medium → でしょう; high → に違いない."
+ },
+ "39": {
+  "reply": "All three attach to the masu-stem. すぎる = too much / excessively: 食べすぎる (eat too much), 高すぎる (too expensive). For い-adjectives drop い + すぎる: 高い→高すぎる; な-adjectives add すぎる: 静かすぎる. やすい / にくい = easy / hard to do: この本は読みやすい (This book is easy to read); このペンは書きにくい (This pen is hard to write with). やすい and にくい inflect like い-adjectives: やすかった, にくくない. Example: この薬は飲みやすいです (This medicine is easy to swallow).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Masu-stem is the connector for all three: 食べ + すぎる / やすい / にくい."
+ },
+ "54": {
+  "reply": "あげる = I/we give to someone else: 私は友達に本をあげました (I gave my friend a book). くれる = someone gives to me or my in-group: 友達が私に本をくれました (My friend gave me a book). もらう = I receive from someone: 私は友達に本をもらいました (I received a book from my friend). With actions: V-てあげる = do a favor for someone; V-てくれる = someone does a favor for me; V-てもらう = I have/get someone to do something for me (with gratitude): 友達に手伝ってもらいました (I had my friend help me). Avoid てあげる about yourself toward a superior; it can sound patronizing.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Direction matters: あげる points away from me, くれる points toward me, もらう has me as the receiver."
+ },
+ "56": {
+  "reply": "Both mean 'without doing'. ないで is the everyday spoken form: 朝ごはんを食べないで学校に行きました (I went to school without eating breakfast). ずに is more formal or written, formed from the nai-stem: 食べない→食べずに, 行かない→行かずに; する→せずに (not しずに). ずに is common in set phrases: 何も言わずに (without saying anything), 休まずに (without resting). ないで also has the request pattern 〜ないでください (please don't); ずに has no such request use.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Casual speech → ないで; writing/formal, or with する → せずに."
+ },
+ "62": {
+  "reply": "Japanese ら行 is neither English r nor l. It is a tap: the tip of your tongue lightly touches the ridge just behind your upper teeth once, then releases — close to the 'tt' sound in American English 'butter' or 'ladder'. Keep the tongue relaxed and the contact very short. らりるれろ should be quick taps with the five vowels. Do not curl your tongue back like an English r, and do not hold the tongue up like an l. Practice slowly: ら り る れ ろ, then から, ありがとう, ラーメン, カメラ.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Light one-tap contact, no tongue curl, no holding."
+ },
+ "63": {
+  "reply": "つ is [tsɯ]: the tongue tip closes at the ridge behind the upper teeth (not on the teeth), then releases into a short ts burst, with unrounded lips. す is [sɯ]: the tongue tip stays low behind the lower teeth and air hisses continuously through a narrow gap — there is no stop and no burst. Both are one mora. Minimal practice: つ vs す, つくえ, すし, つぎ, すき. Keep the つ closure short and crisp; let す flow.",
+  "translation": "",
+  "corrections": [],
+  "tip": "つ has a stop-and-burst; す is continuous hiss."
+ },
+ "64": {
+  "reply": "Tokyo Japanese has word-level pitch patterns, not stress. Four common types: heiban (first mora low, the rest high, and the following particle stays high), atamadaka (first mora high, then fall), nakadaka (rise, then drop inside the word), and odaka (rise, then drop on the following particle). A famous minimal pair: 橋 'bridge' is low-high (heiban: はしが LHH), while 箸 'chopsticks' is high-low (atamadaka: はしが HLL). You can be understood without perfect pitch accent, but learning it word-by-word from audio reduces ambiguity and sounds natural. Don't just imitate a 'flat' or 'high-low' rule for every word.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Learn accent with each new word's audio; 橋 L-H vs 箸 H-L."
+ },
+ "65": {
+  "reply": "Japanese is mora-timed: each mora takes roughly the same time. A mora can be a single kana (き), a yōon combination (きょ), or the special mora ん, っ and ー. こんにちは is five mora: こ-ん-に-ち-は. おばあさん is five: お-ば-あ-さ-ん, while おばさん is four. English is stress-timed, so learners often stress one syllable, crush unstressed vowels and rush っ/ん/ー. Fix it by tapping a steady beat and giving every mora — especially ん, っ and long vowels — a full beat. Speed comes later; even rhythm first.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Count mora with a steady beat, especially ん, っ and ー."
+ },
+ "66": {
+  "reply": "ふ is [ɸɯ], a soft bilabial fricative: bring both lips loosely together and blow gently between them, as if blowing out a candle. It is not an English f (upper teeth on lower lip) and not an h. The lips stay unrounded, and the sound is very light: ふ, ふとん, ふじさん, ふつう. Practice by alternating ふ and は while keeping your teeth away from your lower lip.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Blow softly between both lips; no teeth."
+ },
+ "67": {
+  "reply": "ん changes place to match the next sound, but it is always one full mora. Before m, b and p, it becomes [m]: しんぶん (shimbun), えんぴつ (empitsu), さんぽ (sampo). Before g and k it is a velar nasal [ŋ]: りんご (ringo), かんこく. Before n, t, d, s and z it is an alveolar [n]: せんせい, かんたん. Before a vowel, y or w it is a nasalized vowel: しんいち, ほんや. Don't drop it or rush it; hum it for a whole mora.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Match ん to the next consonant, but always give it one mora."
+ },
+ "68": {
+  "reply": "The small っ (sokuon) is a one-mora hold or closure before the next consonant. For k, s, t and p, stop the airflow for about one mora, then release: がっこう = が + (hold) + こう; きって = き + (hold) + て. Before a vowel or at the end of a phrase it is a sudden stop: あっ！ Contrast きて (kite, come) with きって (kitte, stamp), and まち (town) with まっち (match). Do not just say the next consonant louder or longer; the silence before it is what listeners hear.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Think 'hold, then release', not 'stress the next consonant'."
+ },
+ "69": {
+  "reply": "Long vowels last two mora: hold a pure vowel for two beats. おばさん (obasan, aunt) is 4 mora; おばあさん (obaasan, grandmother) is 5, with a full second あ. ここ (koko, here) is 2 mora; こうこう (kōkō, high school) is 4, with a long おう. In katakana, ー marks the second mora: コーヒー is コ-オ-ヒ-イ, four mora; ラーメン is ラ-ア-メ-ン. せんせい and がっこう also have long vowels. Keep the vowel quality steady — don't diphthongize or clip it.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Give long vowels a full second beat; おばさん 4 mora vs おばあさん 5."
+ },
+ "70": {
+  "reply": "High vowels い and う are often devoiced between voiceless consonants, or after a voiceless consonant at the end of a polite phrase: すきです (the き is whispered), した, くち, ふと, です, ます. The vowel becomes very quiet, not deleted — the mora still takes its beat. In careful or emotional speech it may stay voiced. Don't devoice after voiced consonants (e.g., すぎ, いぬ, いちご? ち is voiceless but ご voiced after; いちご initial い is fine) and don't whisper every い/う in a sentence; over-devoicing sounds unnatural.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Devoicing = quiet vowel, same mora beat; it is not deletion."
+ },
+ "71": {
+  "reply": "Katakana English adapts English words to Japanese sounds, so speak it as Japanese, not English. コーヒー is コ-オ-ヒ-イ (no English f), パソコン is パ-ソ-コ-ン (from 'personal computer'), アルバイト is ア-ル-バ-イ-ト (part-time job, from German Arbeit), コンビニ is コ-ン-ビ-ニ, スマホ is ス-マ-ホ. Final consonants often gain a vowel: ベッド beddo, カード kaado. Long vowels are marked with ー, and every mora gets a beat. Copy the Japanese rhythm from audio rather than spelling it out in English.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Say it with Japanese mora and vowels, not with English pronunciation."
+ },
+ "72": {
+  "reply": "When は, へ and を are particles, they are pronounced わ (wa), え (e) and お (o). 私は = watashi wa; 学校へ = gakkou e; 本を = hon o. The old spellings were kept for historical reasons. When they are not particles: は is 'ha' (はい hai, はな hana), へ is 'he' (へた heta, へや heya), and を is basically only used as the object particle, pronounced o. Watch out for こんにちは — here は is a particle historically and is read こんにちわ (konnichiwa).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Particle は/へ/を → wa/e/o; otherwise は=ha, へ=he."
+ },
+ "79": {
+  "reply": "です/ます is the polite register: use it with strangers, shop staff, teachers, and coworkers you are not close to. Plain (casual) forms are for friends, family, close colleagues, and children. Don't mix them inside one sentence: 食べるです is wrong; use 食べます or the casual 食べる. Switch to casual only when the relationship allows it or the other person invites you to (タメ口でいいよ, 敬語じゃなくていいよ). If you are unsure, stay polite — being a little too polite is much safer than being too casual. In roleplay, the scenario tells you the register.",
+  "translation": "",
+  "corrections": [],
+  "tip": "When in doubt, stay in です/ます; never mix inside one sentence."
+ },
+ "80": {
+  "reply": "すみません is the versatile polite word: 'excuse me', 'sorry for the trouble', and even 'thank you' when someone goes out of their way. ごめんなさい is a real apology, natural with friends, family and children; casual ごめん. 申し訳ありません (or 申し訳ございません) is a formal, serious apology for a real mistake, used with customers, bosses and in business writing. For a small bump in the train, すみません or ごめんなさい; for missing a deadline, 申し訳ありません. すみません is not a deep apology by itself.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Excuse me / light sorry → すみません; sincere formal apology → 申し訳ありません."
+ },
+ "82": {
+  "reply": "いただきます is said before eating or drinking: literally a humble 'I receive'. ごちそうさま(でした) is said after finishing: 'thank you for the meal'. Say both with your hands together and a small bow; with other people, wait until everyone has their food before starting. You also say いただきます when someone gives you food or drink, and ごちそうさま when leaving a restaurant or after a host has fed you. Many people murmur them alone at home too — it is simply polite habit.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Before eating → いただきます; after → ごちそうさまでした."
+ },
+ "83": {
+  "reply": "おつかれさまです (past: おつかれさまでした) means 'thank you for your hard work' and works as a greeting among coworkers when passing in the office, leaving work, or after a meeting. It is warm and standard upward as well as sideways. ご苦労さま(です) is said by a superior to a subordinate or by an elder to a younger person; avoid it toward your boss. It is not a greeting for strangers, customers or teachers. At the end of a shift, お先に失礼します / お疲れさまでした are natural.",
+  "translation": "",
+  "corrections": [],
+  "tip": "To coworkers: お疲れさまです; ご苦労さま only downward."
+ },
+ "84": {
+  "reply": "よろしくお願いします is a relationship-smoothing phrase, not a literal request. Use it when meeting someone (after your name: 田中と申します。よろしくお願いします), when asking for a favor or starting a project, and at the end of emails or calls (よろしくお願いいたします is more formal). It means roughly 'please treat me well / I look forward to working with you / please take care of this'. Casual: よろしくね / よろしく. You do not use it to say goodbye to a close friend for the day.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use it at introductions, requests and email endings; casual よろしくね."
+ },
+ "88": {
+  "reply": "やばい = 'amazing!' or 'oh no / terrible', depending on tone and context (このケーキやばい = this cake is insane; やばい、遅刻する = oh no, I'll be late). 草 = 'lol' (from 笑う, w草 looks like grass); 草生える = that's hilarious. エグい = intense, insane, extreme (エグい量 = a crazy amount; エグい上手い = insanely good). 推し = your favorite idol, actor, character or person you support (推し活 = fan activity). ぴえん = a cute/joking 'I'm sad', often over small things. All are casual/SNS language — fine with friends, not in formal writing or to superiors.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Great for SNS and friends; keep them out of formal writing."
+ },
+ "89": {
+  "reply": "バカ = idiot, very common and medium-strength; in Kanto it is the default insult, sometimes joking. アホ = fool/idiot; more common and milder in Kansai, but in Kanto it can sound stronger. Neither is polite at work. クズ = scum/trash (about a person's character) — strong. うざい = annoying — extremely common among young people, blunt. きもい (short for 気持ち悪い) = gross/creepy — harsher, often about a person or behavior. 消えろ = 'disappear / get lost' — hostile and aggressive. Use these joking with close friends who share the same humor; otherwise they start fights.",
+  "translation": "",
+  "corrections": [],
+  "tip": "With close friends, tone matters; never upward at work or school."
+ },
+ "90": {
+  "reply": "There is no one-to-one 'fuck'. クソ (kuso) = shit/damn, rude but everywhere; くそったれ = bastard / son of a bitch (strong); ふざけるな = 'don't fuck around / quit bullshitting'; うるせえ = 'shut the fuck up' (very rude, casual); やめろ = 'knock it off'. As a verb, 'fuck' (sex) is ヤる or セックスする. 'Fuck you' is best rendered by くたばれ or くそったれ — both very hostile, rarely said literally. クソッ = 'damn it!' when something goes wrong. Strength: クソ and うるせえ are common rudeness; くたばれ is a real insult.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Pick by strength: クソッ (damn) → ふざけるな → くたばれ (very hostile)."
+ },
+ "91": {
+  "reply": "Formal/clinical: 性行為 (sexual intercourse), 性交 (more clinical/legal), 関係を持つ (to be intimate, euphemistic). Neutral/everyday: セックス (the standard adult word, not especially vulgar), エッチ (sex/naughty; playful and slightly old-fashioned, also an adjective), ヤる (do it — very casual slang: ヤったことある？), 寝る (sleep with someone: 彼と寝た). Crude: チンコ / マンコ (genitals, vulgar; avoid in public), おっぱい (breasts; casual, can be crude depending on context), ヤリモク (only in it for sex). 体の関係 = a physical relationship (euphemism). Use セックス or 関係を持つ in serious or neutral talk; read the room for slang.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Neutral default: セックス or 関係を持つ; slang with close peers."
+ },
+ "92": {
+  "reply": "Respectful terms: ゲイ (gay man), レズビアン (lesbian), バイセクシュアル / バイ (bisexual), トランスジェンダー (transgender), ノンバイナリー (nonbinary), 性的マイノリティ / セクシュアルマイノリティ (sexual minority), カミングアウト (coming out), パートナー (partner), 性自認 (gender identity), 同性愛 (homosexuality — formal; 同性パートナー is better for real couples). Avoid ホモ (slur), オカマ (derogatory, though reclaimed by some entertainers), レズ as a casual label for real people (prefer レズビアン), and 性同一性障害 for people's identity (the medical term is now 性別違和). Never use 男のくせに / 女らしく to police someone.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use the person's own terms; when unsure, パートナー and その人らしく are safe."
+ },
+ "93": {
+  "reply": "Formal/legal: 麻薬 (narcotics), 覚醒剤 (stimulants; 覚せい剤 is the legal spelling in laws), 大麻 (cannabis), ヘロイン, コカイン, MDMA / エクスタシー, LSD, 向精神薬 (psychotropic drugs). General: 薬物 (drugs), 薬物依存 (addiction), 使用 (use), 所持 (possession), 密輸 (smuggling), 逮捕 (arrest). Slang: ヤク (drugs; also 'work' in jobs slang), ブツ ('stuff'), キメる (take a drug), キマる (get high). Cannabis is illegal in Japan too — the 2024 revision moved its rules to the 麻薬及び向精神薬取締法, still prohibited. Use the formal words in news, medical or legal talk.",
+  "translation": "",
+  "corrections": [],
+  "tip": "In serious contexts use 麻薬/覚醒剤/大麻; slang only for understanding dialogue."
+ },
+ "94": {
+  "reply": "うつ = depression (うつ病), 不安 = anxiety (不安障害), メンタル = mental state, casual ('メンタルがやばい' = I'm mentally struggling), カウンセラー = counselor, カウンセリング = counseling, 精神科 = psychiatry, 心療内科 = psychosomatic medicine (often the first stop for stress-related symptoms), ストレス = stress. In a medical setting avoid vague メンタル; describe concrete symptoms: 最近ずっと気分が落ち込んでいます (I've been feeling down lately), 眠れません (I can't sleep), 不安が強いです (I feel very anxious). 'I feel overwhelmed' = いっぱいいっぱいです / もう限界かもしれません. Asking for help: 誰かに話を聞いてほしいです.",
+  "translation": "",
+  "corrections": [],
+  "tip": "With a doctor, name concrete symptoms: 気分が落ち込む, 眠れない, 不安が強い."
+ },
+ "95": {
+  "reply": "好きです = 'I like you' and, said directly to someone, a romantic confession. 大好きです = 'I love/like you a lot' — stronger, also used for food, hobbies and family. 愛してる = 'I love you' in a deep romantic sense; in Japanese it sounds intense and dramatic, less casual than English 'love you'. The dating path: 告白する (confess), 付き合う (start dating / be a couple), 恋人 (partner), デートする, 別れる (break up). 片思い = unrequited love, 両思い = mutual feelings. A natural confession: 好きです。よかったら、付き合ってください (I like you. If you'd like, please go out with me).",
+  "translation": "",
+  "corrections": [],
+  "tip": "好きです = confession; 愛してる is heavier and less everyday."
+ },
+ "97": {
+  "reply": "とりあえずビール = 'beer first!' (the classic opening order). 乾杯 (kanpai) = cheers — wait until everyone has a drink. 一気 = chugging in one go (一気に飲む); it is informal drinking-game culture, don't pressure anyone. おかわり = another round/refill. お通し = the small cover dish brought before you order; it is not free. 生 = draft beer; ハイボール = whisky highball. 飲み放題 = all-you-can-drink plan. For the bill: 割り勘でお願いします (let's split it), おごります (I'll treat you), 会計お願いします (check, please), ごちそうさまでした (thanks for the meal) when leaving.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Start with とりあえずビール; お通し is a cover charge, not a gift."
+ },
+ "101": {
+  "reply": "In a crowded train, the key phrase is 降ります (or the casual 降りまーす) when you need to get off, and すみません、降りるので通していただけますか if you need people to make way. 通してください is fine among adults; add すみません to soften it. Keep your backpack in front and your phone silent — talking on the phone is strongly frowned upon. Rude: pushing silently, どけ (get out of the way), 邪魔 (you're in the way), 押すな (don't push). A light すみません alone works when squeezing past.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Say 降ります clearly; keep phone calls off the train."
+ },
+ "103": {
+  "reply": "Soft refusals are the norm. 今日はちょっと… ('today is a bit...') is a complete polite no in context. すみません、その日は都合が悪くて (sorry, that day doesn't work for me). せっかくですが、また今度お願いします (thank you for asking, but maybe next time). ありがとうございます。でも、ちょっと予定があって… (thanks, but I have other plans...). 行けたら行きます (I'll go if I can) is a vague maybe. With close friends, ごめん、その日は無理かも is fine. Avoid blunt 行かない / 嫌です with acquaintances or coworkers — leave the door open with また今度.",
+  "translation": "",
+  "corrections": [],
+  "tip": "A trailing ちょっと… plus また今度 is a polite no."
+ },
+ "105": {
+  "reply": "もしもし = hello (phone only). お世話になっております = very formal business greeting, roughly 'thank you for your continued support', used with customers and partner companies. 少々お待ちください = please wait a moment (more polite: 少々お待ちいただけますか). かしこまりました = certainly / understood (polite to customers). 担当者に代わります = I'll transfer you to the person in charge. 恐れ入りますが = I'm sorry to trouble you, but... (very polite lead-in). 失礼いたします = excuse me / goodbye (business). お電話ありがとうございます = thank you for calling. With friends, もしもし、今大丈夫？ is enough.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Business phone starters: お世話になっております → 少々お待ちください → かしこまりました."
+ },
+ "107": {
+  "reply": "さん is the default polite suffix for adults, any gender (田中さん). くん is for boys, younger male colleagues or male peers — never for superiors, and it can sound casual. ちゃん is affectionate: children, close friends (especially girls/women), pets, grandparents; not for strangers or in formal settings. さま shows strong respect: customers (お客様), guests, and in letters/formal address (田中様). 氏 is a formal, written third-person term used in news, articles and documents (田中氏), not when speaking to the person. 先生 (teacher, doctor, lawyer) and 先輩/部長 are titles: use 田中先生, 山田部長.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Never put a suffix on yourself: 私は田中です, not 私は田中さんです."
+ },
+ "110": {
+  "reply": "日本語を勉強しています = 'I study Japanese' (ongoing habit). 日本語を勉強中です = 'I'm in the middle of studying Japanese', compact and slightly more temporary. 日本語を学んでいます is a little more formal ('I am learning Japanese'). 'Please correct my Japanese': 日本語の間違いを直してください (polite, everyday), or 私の日本語を添削してください (formal, especially written work). Very useful: 日本語が間違っていたら、教えてください (if my Japanese is wrong, please tell me) and もっと自然な言い方を教えてください (please teach me a more natural way to say it).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Ask for corrections with 間違っていたら教えてください or 自然な言い方を教えてください."
+ },
+ "111": {
+  "reply": "A realistic 3-month N5 plan: 45–60 minutes a day, six days a week, with one review day. Month 1: lock in hiragana and katakana in the first two weeks, start N5 vocabulary (~700 words) and kanji (~100) in Anki every day, and learn basic sentence patterns and particles with Genki I (or an equivalent). Month 2: finish Genki I, add 10 minutes of listening and shadowing daily (N5 listening videos, Immersion Kit sentences), and 15 minutes of grammar exercises (Bunpro/Migii). Month 3: take N5 practice tests, do one timed mock per week, keep an error notebook and review weak grammar and listening. Speak aloud 10 minutes daily; a tutor or language exchange twice a week speeds up output. Consistency beats long weekend sessions.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Daily SRS + one textbook + 10 min listening/shadowing; mock tests in month 3."
+ },
+ "113": {
+  "reply": "ドキドキ = throbbing heartbeat from excitement, nervousness or fear (胸がドキドキする). ペラペラ = fluent, especially speaking a language well (日本語がペラペラです). イライラ = irritated, frustrated (イライラする). ワクワク = excited with anticipation (ワクワクする). These are mimetic words (擬態語), often used with する, and belong to casual speech — not formal writing. More useful ones: ぴかぴか (shiny), ふわふわ (fluffy), ぐっすり (sleeping soundly: ぐっすり眠れた), しっかり (firmly, properly). Adding する turns most of them into verbs.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use them with する in casual talk; not in formal writing."
+ }
+}

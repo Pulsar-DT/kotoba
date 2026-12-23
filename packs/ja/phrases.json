@@ -1,0 +1,16 @@
+{
+  "phrases": [
+    {"text": "おばあさんはコーヒーを飲みます。", "reading": "おばあさんはこーひーをのみます。", "romanization": "obāsan wa kōhī o nomimasu."},
+    {"text": "がっこうへ行きます。", "reading": "がっこうへいきます。", "romanization": "gakkō e ikimasu."},
+    {"text": "ちょっと待ってください。", "reading": "ちょっとまってください。", "romanization": "chotto matte kudasai."},
+    {"text": "ここは静かです。", "reading": "ここはしずかです。", "romanization": "koko wa shizuka desu."},
+    {"text": "ありがとうございます。", "reading": "ありがとうございます。", "romanization": "arigatō gozaimasu."},
+    {"text": "すみません、水をください。", "reading": "すみません、みずをください。", "romanization": "sumimasen, mizu o kudasai."},
+    {"text": "日本語を勉強しています。", "reading": "にほんごをべんきょうしています。", "romanization": "nihongo o benkyō shite imasu."},
+    {"text": "ゆっくり話してください。", "reading": "ゆっくりはなしてください。", "romanization": "yukkuri hanashite kudasai."},
+    {"text": "一緒に帰りましょう。", "reading": "いっしょにかえりましょう。", "romanization": "issho ni kaerimashō."},
+    {"text": "新幹線で大阪に行きます。", "reading": "しんかんせんでおおさかにいきます。", "romanization": "shinkansen de Ōsaka ni ikimasu."},
+    {"text": "富士山は高いです。", "reading": "ふじさんはたかいです。", "romanization": "Fujisan wa takai desu."},
+    {"text": "音楽を聞くのが好きです。", "reading": "おんがくをきくのがすきです。", "romanization": "ongaku o kiku no ga suki desu."}
+  ]
+}

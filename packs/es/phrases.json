@@ -1,0 +1,16 @@
+{
+  "phrases": [
+    {"text": "Hola, ¿cómo estás?"},
+    {"text": "Me llamo Ana y soy de México."},
+    {"text": "¿Dónde está la estación de tren?"},
+    {"text": "Quisiera un café con leche, por favor."},
+    {"text": "¿Cuánto cuesta esta camisa?"},
+    {"text": "Hoy hace mucho sol."},
+    {"text": "Estoy aprendiendo español."},
+    {"text": "¿Puedes hablar más despacio?"},
+    {"text": "La cuenta, por favor."},
+    {"text": "Muchas gracias por tu ayuda."},
+    {"text": "El perro grande corre por el parque."},
+    {"text": "Mañana vamos a visitar el museo."}
+  ]
+}

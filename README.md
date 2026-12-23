@@ -1,5 +1,7 @@
 # Kotoba — Multi-Language AI Tutor
 
+Part of the **Pulsar-DT** organization: <https://github.com/Pulsar-DT/kotoba>.
+
 Kotoba is an AI language tutor with a FastAPI speech/tool-calling backend and native Rust clients for Linux desktop/phone (GPUI) and Android (Dioxus Mobile). Japanese is the flagship language with mora-level acoustic analysis and offline JMdict lookup, alongside **12 validated Tier-1 language packs** (`ja`, `en`, `es`, `fr`, `it`, `pt`, `zh`, `ko`, `de`, `hi`, `ru`, `ar`) and **12 pair overlays** under `packs/pairs/` with **multi-pair isolation** so you can study multiple source/target language pairs at once without mixing vocab, weak spots, or notes.
 
 | Welcome | Roleplay corrections | Pronunciation coaching |
@@ -16,7 +18,7 @@ Kotoba is an AI language tutor with a FastAPI speech/tool-calling backend and na
 - **Living per-pair tutor notes**: The tutor and learner maintain persistent, pair-isolated notes (`save_pair_note` / `delete_pair_note`) in SQLite alongside tracked error patterns and proficiency tiers.
 - **Practice modes**:
   - **Chat & Roleplays**: 90 structured roleplay scenarios or free talk, returning in-character replies, translations, structured corrections, and tips.
-  - **Pronunciation**: Pluggable analyzer selected by `KOTOBA_PRON_BACKEND=wav2vec2|prosodic_ipa` (`wav2vec2` for Japanese mora/CTC forced alignment + acoustic checks; `prosodic_ipa` for multi-language phoneme/prosody feedback).
+  - **Pronunciation**: Pluggable analyzer selected by `KOTOBA_PRON_BACKEND=wav2vec2|prosodic_ipa` (`wav2vec2` for Japanese mora/CTC forced alignment + acoustic checks, with automatic word-level transcript fallback via `server/pronunciation_transcript.py` for non-Japanese languages; `prosodic_ipa` for multi-language phoneme/prosody feedback).
   - **Reading Aloud (120s)**: Tutor-generated level-appropriate passages with up to 120-second audio capture (`MAX_AUDIO_SECONDS = 120`), segment highlighting, and fluency feedback.
   - **Bidirectional Live Translator (Sight & Listening Interpreter)**: `en_to_ja` / `ja_to_en` (and pair-adapted) prompts in sight or listening-only mode, graded on accuracy and naturalness (`0–100`) with missing-nuance feedback.
   - **Vocab SM-2 SRS + offline JMdict**: Spaced-repetition deck with implicit review grading during chat/drills and offline JMdict + `pykakasi` enrichment for Japanese.

@@ -1,0 +1,16 @@
+{
+  "phrases": [
+    {"text": "Bonjour, comment allez-vous ?"},
+    {"text": "Je m'appelle Marie et je suis de Lyon."},
+    {"text": "Où est la gare, s'il vous plaît ?"},
+    {"text": "Je voudrais un café au lait, s'il vous plaît."},
+    {"text": "Combien coûte cette chemise ?"},
+    {"text": "Il fait très beau aujourd'hui."},
+    {"text": "J'apprends le français."},
+    {"text": "Pouvez-vous parler plus lentement ?"},
+    {"text": "L'addition, s'il vous plaît."},
+    {"text": "Merci beaucoup pour votre aide."},
+    {"text": "Le grand chien court dans le parc."},
+    {"text": "Demain nous allons visiter le musée."}
+  ]
+}

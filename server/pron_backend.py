@@ -91,37 +91,18 @@ class Wav2Vec2Backend(PronunciationBackend):
         lang: str = "ja",
     ) -> dict[str, Any]:
         if lang.lower() != "ja":
-            audio16 = np.asarray(audio, dtype=np.float32)
-            dur_ms = int(round(len(audio16) / 16000.0 * 1000.0))
-            return {
-                "score": None,
-                "target": target,
-                "kana": target or heard or "",
-                "heard": heard,
-                "mora": [],
-                "issues": [
-                    {
-                        "type": "unsupported_language",
-                        "severity": "low",
-                        "kana": "",
-                        "romaji": "",
-                        "hint": f"Wav2Vec2Backend only supports Japanese ('ja'); switch KOTOBA_PRON_BACKEND=prosodic_ipa for '{lang}'.",
-                        "start_ms": 0,
-                    }
-                ],
-                "fluency": {
-                    "duration_ms": dur_ms,
-                    "speech_ms": 0,
-                    "mora_per_second": 0.0,
-                    "pause_count": 0,
-                    "longest_pause_ms": 0,
-                    "base_mora_ms": 0,
-                },
-                "asr_confidence": asr_confidence,
-                "mode": "free" if free_mode else "target",
-                "backend": "wav2vec2",
-                "lang": lang,
-            }
+            from server.pronunciation_transcript import TranscriptAnalyzer
+
+            report = TranscriptAnalyzer().analyze(
+                audio,
+                target,
+                heard,
+                asr_confidence=asr_confidence,
+                free_mode=free_mode,
+            )
+            report["backend"] = "transcript"
+            report["lang"] = lang
+            return report
         report = self._get_analyzer().analyze(
             audio,
             target,
