@@ -34,6 +34,10 @@ Most language apps lock you into cloud subscriptions, isolated flashcards, or ge
 | :---: | :---: | :---: |
 | ![](docs/screens/phone-welcome.png) | ![](docs/screens/phone-scenarios.png) | ![](docs/screens/phone-roleplay.png) |
 
+| Android — Chat (Coach / Flow) | Android — Practice & HVPT | Android — FSRS Vocab & Cloze | Android — Progress & AI Catch-Up |
+| :---: | :---: | :---: | :---: |
+| ![](docs/screens/android-chat.png) | ![](docs/screens/android-practice.png) | ![](docs/screens/android-vocab.png) | ![](docs/screens/android-progress.png) |
+
 ---
 
 ## Practice & SLA Modes
