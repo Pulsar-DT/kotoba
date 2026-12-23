@@ -31,7 +31,7 @@ jobs:
       - name: Install Python test deps
         run: |
           python -m pip install --upgrade pip
-          pip install fastapi httpx pydantic numpy soundfile pykakasi jamdict jamdict-data uvicorn pytest
+          pip install fastapi httpx pydantic numpy scipy soundfile pykakasi jamdict jamdict-data uvicorn pytest
 
       - name: Validate language packs
         working-directory: kotoba
