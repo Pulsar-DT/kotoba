@@ -16,11 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: kotoba
+
+      - name: Clone Denial GPUI fork (workspace path dep)
+        run: git clone --depth 1 https://github.com/denialwm/gpui.git gpui-ashare
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: kotoba/requirements-server.txt
 
       - name: Install Python test deps
         run: |
@@ -28,15 +34,18 @@ jobs:
           pip install fastapi httpx pydantic numpy soundfile pykakasi jamdict jamdict-data uvicorn pytest
 
       - name: Validate language packs
+        working-directory: kotoba
         run: python scripts/validate_pack.py
 
       - name: Run Python test suite
+        working-directory: kotoba
         run: PYTHONPATH=. pytest -v tests/
 
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Test kotoba-client
-        run: cargo test --manifest-path kotoba-client/Cargo.toml
+        working-directory: kotoba
+        run: cargo test -p kotoba-client
 
   build-packs:
     name: Bundle language packs
