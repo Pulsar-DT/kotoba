@@ -5,15 +5,6 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      android_only:
-        description: "Only run the Android APK build job"
-        type: boolean
-        default: false
-      tag_name:
-        description: "Optional version label for artifact filenames (e.g. v0.0.1)"
-        type: string
-        default: ""
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,7 +17,6 @@ permissions:
 jobs:
   verify:
     name: Pre-release verification
-    if: ${{ !inputs.android_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +58,6 @@ jobs:
   build-packs:
     name: Bundle language packs
     needs: verify
-    if: ${{ !inputs.android_only && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,7 +75,6 @@ jobs:
   build-android:
     name: Build Android APK
     needs: verify
-    if: ${{ always() && (inputs.android_only || needs.verify.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -122,15 +110,13 @@ jobs:
 
       - name: Collect APK artifact
         run: |
-          TAG="${{ inputs.tag_name }}"
-          TAG="${TAG:-${GITHUB_REF_NAME:-dev}}"
+          TAG="${GITHUB_REF_NAME:-dev}"
           mkdir -p dist-android
           APK=$(find android/target -name "*.apk" | head -n 1)
           if [ -n "$APK" ]; then
             cp "$APK" "dist-android/kotoba-android-${TAG}-arm64.apk"
           else
             echo "No APK found under android/target" >&2
-            find android/target -maxdepth 5 -ls || true
             exit 1
           fi
 
@@ -142,7 +128,6 @@ jobs:
   build-gpui-linux:
     name: Build Linux GPUI binary
     needs: verify
-    if: ${{ !inputs.android_only && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -197,7 +182,6 @@ jobs:
   docker-publish:
     name: Build & push GHCR images
     needs: verify
-    if: ${{ !inputs.android_only && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
