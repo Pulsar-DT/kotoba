@@ -76,6 +76,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--max-steps", type=int, default=0, help="stop after this many optimizer steps (0 = full epochs)")
     ap.add_argument("--lr", type=float, default=1.0e-4)
+    ap.add_argument("--compute-dtype", choices=("bf16", "fp16"), default="bf16")
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--alpha", type=float, default=32.0)
     ap.add_argument("--dropout", type=float, default=0.05)
@@ -110,17 +111,18 @@ def main():
     print(f"train={len(train)} eval={len(ev)} max_len={max(len(x['input_ids']) for x in train)}", flush=True)
 
     tok = AutoTokenizer.from_pretrained(args.model)
+    compute_dtype = torch.float16 if args.compute_dtype == "fp16" else torch.bfloat16
     bnb = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_compute_dtype=compute_dtype,
         bnb_4bit_use_double_quant=True,
     )
     t0 = time.time()
     model = AutoModelForCausalLM.from_pretrained(
         args.model,
         quantization_config=bnb,
-        dtype=torch.bfloat16,
+        dtype=compute_dtype,
         device_map={"": 0},
         low_cpu_mem_usage=True,
         attn_implementation="sdpa",
@@ -156,13 +158,17 @@ def main():
         ids = torch.tensor([longest["input_ids"]], dtype=torch.long, device="cuda")
         labels = torch.tensor([longest["labels"]], dtype=torch.long, device="cuda")
         torch.cuda.reset_peak_memory_stats()
+        scaler = torch.amp.GradScaler("cuda", enabled=args.compute_dtype == "fp16")
         t = time.time()
         out = model(input_ids=ids, labels=labels, use_cache=False)
         loss = out.loss
-        loss.backward()
+        scaler.scale(loss).backward()
         dt = time.time() - t
+        grads_ok = all(torch.isfinite(p.grad).all().item() for p in trainable if p.grad is not None)
         print(json.dumps({
-            "event": "smoke", "seq_len": len(longest["input_ids"]), "loss": float(loss.detach().cpu()),
+            "event": "smoke", "compute_dtype": args.compute_dtype,
+            "seq_len": len(longest["input_ids"]), "loss": float(loss.detach().cpu()),
+            "loss_finite": bool(torch.isfinite(loss).item()), "grads_finite": grads_ok,
             "sec_forward_backward": round(dt, 2),
             "vram_peak_alloc_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
             "vram_peak_reserved_gb": round(torch.cuda.max_memory_reserved() / 1e9, 2),
@@ -170,6 +176,7 @@ def main():
         return
 
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, eps=1e-8)
+    scaler = torch.amp.GradScaler("cuda", enabled=args.compute_dtype == "fp16")
     steps_per_epoch = max(1, len(train) // (args.micro_batch * args.grad_accum))
     total_steps = steps_per_epoch * args.epochs
     if args.max_steps:
@@ -198,7 +205,7 @@ def main():
             labels = torch.tensor([ex["labels"]], dtype=torch.long, device="cuda")
             out = model(input_ids=ids, labels=labels, use_cache=False)
             loss = out.loss
-            (loss / args.grad_accum).backward()
+            scaler.scale(loss / args.grad_accum).backward()
             acc += float(loss.detach().cpu())
             micro += 1
             tokens_seen += len(ex["input_ids"])
@@ -208,8 +215,10 @@ def main():
             lr = lr_at(step, total_steps, args.warmup_steps, args.lr)
             for g in optimizer.param_groups:
                 g["lr"] = lr
+            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
-            optimizer.step()
+            scaler.step(optimizer)
+            scaler.update()
             optimizer.zero_grad(set_to_none=True)
             step += 1
             if step % args.log_every == 0 or step == 1:
