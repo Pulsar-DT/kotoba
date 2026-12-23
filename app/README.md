@@ -9,7 +9,7 @@ A local Japanese tutor for Denial phones and Linux desktops, drawn with GPUI and
 | Roleplay sheet | 90 scenarios (café, hotel, izakaya, interview, date, …) filterable by level, with Kotoba playing the other role. |
 | Settings | Backend URL, teacher voice (5 Kokoro Japanese voices), autoplay, and the level chip (N5 → N4 → N3). |
 
-The app is a client for the **Kotoba backend** in this repository (`server/`): a fine-tuned Qwen3.5-2B abliterated tutor (llama.cpp), Whisper large-v3-turbo Japanese ASR (whisper.cpp), a hiragana wav2vec2 pronunciation model with acoustic っ/long-vowel checks, and Kokoro Japanese TTS.
+The app is a client for the **Kotoba backend** in this repository (`server/`): a fine-tuned Qwen3.5-2B tutor (llama.cpp), Whisper large-v3-turbo Japanese ASR (whisper.cpp), a hiragana wav2vec2 pronunciation model with acoustic っ/long-vowel checks, and Kokoro Japanese TTS.
 
 ![Kotoba](docs/screenshots/kotoba.png)
 
