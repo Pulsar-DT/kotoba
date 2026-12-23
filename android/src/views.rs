@@ -1796,7 +1796,7 @@ fn SettingsModal(mut state: AppState) -> Element {
             input {
                 class: "input",
                 value: "{server_url}",
-                placeholder: "http://192.168.1.10:8765",
+                placeholder: "http://192.168.1.10:18472",
                 oninput: move |e| server_url.set(e.value()),
             }
 

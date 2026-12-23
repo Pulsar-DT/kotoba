@@ -968,7 +968,7 @@ pub struct Settings {
 }
 
 pub fn default_server() -> String {
-    std::env::var("KOTOBA_SERVER").unwrap_or_else(|_| "http://127.0.0.1:8765".to_owned())
+    std::env::var("KOTOBA_SERVER").unwrap_or_else(|_| "http://127.0.0.1:18472".to_owned())
 }
 
 pub fn default_voice() -> String {

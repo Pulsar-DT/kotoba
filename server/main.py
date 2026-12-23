@@ -1,6 +1,6 @@
 """Kotoba backend: local/BYO-LLM Japanese tutor + native OpenAI tool calling + SQLite SRS + ASR + Pronunciation + TTS.
 
-Run:  uvicorn server.main:app --host 0.0.0.0 --port 8765
+Run:  uvicorn server.main:app --host 0.0.0.0 --port 18472
 """
 from __future__ import annotations
 
@@ -1579,4 +1579,4 @@ async def api_transcribe(request: Request, language: str = "ja"):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("server.main:app", host="0.0.0.0", port=int(os.environ.get("KOTOBA_PORT", "8765")), log_level="info")
+    uvicorn.run("server.main:app", host="0.0.0.0", port=int(os.environ.get("KOTOBA_PORT", "18472")), log_level="info")

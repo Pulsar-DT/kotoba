@@ -3,7 +3,7 @@ x-kotoba-server-common: &kotoba-server-common
     context: .
     dockerfile: Dockerfile
   ports:
-    - "${KOTOBA_PORT:-8765}:8765"
+    - "${KOTOBA_PORT:-18472}:18472"
   volumes:
     - ./models:/app/models:ro
     - ./data:/app/data

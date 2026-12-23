@@ -40,7 +40,7 @@ Start the backend first:
 scripts/run_server.sh
 ```
 
-On a phone, put the desktop backend's address (or an SSH forward such as `http://127.0.0.1:8765`) in `~/.config/kotoba/settings.json`.
+On a phone, put the desktop backend's address (or an SSH forward such as `http://127.0.0.1:18472`) in `~/.config/kotoba/settings.json`.
 
 ## Installing on a Denial phone
 

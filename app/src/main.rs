@@ -194,7 +194,7 @@ impl Kotoba {
             cx.new(|cx| TextInput::new("Paste Japanese text to read aloud…", &look, 2, cx));
         let vocab_search_input = cx.new(|cx| TextInput::new("Search word, reading, or meaning…", &look, 1, cx));
         let settings_url_input = cx.new(|cx| {
-            let mut field = TextInput::new("http://127.0.0.1:8765", &look, 1, cx);
+            let mut field = TextInput::new("http://127.0.0.1:18472", &look, 1, cx);
             field.set_text(settings.server_url.clone(), cx);
             field
         });
@@ -2150,7 +2150,7 @@ impl Kotoba {
             .trim_end_matches('/')
             .to_owned();
         if !(raw.starts_with("http://") || raw.starts_with("https://")) || raw.len() < 10 {
-            self.settings_error = Some("Use a full address like http://127.0.0.1:8765".into());
+            self.settings_error = Some("Use a full address like http://127.0.0.1:18472".into());
             cx.notify();
             return;
         }

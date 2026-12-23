@@ -64,7 +64,7 @@ export KOTOBA_TTS_API_KEY=""   # optional bearer token
 Or switch at runtime without restarting the main server:
 
 ```bash
-curl -X PUT http://127.0.0.1:8765/api/config/tts \
+curl -X PUT http://127.0.0.1:18472/api/config/tts \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $KOTOBA_API_TOKEN" \
   -d '{

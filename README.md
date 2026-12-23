@@ -86,7 +86,7 @@ flowchart LR
         Android --> Core
     end
 
-    subgraph Server["server/ (FastAPI :8765)"]
+    subgraph Server["server/ (FastAPI :18472)"]
         API["REST API + Optional Bearer Auth"]
         Tools["Native OpenAI Multi-Turn Tool Loop"]
         DB["SQLite (data/kotoba.db)\nPair-Isolated FSRS · Sessions · Errors · Notes"]
@@ -153,7 +153,7 @@ VOICE_BACKEND=qwen3_tts VOICE_DEVICE=mps VOICE_API_KEY=my-secret \
 ### 2. Local Server
 
 ```sh
-scripts/run_server.sh          # FastAPI on :8765; auto-starts local llama-server & whisper-server if needed
+scripts/run_server.sh          # FastAPI on :18472; auto-starts local llama-server & whisper-server if needed
 ```
 
 Override defaults for BYO-LLM or the `prosodic_ipa` pronunciation backend:
