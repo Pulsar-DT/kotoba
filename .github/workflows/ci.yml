@@ -6,11 +6,20 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   python-and-packs:
     name: Python tests & pack validation
     runs-on: [self-hosted, macOS, ARM64]
     steps:
+      - name: Ensure Homebrew & Cargo in PATH
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+
       - uses: actions/checkout@v4
 
       - name: Set up venv & install test dependencies
@@ -29,6 +38,11 @@ jobs:
     name: Rust kotoba-client tests & Android check
     runs-on: [self-hosted, macOS, ARM64]
     steps:
+      - name: Ensure Homebrew & Cargo in PATH
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+
       - uses: actions/checkout@v4
         with:
           path: kotoba
