@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from server.srs import card_status, iso_utc, schedule_review, utc_now
+from server.srs import card_status, iso_utc, lemma_candidates, schedule_review, utc_now
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = Path(os.environ.get("KOTOBA_DB_PATH", str(ROOT / "data" / "kotoba.db")))
@@ -203,6 +203,11 @@ class KotobaDB:
                 tcols = {r["name"] for r in self._conn.execute(f"PRAGMA table_info({tbl})").fetchall()}
                 if "pair_key" not in tcols:
                     self._conn.execute(f"ALTER TABLE {tbl} ADD COLUMN pair_key TEXT NOT NULL DEFAULT 'en->ja'")
+            vcols = {r["name"] for r in self._conn.execute("PRAGMA table_info(vocab_cards)").fetchall()}
+            if "stability" not in vcols:
+                self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN stability REAL NOT NULL DEFAULT 0.0")
+            if "difficulty" not in vcols:
+                self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN difficulty REAL NOT NULL DEFAULT 5.0")
             self._conn.execute(
                 "INSERT OR IGNORE INTO learner_profile (id, level, default_voice, source_lang, target_lang, updated_at) VALUES (1, 'N5', 'jf_alpha', 'en', 'ja', ?)",
                 (now,),
@@ -695,6 +700,8 @@ class KotobaDB:
             "tags": json.loads(r["tags_json"]) if r["tags_json"] else [],
             "notes": r["notes"],
             "ease": r["ease"],
+            "stability": r["stability"] if "stability" in r.keys() else 0.0,
+            "difficulty": r["difficulty"] if "difficulty" in r.keys() else 5.0,
             "interval_days": r["interval_days"],
             "reps": r["reps"],
             "lapses": r["lapses"],
@@ -754,7 +761,20 @@ class KotobaDB:
                 "SELECT * FROM vocab_cards WHERE pair_key = ? AND (word = ? OR reading = ? OR id = ?) LIMIT 1",
                 (pk, w, w, w),
             ).fetchone()
-        return self._row_to_vocab(r) if r else None
+            if r is not None:
+                return self._row_to_vocab(r)
+            # Lemmatized / inflection-tolerant fallback for implicit SRS credit
+            tgt_lang = pk.split("->", 1)[1] if "->" in pk else "ja"
+            cands = lemma_candidates(w, lang=tgt_lang)
+            if len(cands) > 1:
+                placeholders = ",".join("?" for _ in cands)
+                r2 = self._conn.execute(
+                    f"SELECT * FROM vocab_cards WHERE pair_key = ? AND (LOWER(word) IN ({placeholders}) OR LOWER(reading) IN ({placeholders})) LIMIT 1",
+                    [pk, *[c.lower() for c in cands], *[c.lower() for c in cands]],
+                ).fetchone()
+                if r2 is not None:
+                    return self._row_to_vocab(r2)
+        return None
 
     def upsert_vocab(
         self,
@@ -838,15 +858,28 @@ class KotobaDB:
             interval_days=card["interval_days"],
             reps=card["reps"],
             lapses=card["lapses"],
+            stability=card.get("stability", 0.0),
+            difficulty=card.get("difficulty", 5.0),
+            last_reviewed_at=card.get("last_reviewed_at", ""),
         )
         with self._lock:
             self._conn.execute(
                 """
                 UPDATE vocab_cards
-                SET ease = ?, interval_days = ?, reps = ?, lapses = ?, due_at = ?, last_reviewed_at = ?
+                SET ease = ?, stability = ?, difficulty = ?, interval_days = ?, reps = ?, lapses = ?, due_at = ?, last_reviewed_at = ?
                 WHERE id = ?
                 """,
-                (nxt.ease, nxt.interval_days, nxt.reps, nxt.lapses, nxt.due_at, nxt.last_reviewed_at, card["id"]),
+                (
+                    nxt.ease,
+                    nxt.stability,
+                    nxt.difficulty,
+                    nxt.interval_days,
+                    nxt.reps,
+                    nxt.lapses,
+                    nxt.due_at,
+                    nxt.last_reviewed_at,
+                    card["id"],
+                ),
             )
             self._conn.commit()
         return self.get_vocab_by_word(card["id"])  # type: ignore[return-value]

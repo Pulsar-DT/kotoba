@@ -33,11 +33,11 @@ use kotoba_client::helpers::{
     pron_from_report, session_detail_to_chat_items, teacher_from_value,
 };
 use kotoba_client::models::{
-    ChatItem, ClientAction, LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary,
-    PackVocabItem, PairNote, PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest,
-    Scenario, SessionDetail, SessionSummary, Settings, TabMode, TeacherMsg, TranslationGrade,
-    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
-    save_history, save_settings,
+    ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse, LearnerProgress,
+    LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote, PracticeSubMode,
+    PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail, SessionSummary,
+    Settings, SpeechChatRequest, TabMode, TeacherMsg, TranslationGrade, TranslationPrompt,
+    TtsConfig, VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
 };
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
@@ -52,6 +52,13 @@ pub(crate) enum RecordTarget {
     Pronunciation,
     Reading,
     Translator,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum VocabSubTab {
+    Deck,
+    Pack,
+    Cloze,
 }
 
 pub struct Kotoba {
@@ -77,6 +84,8 @@ pub struct Kotoba {
     pub(crate) sessions_loading: bool,
     pub(crate) sessions_error: Option<String>,
     pub(crate) items: Vec<ChatItem>,
+    pub(crate) feedback_mode: String,
+    pub(crate) debrief_pending: bool,
     pub(crate) pending: Option<&'static str>,
     pub(crate) input: Entity<TextInput>,
     pub(crate) auto_scroll: bool,
@@ -86,16 +95,24 @@ pub struct Kotoba {
     pub(crate) pron_custom_input: Entity<TextInput>,
     pub(crate) minimal_pairs: Vec<MinimalPair>,
     pub(crate) minimal_pairs_loading: bool,
+    pub(crate) hvpt_quiz: Option<HvptQuizResponse>,
+    pub(crate) hvpt_loading: bool,
+    pub(crate) hvpt_error: Option<String>,
+    pub(crate) hvpt_picked: Option<String>,
     pub(crate) reading: ReadingState,
     pub(crate) reading_custom_input: Entity<TextInput>,
     pub(crate) translator: TranslatorState,
     pub(crate) vocab: VocabState,
     pub(crate) vocab_search_input: Entity<TextInput>,
-    pub(crate) vocab_show_pack: bool,
+    pub(crate) vocab_sub: VocabSubTab,
     pub(crate) pack_vocab: Vec<PackVocabItem>,
     pub(crate) pack_vocab_total: usize,
     pub(crate) pack_vocab_loading: bool,
     pub(crate) pack_vocab_added: Vec<String>,
+    pub(crate) cloze_card: Option<ClozeCardResponse>,
+    pub(crate) cloze_loading: bool,
+    pub(crate) cloze_error: Option<String>,
+    pub(crate) cloze_revealed: bool,
 
     // Progress & Settings overlays
     pub(crate) progress: Option<LearnerProgress>,
@@ -199,10 +216,10 @@ impl Kotoba {
             });
         let sub_vocab =
             cx.subscribe_in(&vocab_search_input, window, |this, _, _: &Submitted, _window, cx| {
-                if this.vocab_show_pack {
-                    this.refresh_pack_vocab(cx);
-                } else {
-                    this.refresh_vocab(cx);
+                match this.vocab_sub {
+                    VocabSubTab::Pack => this.refresh_pack_vocab(cx),
+                    VocabSubTab::Deck => this.refresh_vocab(cx),
+                    VocabSubTab::Cloze => this.fetch_cloze_card(cx),
                 }
             });
         let sub_pair_note =
@@ -235,6 +252,8 @@ impl Kotoba {
             sessions_loading: false,
             sessions_error: None,
             items: load_history(),
+            feedback_mode: "coach".to_owned(),
+            debrief_pending: false,
             pending: None,
             input,
             auto_scroll: true,
@@ -242,16 +261,24 @@ impl Kotoba {
             pron_custom_input,
             minimal_pairs: Vec::new(),
             minimal_pairs_loading: false,
+            hvpt_quiz: None,
+            hvpt_loading: false,
+            hvpt_error: None,
+            hvpt_picked: None,
             reading: ReadingState::default(),
             reading_custom_input,
             translator: TranslatorState::default(),
             vocab: VocabState::default(),
             vocab_search_input,
-            vocab_show_pack: false,
+            vocab_sub: VocabSubTab::Deck,
             pack_vocab: Vec::new(),
             pack_vocab_total: 0,
             pack_vocab_loading: false,
             pack_vocab_added: Vec::new(),
+            cloze_card: None,
+            cloze_loading: false,
+            cloze_error: None,
+            cloze_revealed: false,
             progress: None,
             progress_loading: false,
             progress_error: None,
@@ -1091,7 +1118,7 @@ impl Kotoba {
                         this.refresh_pair_notes(cx);
                         this.refresh_minimal_pairs(cx);
                         this.pack_vocab_added.clear();
-                        if this.vocab_show_pack {
+                        if this.vocab_sub == VocabSubTab::Pack {
                             this.refresh_pack_vocab(cx);
                         }
                     }
@@ -1241,15 +1268,60 @@ impl Kotoba {
     }
 
     fn chat_payload(&self, extra_user: Option<&str>) -> Value {
-        json!({
-            "messages": self.history_payload(extra_user),
-            "scenario": self.scenario.as_ref().map(|s| s.to_api()),
-            "session_id": self.session_id.as_deref().unwrap_or("default"),
-            "mode": "chat",
-            "speak": self.settings.autoplay,
-            "voice": self.settings.voice,
-            "temperature": 0.55,
+        let req = ChatRequest {
+            messages: self.history_payload(extra_user),
+            scenario: self.scenario.as_ref().map(|s| s.to_api()),
+            session_id: Some(self.session_id.as_deref().unwrap_or("default").to_owned()),
+            mode: "chat".to_owned(),
+            active_drill_summary: None,
+            feedback_mode: Some(self.feedback_mode.clone()),
+            speak: self.settings.autoplay,
+            voice: self.settings.voice.clone(),
+            temperature: 0.55,
+        };
+        serde_json::to_value(&req).unwrap_or_else(|_| json!({}))
+    }
+
+    pub(crate) fn request_session_debrief(&mut self, cx: &mut Context<Self>) {
+        if self.debrief_pending || self.pending.is_some() || self.recording.is_some() {
+            return;
+        }
+        let sid = self.session_id.as_deref().unwrap_or("default").to_owned();
+        self.debrief_pending = true;
+        self.pending = Some("Preparing session debrief…");
+        self.auto_scroll = true;
+        self.scroll_if_bottom();
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.session_debrief(&sid) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.debrief_pending = false;
+                this.pending = None;
+                match result {
+                    Ok(resp) => {
+                        let mut msg = resp.debrief;
+                        if msg.tool_events.is_empty() && !resp.tool_events.is_empty() {
+                            msg.tool_events = resp.tool_events;
+                        }
+                        if msg.assistant_json.is_empty() {
+                            msg.assistant_json = compact_teacher_json(&msg);
+                        }
+                        this.items.push(ChatItem::Teacher(msg));
+                        this.persist_history();
+                        if !resp.actions.is_empty() {
+                            this.execute_actions(&resp.actions, cx);
+                        }
+                    }
+                    Err(e) => this.items.push(ChatItem::Error(e)),
+                }
+                this.scroll_if_bottom();
+                cx.notify();
+            });
         })
+        .detach();
     }
 
     fn spawn_chat(&mut self, payload: Value, pending_label: &'static str, cx: &mut Context<Self>) {
@@ -1423,16 +1495,21 @@ impl Kotoba {
         self.scroll_if_bottom();
         cx.notify();
         let client = self.client();
-        let payload = json!({
-            "audio_b64": audio_b64,
-            "messages": self.history_payload(None),
-            "scenario": self.scenario.as_ref().map(|s| s.to_api()),
-            "session_id": self.session_id.as_deref().unwrap_or("default"),
-            "mode": "chat",
-            "speak": self.settings.autoplay,
-            "voice": self.settings.voice,
-            "level": self.settings.level,
-        });
+        let req = SpeechChatRequest {
+            audio_b64,
+            messages: self.history_payload(None),
+            scenario: self.scenario.as_ref().map(|s| s.to_api()),
+            session_id: Some(self.session_id.as_deref().unwrap_or("default").to_owned()),
+            mode: "chat".to_owned(),
+            active_drill_summary: None,
+            feedback_mode: Some(self.feedback_mode.clone()),
+            speak: self.settings.autoplay,
+            voice: self.settings.voice.clone(),
+            target: None,
+            level: self.settings.level.clone(),
+            temperature: 0.55,
+        };
+        let payload = serde_json::to_value(&req).unwrap_or_else(|_| json!({}));
         let autoplay = self.settings.autoplay;
         cx.spawn(async move |this, cx| {
             let result = cx
@@ -1835,6 +1912,87 @@ impl Kotoba {
                     Err(e) => this.vocab.error = Some(e),
                 }
                 cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn start_hvpt_quiz(&mut self, cx: &mut Context<Self>) {
+        if self.hvpt_loading {
+            return;
+        }
+        self.hvpt_loading = true;
+        self.hvpt_error = None;
+        self.hvpt_picked = None;
+        cx.notify();
+        let client = self.client();
+        let pack = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.hvpt_quiz(Some(&pack), None, true) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.hvpt_loading = false;
+                match result {
+                    Ok(quiz) => {
+                        if !quiz.audio_wav_b64.is_empty() {
+                            let _ = this.play_b64(&quiz.audio_wav_b64);
+                        }
+                        this.hvpt_quiz = Some(quiz);
+                    }
+                    Err(e) => this.hvpt_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn fetch_cloze_card(&mut self, cx: &mut Context<Self>) {
+        if self.cloze_loading {
+            return;
+        }
+        self.cloze_loading = true;
+        self.cloze_error = None;
+        self.cloze_revealed = false;
+        cx.notify();
+        let client = self.client();
+        let pack = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.cloze_card(Some(&pack), None) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.cloze_loading = false;
+                match result {
+                    Ok(card) => this.cloze_card = Some(card),
+                    Err(e) => this.cloze_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn grade_cloze_card(&mut self, word: String, grade: &'static str, cx: &mut Context<Self>) {
+        let client = self.client();
+        let payload = json!({"word": word, "grade": grade});
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.post_json("/api/vocab/review", &payload, 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(v) => {
+                        if let Some(c) = v.get("counts").cloned() {
+                            if let Ok(counts) = serde_json::from_value::<VocabCounts>(c) {
+                                this.vocab.counts = counts;
+                            }
+                        }
+                    }
+                    Err(e) => this.cloze_error = Some(e),
+                }
+                this.fetch_cloze_card(cx);
             });
         })
         .detach();
@@ -2750,18 +2908,71 @@ impl Kotoba {
 
     fn render_chat(&self, top_y: f32, content_w: f32, content_h: f32, cx: &mut Context<Self>) -> Stateful<Div> {
         let max_w = (content_w * 0.86).clamp(220.0, 560.0);
+        let has_messages = self
+            .items
+            .iter()
+            .any(|it| matches!(it, ChatItem::User(_) | ChatItem::UserVoice { .. }));
+
+        let mut toolbar = div()
+            .w_full()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(6.))
+            .flex_wrap()
+            .px(px(4.))
+            .pt(px(2.))
+            .pb(px(4.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .child(self.pill_button(
+                        "kotoba-mode-coach",
+                        "Coach",
+                        self.feedback_mode != "flow",
+                        cx,
+                        |this, _, cx| {
+                            this.feedback_mode = "coach".to_owned();
+                            cx.notify();
+                        },
+                    ))
+                    .child(self.pill_button(
+                        "kotoba-mode-flow",
+                        "Flow",
+                        self.feedback_mode == "flow",
+                        cx,
+                        |this, _, cx| {
+                            this.feedback_mode = "flow".to_owned();
+                            cx.notify();
+                        },
+                    )),
+            );
+
+        if has_messages {
+            toolbar = toolbar.child(self.pill_button(
+                "kotoba-chat-debrief",
+                if self.debrief_pending { "Debriefing…" } else { "Debrief" },
+                self.feedback_mode == "flow",
+                cx,
+                |this, _, cx| this.request_session_debrief(cx),
+            ));
+        }
+
         let body: AnyElement = if self.items.is_empty() && self.pending.is_none() {
             div()
                 .w_full()
                 .flex()
                 .flex_col()
                 .justify_center()
-                .py(px(10.))
+                .py(px(6.))
                 .px(px(6.))
+                .child(toolbar)
                 .child(self.render_chat_empty_welcome(max_w, cx))
                 .into_any_element()
         } else {
-            let mut list = div().w_full().flex().flex_col().gap(px(10.)).py(px(4.));
+            let mut list = div().w_full().flex().flex_col().gap(px(10.)).py(px(4.)).child(toolbar);
             for (idx, item) in self.items.iter().enumerate() {
                 let el: AnyElement = match item {
                     ChatItem::User(text) => div()

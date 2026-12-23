@@ -153,6 +153,15 @@ CORE_TOOLS: list[dict[str, Any]] = [
         ["note_id"],
     ),
     _fn(
+        "complete_scenario_goal",
+        "Mark a concrete Task-Based Language Teaching (TBLT) roleplay micro-goal as achieved by the learner.",
+        {
+            "goal": {"type": "string", "description": "Short description of the completed roleplay sub-goal."},
+            "note": {"type": "string", "description": "Optional brief positive note on how the learner accomplished it."},
+        },
+        ["goal"],
+    ),
+    _fn(
         "start_drill",
         "Auto-switch the app into a practice drill (pronunciation, reading aloud, live translation, or vocab review).",
         {
@@ -576,6 +585,15 @@ class ToolExecutor:
         ctx.tool_events.append({"tool": "repeat_drill_item", "label": "Retry slowly"})
         ctx.actions.append({"type": "repeat_drill_item", "slow_speed": speed, "cue": cue})
         return {"ok": True, "slow_speed": speed, "cue": cue}
+
+    def _tool_complete_scenario_goal(self, args: dict, ctx: ToolRunContext) -> dict[str, Any]:
+        goal = str(args.get("goal", "")).strip()
+        note = str(args.get("note", "")).strip()
+        if not goal:
+            return {"ok": False, "error": "goal is required"}
+        ctx.tool_events.append({"tool": "complete_scenario_goal", "label": f"Goal achieved: {goal[:32]}"})
+        ctx.actions.append({"type": "goal_completed", "goal": goal, "note": note})
+        return {"ok": True, "goal": goal, "note": note}
 
     def _tool_generate_reading_passage(self, args: dict, ctx: ToolRunContext) -> dict[str, Any]:
         passage = str(args.get("passage", "")).strip()

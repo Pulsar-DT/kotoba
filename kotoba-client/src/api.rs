@@ -8,8 +8,9 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::models::{
-    MinimalPairsResponse, PackVocabResponse, PacksResponse, PairNotesResponse,
-    SavePairNoteRequest, SavePairNoteResponse, TtsConfig,
+    ClozeCardResponse, HvptQuizResponse, MinimalPairsResponse, PackVocabResponse, PacksResponse,
+    PairNotesResponse, SavePairNoteRequest, SavePairNoteResponse, SessionDebriefResponse,
+    TtsConfig,
 };
 
 fn encode_query_component(s: &str) -> String {
@@ -319,5 +320,45 @@ impl KotobaClient {
             body["level"] = json!(lv);
         }
         self.post_json("/api/vocab", &body, 12)
+    }
+
+    pub fn session_debrief(&self, session_id: &str) -> Result<SessionDebriefResponse, String> {
+        let sid = encode_query_component(session_id);
+        let path = format!("/api/sessions/{sid}/debrief");
+        let v = self.post_json(&path, &json!({}), 90)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad session debrief payload: {e}"))
+    }
+
+    pub fn hvpt_quiz(
+        &self,
+        pack: Option<&str>,
+        pattern: Option<&str>,
+        speak: bool,
+    ) -> Result<HvptQuizResponse, String> {
+        let mut body = json!({ "speak": speak });
+        if let Some(p) = pack.map(str::trim).filter(|s| !s.is_empty()) {
+            body["pack"] = json!(p);
+        }
+        if let Some(pat) = pattern.map(str::trim).filter(|s| !s.is_empty()) {
+            body["pattern"] = json!(pat);
+        }
+        let v = self.post_json("/api/practice/hvpt/quiz", &body, 30)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad HVPT quiz payload: {e}"))
+    }
+
+    pub fn cloze_card(
+        &self,
+        pack: Option<&str>,
+        card_id: Option<&str>,
+    ) -> Result<ClozeCardResponse, String> {
+        let mut body = json!({});
+        if let Some(p) = pack.map(str::trim).filter(|s| !s.is_empty()) {
+            body["pack"] = json!(p);
+        }
+        if let Some(cid) = card_id.map(str::trim).filter(|s| !s.is_empty()) {
+            body["card_id"] = json!(cid);
+        }
+        let v = self.post_json("/api/practice/cloze", &body, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad cloze card payload: {e}"))
     }
 }

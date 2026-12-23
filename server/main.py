@@ -271,6 +271,7 @@ class ChatRequest(BaseModel):
     session_id: str | None = None
     mode: str = "chat"
     active_drill_summary: str = ""
+    feedback_mode: str = "coach"
     speak: bool = True
     voice: str = "jf_alpha"
     temperature: float = 0.55
@@ -290,11 +291,30 @@ class SpeechChatRequest(BaseModel):
     session_id: str | None = None
     mode: str = "chat"
     active_drill_summary: str = ""
+    feedback_mode: str = "coach"
     speak: bool = True
     voice: str = "jf_alpha"
     target: str | None = None
     level: str = "N5"
     temperature: float = 0.55
+
+
+class HVPTQuizRequest(BaseModel):
+    pack: str | None = None
+    pattern: str | None = None
+    speak: bool = True
+
+
+class ClozeRequest(BaseModel):
+    pack: str | None = None
+    card_id: str | None = None
+
+
+class ShadowRequest(BaseModel):
+    text: str
+    speed: float = 0.85
+    voice: str | None = None
+    language: str | None = None
 
 
 class PronounceRequest(BaseModel):
@@ -495,7 +515,12 @@ def format_history(messages: list[MessageModel]) -> list[dict]:
     return out[-16:]
 
 
-def build_system(scenario: ScenarioModel | None, mode: str = "chat", active_drill_summary: str = "") -> str:
+def build_system(
+    scenario: ScenarioModel | None,
+    mode: str = "chat",
+    active_drill_summary: str = "",
+    feedback_mode: str = "coach",
+) -> str:
     prof = db.get_profile()
     due = db.list_vocab(status="due", limit=8)
     src = prof.get("source_lang", "en")
@@ -510,8 +535,15 @@ def build_system(scenario: ScenarioModel | None, mode: str = "chat", active_dril
         active_drill_summary=active_drill_summary,
         pair_notes=prof.get("pair_notes"),
     )
+    flow_block = (
+        "\n\n[Feedback Mode: FLOW — Stay 100% in character. Do NOT interrupt with grammar lectures or explicit corrections; "
+        "use natural conversational recasts when helpful, keep corrections=[], and save detailed feedback for the end-of-session debrief. "
+        "Call `complete_scenario_goal` when the learner accomplishes a concrete roleplay sub-goal.]"
+        if (feedback_mode or "coach").strip().lower() == "flow"
+        else ""
+    )
     if scenario is None:
-        return SYSTEM_PROMPT + pack_block + ctx_note
+        return SYSTEM_PROMPT + pack_block + ctx_note + flow_block
     note = scenario_note(
         scenario.title_ja or scenario.en,
         scenario.tutor_role,
@@ -519,7 +551,7 @@ def build_system(scenario: ScenarioModel | None, mode: str = "chat", active_dril
         scenario.register_,
         scenario.goal,
     )
-    return SYSTEM_PROMPT + pack_block + ctx_note + note + DEFAULT_SYSTEM_ADDENDUM
+    return SYSTEM_PROMPT + pack_block + ctx_note + flow_block + note + DEFAULT_SYSTEM_ADDENDUM
 
 
 def enrich_teacher(teacher: dict, speak: bool, voice: str, tool_events: list[dict] | None = None, actions: list[dict] | None = None) -> dict:
@@ -576,11 +608,22 @@ def do_chat(
     mode: str = "chat",
     active_drill_summary: str = "",
     session_id: str | None = None,
+    feedback_mode: str = "coach",
 ) -> dict:
     history = format_history(messages)
     if not history or history[-1]["role"] != "user":
         raise HTTPException(400, "The last message must be from the user.")
-    convo = [{"role": "system", "content": build_system(scenario, mode=mode, active_drill_summary=active_drill_summary)}] + history
+    convo = [
+        {
+            "role": "system",
+            "content": build_system(
+                scenario,
+                mode=mode,
+                active_drill_summary=active_drill_summary,
+                feedback_mode=feedback_mode,
+            ),
+        }
+    ] + history
     teacher, ctx = run_tutor_turn(convo, mode=mode, voice=voice, max_tokens=768, temperature=temperature)
     if not teacher.get("reply") and not ctx.actions:
         raise HTTPException(502, "The tutor model returned an empty reply.")
@@ -828,6 +871,55 @@ def api_delete_session(session_id: str):
     return {"ok": True}
 
 
+@app.post("/api/sessions/{session_id}/debrief")
+def api_session_debrief(session_id: str):
+    """Generate a structured Post-Roleplay Debrief for a session (ideal after Flow mode)."""
+    sess = db.get_session(session_id)
+    if not sess:
+        raise HTTPException(404, "Session not found.")
+    msgs = sess.get("messages") or []
+    if not msgs:
+        return {
+            "ok": True,
+            "session_id": session_id,
+            "debrief": {
+                "reply": "No conversation turns recorded yet. Complete a few exchanges and request a debrief!",
+                "corrections": [],
+                "tip": "",
+            },
+        }
+    transcript_lines = []
+    for m in msgs[-20:]:
+        role = m.get("role", "user")
+        content = m.get("content")
+        if isinstance(content, dict):
+            text = content.get("reply") or json.dumps(content, ensure_ascii=False)
+        else:
+            text = str(content or "")
+        if text:
+            transcript_lines.append(f"{role.upper()}: {text}")
+    debrief_prompt = (
+        "Provide a concise Post-Roleplay Debrief in English for the conversation below. "
+        "Put your encouraging summary + strengths in `reply`, list the 2-4 most impactful learner mistakes in `corrections` "
+        "(with you_said, better, why), and put one concrete next-drill recommendation in `tip`. "
+        "Log any recurring weak spot with `log_error` if warranted.\n\n"
+        + "\n".join(transcript_lines)
+    )
+    convo = [
+        {"role": "system", "content": build_system(None, mode="chat", feedback_mode="coach")},
+        {"role": "user", "content": debrief_prompt},
+    ]
+    prof = db.get_profile()
+    teacher, ctx = run_tutor_turn(convo, mode="chat", voice=prof.get("default_voice", "jf_alpha"), max_tokens=700, temperature=0.4)
+    return {
+        "ok": True,
+        "session_id": session_id,
+        "debrief": teacher,
+        "tool_events": ctx.tool_events,
+        "actions": ctx.actions,
+    }
+
+
 # ---- Chat & Speech ----
 
 @app.post("/api/chat")
@@ -841,6 +933,7 @@ def api_chat(req: ChatRequest):
         mode=req.mode,
         active_drill_summary=req.active_drill_summary,
         session_id=req.session_id,
+        feedback_mode=req.feedback_mode,
     )
 
 
@@ -912,6 +1005,7 @@ def api_speech_chat(req: SpeechChatRequest):
         mode=req.mode,
         active_drill_summary=req.active_drill_summary,
         session_id=req.session_id,
+        feedback_mode=req.feedback_mode,
     )
     return {
         "ok": True,
@@ -1269,6 +1363,139 @@ def api_delete_pair_note(note_id: int):
     if not db.delete_pair_note(note_id):
         raise HTTPException(404, f"Pair note #{note_id} not found.")
     return {"ok": True}
+
+
+# ---- HVPT, Cloze & Shadowing SLA Practice ----
+
+@app.post("/api/practice/hvpt/quiz")
+def api_practice_hvpt_quiz(req: HVPTQuizRequest):
+    """High-Variability Phonetic Training (HVPT) minimal-pair perception quiz."""
+    import random
+
+    prof = db.get_profile()
+    code = (req.pack or prof.get("target_lang", "ja")).strip().lower()
+    pack = packs.get_pack(code)
+    if not pack:
+        raise HTTPException(404, f"Language pack {code!r} not found.")
+    pairs = packs.minimal_pairs_for(code, pattern=req.pattern)
+    if not pairs:
+        raise HTTPException(404, f"No minimal pairs found for pack {code!r}.")
+    chosen = random.choice(pairs)
+    correct_side = random.choice(["a", "b"])
+    side_obj = chosen.get(correct_side) or {}
+    target_text = str(side_obj.get("text") or "").strip()
+    voices = list(pack.tts_voices or [prof.get("default_voice", "jf_alpha")])
+    voice = random.choice(voices) if voices else prof.get("default_voice", "jf_alpha")
+    speed = random.choice([0.85, 1.0, 1.1])
+    audio_b64 = ""
+    audio_ms = 0
+    tts_error = ""
+    if req.speak and target_text:
+        try:
+            wav, audio_ms = tts.synth(target_text, voice=voice, speed=speed, language=code)
+            audio_b64 = base64.b64encode(wav).decode()
+        except Exception as e:  # noqa: BLE001
+            tts_error = str(e)
+    return {
+        "ok": True,
+        "pack": code,
+        "pattern": chosen.get("pattern", ""),
+        "correct_side": correct_side,
+        "voice": voice,
+        "speed": speed,
+        "audio_wav_b64": audio_b64,
+        "audio_ms": audio_ms,
+        "tts_error": tts_error,
+        "a": chosen.get("a") or {},
+        "b": chosen.get("b") or {},
+        "contrast_note": chosen.get("contrast_note") or "",
+    }
+
+
+@app.post("/api/practice/cloze")
+def api_practice_cloze(req: ClozeRequest):
+    """Generate a Cloze-in-Context card from due SRS vocab or curated pack examples."""
+    import random
+
+    prof = db.get_profile()
+    code = (req.pack or prof.get("target_lang", "ja")).strip().lower()
+    candidates: list[dict] = []
+    if req.card_id:
+        card = db.get_vocab_by_word(req.card_id)
+        if card and card.get("example"):
+            candidates.append(card)
+    if not candidates:
+        for c in db.list_vocab(status="due", limit=30):
+            if c.get("example") and c.get("word"):
+                candidates.append(c)
+    if not candidates:
+        pack = packs.get_pack(code)
+        if pack:
+            for item in pack.frequency_vocab:
+                if item.get("example") and item.get("word"):
+                    candidates.append({
+                        "id": item.get("id", ""),
+                        "word": item["word"],
+                        "reading": item.get("reading", ""),
+                        "meaning": item.get("meaning", ""),
+                        "example": item["example"],
+                        "level": item.get("tier", pack.default_tier),
+                    })
+    if not candidates:
+        raise HTTPException(404, "No vocabulary items with example sentences available for cloze practice.")
+    picked = random.choice(candidates)
+    word = str(picked["word"])
+    full = str(picked["example"])
+    if word in full:
+        blanked = full.replace(word, "____", 1)
+    elif word.lower() in full.lower():
+        idx = full.lower().index(word.lower())
+        blanked = full[:idx] + "____" + full[idx + len(word):]
+    else:
+        blanked = f"{full} (____)"
+    return {
+        "ok": True,
+        "card_id": picked.get("id", ""),
+        "word": word,
+        "reading": picked.get("reading", ""),
+        "meaning": picked.get("meaning", ""),
+        "level": picked.get("level", prof.get("level", "")),
+        "prompt_sentence": blanked,
+        "full_sentence": full,
+        "answer": word,
+    }
+
+
+@app.post("/api/practice/shadow")
+def api_practice_shadow(req: ShadowRequest):
+    """Synthesize a target phrase at slow (0.85x) or native (1.0x) speed with prosody benchmarks."""
+    text = (req.text or "").strip()
+    if not text:
+        raise HTTPException(400, "Shadowing text cannot be empty.")
+    prof = db.get_profile()
+    lang = (req.language or prof.get("target_lang", "ja")).strip().lower()
+    pack = packs.get_pack(lang)
+    voice = req.voice or prof.get("default_voice", "jf_alpha")
+    speed = max(0.65, min(1.25, float(req.speed)))
+    audio_b64 = ""
+    audio_ms = 0
+    tts_error = ""
+    try:
+        wav, audio_ms = tts.synth(text, voice=voice, speed=speed, language=lang)
+        audio_b64 = base64.b64encode(wav).decode()
+    except Exception as e:  # noqa: BLE001
+        tts_error = str(e)
+    return {
+        "ok": True,
+        "text": text,
+        "language": lang,
+        "voice": voice,
+        "speed": speed,
+        "audio_wav_b64": audio_b64,
+        "audio_ms": audio_ms,
+        "tts_error": tts_error,
+        "prosody_benchmarks": pack.prosody_benchmarks if pack else {},
+    }
 
 
 # ---- TTS & Debug ASR ----

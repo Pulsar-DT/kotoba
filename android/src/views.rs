@@ -7,7 +7,7 @@ use kotoba_client::models::{
     ChatItem, Overlay, PracticeSubMode, PronMora, PronResult, Scenario, TabMode, save_settings,
 };
 
-use crate::state::{AppState, RecordingTarget};
+use crate::state::{AppState, RecordingTarget, VocabSubTab};
 
 #[component]
 pub fn TopBar(mut state: AppState) -> Element {
@@ -142,6 +142,11 @@ pub fn ChatView(mut state: AppState) -> Element {
     let items = state.chat_items.read().clone();
     let scenario = state.active_scenario.read().clone();
     let pending = *state.chat_pending.read();
+    let debrief_pending = *state.debrief_pending.read();
+    let feedback_mode = state.feedback_mode.read().clone();
+    let has_user_msgs = items
+        .iter()
+        .any(|it| matches!(it, ChatItem::User(_) | ChatItem::UserVoice { .. }));
     let recording = *state.recording_target.read() == Some(RecordingTarget::Chat);
     let input_val = state.chat_input.read().clone();
 
@@ -173,6 +178,29 @@ pub fn ChatView(mut state: AppState) -> Element {
                     class: "btn btn-sm",
                     onclick: move |_| state.create_session("Free chat".to_owned(), None),
                     "New"
+                }
+            }
+
+            div { class: "row space-between",
+                div { class: "feedback-toggle",
+                    button {
+                        class: if feedback_mode != "flow" { "filter-pill active" } else { "filter-pill" },
+                        onclick: move |_| state.feedback_mode.set("coach".to_owned()),
+                        "Coach"
+                    }
+                    button {
+                        class: if feedback_mode == "flow" { "filter-pill active" } else { "filter-pill" },
+                        onclick: move |_| state.feedback_mode.set("flow".to_owned()),
+                        "Flow"
+                    }
+                }
+                if has_user_msgs {
+                    button {
+                        class: if feedback_mode == "flow" { "btn btn-sm btn-primary" } else { "btn btn-sm" },
+                        disabled: pending || debrief_pending,
+                        onclick: move |_| state.request_session_debrief(),
+                        if debrief_pending { "Debriefing..." } else { "Debrief" }
+                    }
                 }
             }
 
@@ -352,6 +380,10 @@ fn PronunciationView(mut state: AppState) -> Element {
     let custom = state.pron_custom_input.read().clone();
     let recording = *state.recording_target.read() == Some(RecordingTarget::Pronunciation);
     let minimal_pairs = state.minimal_pairs.read().clone();
+    let hvpt_quiz = state.hvpt_quiz.read().clone();
+    let hvpt_loading = *state.hvpt_loading.read();
+    let hvpt_error = state.hvpt_error.read().clone();
+    let hvpt_picked = state.hvpt_picked.read().clone();
 
     rsx! {
         div { class: "card",
@@ -422,7 +454,15 @@ fn PronunciationView(mut state: AppState) -> Element {
 
         if !minimal_pairs.is_empty() {
             div { class: "card",
-                div { class: "section-title", "Minimal Pairs · Tap to Drill" }
+                div { class: "row space-between",
+                    div { class: "section-title", "Minimal Pairs · Tap to Drill" }
+                    button {
+                        class: if hvpt_quiz.is_some() { "btn btn-sm btn-primary" } else { "btn btn-sm" },
+                        disabled: hvpt_loading,
+                        onclick: move |_| state.start_hvpt_quiz(),
+                        if hvpt_loading { "Loading..." } else { "HVPT Quiz" }
+                    }
+                }
                 div { class: "mp-strip",
                     for (idx, mp) in minimal_pairs.iter().take(6).enumerate() {
                         {
@@ -467,6 +507,111 @@ fn PronunciationView(mut state: AppState) -> Element {
                                             p.focus_hint = focus_b.clone();
                                         },
                                         "{b_label}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(err) = &hvpt_error {
+            div { class: "error-banner", "{err}" }
+        }
+
+        if let Some(quiz) = &hvpt_quiz {
+            {
+                let a_label = match &quiz.a.gloss {
+                    Some(g) if !g.is_empty() => format!("A: {} ({g})", quiz.a.text),
+                    _ => format!("A: {}", quiz.a.text),
+                };
+                let b_label = match &quiz.b.gloss {
+                    Some(g) if !g.is_empty() => format!("B: {} ({g})", quiz.b.text),
+                    _ => format!("B: {}", quiz.b.text),
+                };
+                let correct_side = if quiz.correct_side == "b" { &quiz.b } else { &quiz.a };
+                let replay_b64 = quiz.audio_wav_b64.clone();
+                let replay_text = correct_side.text.clone();
+                let replay_speed = if quiz.speed > 0.0 { quiz.speed } else { 0.95 };
+                let speak_text = correct_side.text.clone();
+                let speak_reading = correct_side.reading.clone().unwrap_or_default();
+                let speak_focus = if !quiz.contrast_note.is_empty() {
+                    quiz.contrast_note.clone()
+                } else {
+                    quiz.pattern.replace('_', " ")
+                };
+                let pattern_label = quiz.pattern.replace('_', " ").to_uppercase();
+
+                rsx! {
+                    div { class: "card",
+                        div { class: "row space-between",
+                            div { class: "section-title", "HVPT Quiz · {pattern_label}" }
+                            div { class: "row",
+                                button {
+                                    class: "btn btn-sm",
+                                    onclick: move |_| {
+                                        if !replay_b64.is_empty() {
+                                            state.play_b64(&replay_b64);
+                                        } else {
+                                            state.play_tts(replay_text.clone(), None, replay_speed);
+                                        }
+                                    },
+                                    "Replay"
+                                }
+                                button {
+                                    class: "btn btn-sm",
+                                    disabled: hvpt_loading,
+                                    onclick: move |_| state.start_hvpt_quiz(),
+                                    "Next"
+                                }
+                            }
+                        }
+                        div { class: "muted", "Listen and pick which word you heard:" }
+                        div { class: "hvpt-choices",
+                            button {
+                                class: if hvpt_picked.as_deref() == Some("a") { "btn btn-primary flex-1" } else { "btn flex-1" },
+                                onclick: move |_| state.hvpt_picked.set(Some("a".to_owned())),
+                                "{a_label}"
+                            }
+                            button {
+                                class: if hvpt_picked.as_deref() == Some("b") { "btn btn-primary flex-1" } else { "btn flex-1" },
+                                onclick: move |_| state.hvpt_picked.set(Some("b".to_owned())),
+                                "{b_label}"
+                            }
+                        }
+                        if let Some(choice) = &hvpt_picked {
+                            {
+                                let right = choice == &quiz.correct_side;
+                                let verdict_cls = if right { "hvpt-verdict-good" } else { "hvpt-verdict-bad" };
+                                let verdict_txt = if right {
+                                    format!("Correct! It was {}.", correct_side.text)
+                                } else {
+                                    format!(
+                                        "Not quite — it was {} ({}).",
+                                        quiz.correct_side.to_uppercase(),
+                                        correct_side.text
+                                    )
+                                };
+                                rsx! {
+                                    div { class: "{verdict_cls}", "{verdict_txt}" }
+                                    if !quiz.contrast_note.is_empty() {
+                                        div { class: "muted", "{quiz.contrast_note}" }
+                                    }
+                                    div { class: "row",
+                                        button {
+                                            class: "btn btn-primary",
+                                            onclick: move |_| {
+                                                let mut p = state.pron.write();
+                                                p.set_target(
+                                                    speak_text.clone(),
+                                                    speak_reading.clone(),
+                                                    String::new(),
+                                                );
+                                                p.focus_hint = speak_focus.clone();
+                                            },
+                                            "Speak It"
+                                        }
                                     }
                                 }
                             }
@@ -896,185 +1041,287 @@ pub fn VocabView(mut state: AppState) -> Element {
     }
 
     let filters = ["all", "due", "new", "learning", "mastered"];
-    let show_pack = *state.vocab_show_pack.read();
+    let vocab_sub = *state.vocab_sub.read();
     let pack_vocab = state.pack_vocab.read().clone();
     let pack_total = *state.pack_vocab_total.read();
     let pack_loading = *state.pack_vocab_loading.read();
     let pack_added = state.pack_vocab_added.read().clone();
     let target_lang = state.target_lang.read().clone();
+    let cloze_card = state.cloze_card.read().clone();
+    let cloze_loading = *state.cloze_loading.read();
+    let cloze_error = state.cloze_error.read().clone();
+    let cloze_revealed = *state.cloze_revealed.read();
 
     rsx! {
         div { class: "main-content",
-            div { class: "sub-tabs-2",
+            div { class: "sub-tabs",
                 button {
-                    class: if !show_pack { "sub-tab active" } else { "sub-tab" },
+                    class: if vocab_sub == VocabSubTab::Deck { "sub-tab active" } else { "sub-tab" },
                     onclick: move |_| {
-                        state.vocab_show_pack.set(false);
+                        state.vocab_sub.set(VocabSubTab::Deck);
                         state.refresh_vocab();
                     },
                     "My Deck"
                 }
                 button {
-                    class: if show_pack { "sub-tab active" } else { "sub-tab" },
+                    class: if vocab_sub == VocabSubTab::Pack { "sub-tab active" } else { "sub-tab" },
                     onclick: move |_| {
-                        state.vocab_show_pack.set(true);
+                        state.vocab_sub.set(VocabSubTab::Pack);
                         state.refresh_pack_vocab();
                     },
-                    "Pack Vocab ({target_lang.to_uppercase()})"
+                    "Pack ({target_lang.to_uppercase()})"
+                }
+                button {
+                    class: if vocab_sub == VocabSubTab::Cloze { "sub-tab active" } else { "sub-tab" },
+                    onclick: move |_| {
+                        state.vocab_sub.set(VocabSubTab::Cloze);
+                        if state.cloze_card.read().is_none() {
+                            state.fetch_cloze_card();
+                        }
+                    },
+                    "Cloze"
                 }
             }
 
-            div { class: "card",
-                if !show_pack {
-                    div { class: "row space-between",
-                        div {
-                            div { class: "section-title", "Vocabulary Deck" }
-                            div { class: "muted",
-                                "{v.counts.total} total • {v.counts.due} due • {v.counts.mastered} mastered"
+            if vocab_sub == VocabSubTab::Cloze {
+                if let Some(err) = &cloze_error {
+                    div { class: "error-banner", "{err}" }
+                }
+
+                if cloze_loading {
+                    div { class: "muted", "Loading cloze card..." }
+                } else if let Some(card) = &cloze_card {
+                    {
+                        let in_srs = !card.card_id.is_empty()
+                            && v.cards
+                                .iter()
+                                .any(|c| c.id == card.card_id || c.word == card.word);
+                        let full_tts = card.full_sentence.clone();
+                        let word_again = card.word.clone();
+                        let word_good = card.word.clone();
+                        rsx! {
+                            div { class: "card",
+                                div { class: "row space-between",
+                                    div { class: "section-title", "Cloze in Context" }
+                                    if !card.level.is_empty() {
+                                        span { class: "tool-badge", "{card.level}" }
+                                    }
+                                }
+                                div { class: "cloze-prompt", "{card.prompt_sentence}" }
+                                if !card.meaning.is_empty() {
+                                    div { class: "info-banner", "Hint: {card.meaning}" }
+                                }
+                                if !cloze_revealed {
+                                    button {
+                                        class: "btn btn-primary",
+                                        onclick: move |_| state.cloze_revealed.set(true),
+                                        "Reveal Answer"
+                                    }
+                                } else {
+                                    div { class: "card-subtle",
+                                        div { class: "cloze-answer",
+                                            "{card.answer}"
+                                            if !card.reading.is_empty() {
+                                                span { class: "muted", style: "margin-left: 8px;", "{card.reading}" }
+                                            }
+                                        }
+                                        div { style: "margin-top: 6px;", "{card.full_sentence}" }
+                                        if !full_tts.is_empty() {
+                                            div { class: "row", style: "margin-top: 8px;",
+                                                button {
+                                                    class: "btn btn-sm",
+                                                    onclick: move |_| state.play_tts(full_tts.clone(), None, 0.90),
+                                                    "Hear sentence"
+                                                }
+                                            }
+                                        }
+                                    }
+                                    div { class: "row-wrap",
+                                        if in_srs {
+                                            button {
+                                                class: "btn btn-danger flex-1",
+                                                onclick: move |_| state.grade_cloze_card(word_again.clone(), "again"),
+                                                "Again"
+                                            }
+                                            button {
+                                                class: "btn btn-good flex-1",
+                                                onclick: move |_| state.grade_cloze_card(word_good.clone(), "good"),
+                                                "Good"
+                                            }
+                                        }
+                                        button {
+                                            class: if in_srs { "btn flex-1" } else { "btn btn-primary flex-1" },
+                                            onclick: move |_| state.fetch_cloze_card(),
+                                            "Next Cloze"
+                                        }
+                                    }
+                                }
                             }
-                        }
-                        button {
-                            class: "btn btn-primary",
-                            onclick: move |_| state.start_vocab_review(),
-                            "Review ({v.counts.due})"
                         }
                     }
                 } else {
-                    div {
-                        div { class: "section-title", "Pack Frequency Vocab ({target_lang.to_uppercase()})" }
-                        div { class: "muted", "{pack_total} matching words" }
-                    }
-                }
-
-                div { class: "row",
-                    input {
-                        class: "input flex-1",
-                        placeholder: "Search word, reading, meaning...",
-                        value: "{v.search_query}",
-                        oninput: move |e| state.vocab.write().search_query = e.value(),
-                        onkeydown: move |e| {
-                            if e.key() == Key::Enter {
-                                if *state.vocab_show_pack.read() {
-                                    state.refresh_pack_vocab();
-                                } else {
-                                    state.refresh_vocab();
-                                }
-                            }
-                        },
-                    }
-                    button {
-                        class: "btn",
-                        onclick: move |_| {
-                            if *state.vocab_show_pack.read() {
-                                state.refresh_pack_vocab();
-                            } else {
-                                state.refresh_vocab();
-                            }
-                        },
-                        "Search"
-                    }
-                }
-
-                if !show_pack {
-                    div { class: "pill-row",
-                        for f in filters {
-                            button {
-                                class: if v.filter_status == f { "filter-pill active" } else { "filter-pill" },
-                                onclick: move |_| {
-                                    state.vocab.write().filter_status = f.to_owned();
-                                    state.refresh_vocab();
-                                },
-                                "{f}"
-                            }
-                        }
-                    }
-                }
-            }
-
-            if let Some(err) = &v.error {
-                div { class: "error-banner", "{err}" }
-            }
-
-            if show_pack {
-                if pack_loading {
-                    div { class: "muted", "Loading pack vocabulary..." }
-                } else if pack_vocab.is_empty() {
-                    div { class: "muted", "No pack vocabulary entries found." }
-                }
-
-                for (idx, item) in pack_vocab.iter().enumerate() {
-                    {
-                        let item_add = item.clone();
-                        let already_added = pack_added.contains(&item.word)
-                            || v.cards.iter().any(|c| c.word == item.word);
-                        let rank_str = item
-                            .rank
-                            .map(|r| format!("#{r}"))
-                            .unwrap_or_else(|| format!("#{}", idx + 1));
-                        rsx! {
-                            div { key: "pvocab-{idx}-{item.word}", class: "card",
-                                div { class: "row space-between",
-                                    div { class: "row",
-                                        span { class: "rank-badge", "{rank_str}" }
-                                        RubyText {
-                                            text: item.word.clone(),
-                                            reading: item.reading.clone(),
-                                            class_name: Some("jp-large".to_owned()),
-                                        }
-                                    }
-                                    div { class: "row",
-                                        if !item.tier.is_empty() {
-                                            span { class: "tool-badge", "{item.tier}" }
-                                        }
-                                        button {
-                                            class: if already_added { "btn btn-sm btn-good" } else { "btn btn-sm btn-primary" },
-                                            onclick: move |_| state.add_pack_vocab_to_deck(item_add.clone()),
-                                            if already_added { "Added" } else { "+ Deck" }
-                                        }
-                                    }
-                                }
-                                div { "{item.meaning}" }
-                                if let Some(ex) = &item.example {
-                                    if !ex.is_empty() {
-                                        div { class: "muted", "{ex}" }
-                                    }
-                                }
-                            }
+                    div { class: "card",
+                        div { class: "muted", "Practice vocabulary in real context sentences." }
+                        button {
+                            class: "btn btn-primary",
+                            onclick: move |_| state.fetch_cloze_card(),
+                            "Start Cloze Drill"
                         }
                     }
                 }
             } else {
-                if v.loading {
-                    div { class: "muted", "Loading vocabulary..." }
+                div { class: "card",
+                    if vocab_sub == VocabSubTab::Deck {
+                        div { class: "row space-between",
+                            div {
+                                div { class: "section-title", "Vocabulary Deck" }
+                                div { class: "muted",
+                                    "{v.counts.total} total • {v.counts.due} due • {v.counts.mastered} mastered"
+                                }
+                            }
+                            button {
+                                class: "btn btn-primary",
+                                onclick: move |_| state.start_vocab_review(),
+                                "Review ({v.counts.due})"
+                            }
+                        }
+                    } else {
+                        div {
+                            div { class: "section-title", "Pack Frequency Vocab ({target_lang.to_uppercase()})" }
+                            div { class: "muted", "{pack_total} matching words" }
+                        }
+                    }
+
+                    div { class: "row",
+                        input {
+                            class: "input flex-1",
+                            placeholder: "Search word, reading, meaning...",
+                            value: "{v.search_query}",
+                            oninput: move |e| state.vocab.write().search_query = e.value(),
+                            onkeydown: move |e| {
+                                if e.key() == Key::Enter {
+                                    if *state.vocab_sub.read() == VocabSubTab::Pack {
+                                        state.refresh_pack_vocab();
+                                    } else {
+                                        state.refresh_vocab();
+                                    }
+                                }
+                            },
+                        }
+                        button {
+                            class: "btn",
+                            onclick: move |_| {
+                                if *state.vocab_sub.read() == VocabSubTab::Pack {
+                                    state.refresh_pack_vocab();
+                                } else {
+                                    state.refresh_vocab();
+                                }
+                            },
+                            "Search"
+                        }
+                    }
+
+                    if vocab_sub == VocabSubTab::Deck {
+                        div { class: "pill-row",
+                            for f in filters {
+                                button {
+                                    class: if v.filter_status == f { "filter-pill active" } else { "filter-pill" },
+                                    onclick: move |_| {
+                                        state.vocab.write().filter_status = f.to_owned();
+                                        state.refresh_vocab();
+                                    },
+                                    "{f}"
+                                }
+                            }
+                        }
+                    }
                 }
 
-                for card in v.cards.iter() {
-                    {
-                        let word = card.word.clone();
-                        let reading = card.reading.clone();
-                        let word_tts = card.word.clone();
-                        rsx! {
-                            div { key: "vocab-{card.id}-{card.word}", class: "card",
-                                div { class: "row space-between",
-                                    RubyText {
-                                        text: word,
-                                        reading: reading,
-                                        class_name: Some("jp-large".to_owned()),
-                                    }
-                                    div { class: "row",
-                                        if !card.level.is_empty() {
-                                            span { class: "tool-badge", "{card.level}" }
+                if let Some(err) = &v.error {
+                    div { class: "error-banner", "{err}" }
+                }
+
+                if vocab_sub == VocabSubTab::Pack {
+                    if pack_loading {
+                        div { class: "muted", "Loading pack vocabulary..." }
+                    } else if pack_vocab.is_empty() {
+                        div { class: "muted", "No pack vocabulary entries found." }
+                    }
+
+                    for (idx, item) in pack_vocab.iter().enumerate() {
+                        {
+                            let item_add = item.clone();
+                            let already_added = pack_added.contains(&item.word)
+                                || v.cards.iter().any(|c| c.word == item.word);
+                            let rank_str = item
+                                .rank
+                                .map(|r| format!("#{r}"))
+                                .unwrap_or_else(|| format!("#{}", idx + 1));
+                            rsx! {
+                                div { key: "pvocab-{idx}-{item.word}", class: "card",
+                                    div { class: "row space-between",
+                                        div { class: "row",
+                                            span { class: "rank-badge", "{rank_str}" }
+                                            RubyText {
+                                                text: item.word.clone(),
+                                                reading: item.reading.clone(),
+                                                class_name: Some("jp-large".to_owned()),
+                                            }
                                         }
-                                        button {
-                                            class: "btn btn-sm",
-                                            onclick: move |_| state.play_tts(word_tts.clone(), None, 0.90),
-                                            "Hear"
+                                        div { class: "row",
+                                            if !item.tier.is_empty() {
+                                                span { class: "tool-badge", "{item.tier}" }
+                                            }
+                                            button {
+                                                class: if already_added { "btn btn-sm btn-good" } else { "btn btn-sm btn-primary" },
+                                                onclick: move |_| state.add_pack_vocab_to_deck(item_add.clone()),
+                                                if already_added { "Added" } else { "+ Deck" }
+                                            }
+                                        }
+                                    }
+                                    div { "{item.meaning}" }
+                                    if let Some(ex) = &item.example {
+                                        if !ex.is_empty() {
+                                            div { class: "muted", "{ex}" }
                                         }
                                     }
                                 }
-                                div { "{card.meaning}" }
-                                if !card.example.is_empty() {
-                                    div { class: "muted", "{card.example}" }
+                            }
+                        }
+                    }
+                } else {
+                    if v.loading {
+                        div { class: "muted", "Loading vocabulary..." }
+                    }
+
+                    for card in v.cards.iter() {
+                        {
+                            let word = card.word.clone();
+                            let reading = card.reading.clone();
+                            let word_tts = card.word.clone();
+                            rsx! {
+                                div { key: "vocab-{card.id}-{card.word}", class: "card",
+                                    div { class: "row space-between",
+                                        RubyText {
+                                            text: word,
+                                            reading: reading,
+                                            class_name: Some("jp-large".to_owned()),
+                                        }
+                                        div { class: "row",
+                                            if !card.level.is_empty() {
+                                                span { class: "tool-badge", "{card.level}" }
+                                            }
+                                            button {
+                                                class: "btn btn-sm",
+                                                onclick: move |_| state.play_tts(word_tts.clone(), None, 0.90),
+                                                "Hear"
+                                            }
+                                        }
+                                    }
+                                    div { "{card.meaning}" }
+                                    if !card.example.is_empty() {
+                                        div { class: "muted", "{card.example}" }
+                                    }
                                 }
                             }
                         }

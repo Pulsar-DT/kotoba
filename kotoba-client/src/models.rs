@@ -95,6 +95,122 @@ pub struct TeacherMsg {
     pub session_id: String,
 }
 
+pub type TeacherReply = TeacherMsg;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ChatRequest {
+    #[serde(default)]
+    pub messages: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(default)]
+    pub mode: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_drill_summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_mode: Option<String>,
+    #[serde(default)]
+    pub speak: bool,
+    #[serde(default)]
+    pub voice: String,
+    #[serde(default)]
+    pub temperature: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SpeechChatRequest {
+    #[serde(default)]
+    pub audio_b64: String,
+    #[serde(default)]
+    pub messages: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(default)]
+    pub mode: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_drill_summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_mode: Option<String>,
+    #[serde(default)]
+    pub speak: bool,
+    #[serde(default)]
+    pub voice: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub level: String,
+    #[serde(default)]
+    pub temperature: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SessionDebriefResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub session_id: String,
+    #[serde(default)]
+    pub debrief: TeacherReply,
+    #[serde(default)]
+    pub tool_events: Vec<ToolEvent>,
+    #[serde(default)]
+    pub actions: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct HvptQuizResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub pack: String,
+    #[serde(default)]
+    pub pattern: String,
+    #[serde(default)]
+    pub correct_side: String,
+    #[serde(default)]
+    pub voice: String,
+    #[serde(default)]
+    pub speed: f32,
+    #[serde(default)]
+    pub audio_wav_b64: String,
+    #[serde(default)]
+    pub audio_ms: u32,
+    #[serde(default)]
+    pub tts_error: String,
+    #[serde(default)]
+    pub a: MinimalPairSide,
+    #[serde(default)]
+    pub b: MinimalPairSide,
+    #[serde(default)]
+    pub contrast_note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ClozeCardResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub card_id: String,
+    #[serde(default)]
+    pub word: String,
+    #[serde(default)]
+    pub reading: String,
+    #[serde(default)]
+    pub meaning: String,
+    #[serde(default)]
+    pub level: String,
+    #[serde(default)]
+    pub prompt_sentence: String,
+    #[serde(default)]
+    pub full_sentence: String,
+    #[serde(default)]
+    pub answer: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ChatItem {
     User(String),
@@ -1079,5 +1195,91 @@ mod tests {
         assert_eq!(parsed_vocab.items[0].tier, "N5");
         assert_eq!(parsed_vocab.items[0].zipf, Some(6.42));
         assert_eq!(parsed_vocab.items[0].curated, Some(true));
+    }
+
+    #[test]
+    fn deserialize_sla_debrief_hvpt_and_cloze() {
+        let debrief_json = json!({
+            "ok": true,
+            "session_id": "sess-123",
+            "debrief": {
+                "reply": "Great flow! You kept the conversation moving naturally.",
+                "corrections": [
+                    {
+                        "you_said": "駅に行きますました",
+                        "better": "駅に行きました",
+                        "why": "Use past polite ました instead of combining ます and ました."
+                    }
+                ],
+                "tip": "Try a 2-minute past-tense verb drill next."
+            },
+            "tool_events": [
+                { "tool": "log_error", "label": "Logged weak spot" }
+            ],
+            "actions": [
+                { "type": "end_drill", "summary": "Debrief complete" }
+            ]
+        });
+        let debrief: SessionDebriefResponse = serde_json::from_value(debrief_json).unwrap();
+        assert!(debrief.ok);
+        assert_eq!(debrief.session_id, "sess-123");
+        assert!(debrief.debrief.reply.contains("Great flow"));
+        assert_eq!(debrief.debrief.corrections.len(), 1);
+        assert_eq!(debrief.debrief.corrections[0].better, "駅に行きました");
+        assert_eq!(debrief.tool_events.len(), 1);
+        assert_eq!(debrief.actions.len(), 1);
+
+        let hvpt_json = json!({
+            "ok": true,
+            "pack": "ja",
+            "pattern": "long_vowel",
+            "correct_side": "b",
+            "voice": "jf_alpha",
+            "speed": 0.85,
+            "audio_wav_b64": "UklGRg==",
+            "audio_ms": 620,
+            "tts_error": "",
+            "a": { "text": "おばさん", "reading": "おばさん", "gloss": "aunt" },
+            "b": { "text": "おばあさん", "reading": "おばあさん", "gloss": "grandmother" },
+            "contrast_note": "Hold the long vowel for two morae."
+        });
+        let hvpt: HvptQuizResponse = serde_json::from_value(hvpt_json).unwrap();
+        assert!(hvpt.ok);
+        assert_eq!(hvpt.pack, "ja");
+        assert_eq!(hvpt.pattern, "long_vowel");
+        assert_eq!(hvpt.correct_side, "b");
+        assert_eq!(hvpt.audio_ms, 620);
+        assert_eq!(hvpt.a.text, "おばさん");
+        assert_eq!(hvpt.b.text, "おばあさん");
+        assert_eq!(hvpt.contrast_note, "Hold the long vowel for two morae.");
+
+        let cloze_json = json!({
+            "ok": true,
+            "card_id": "v-42",
+            "word": "勉強",
+            "reading": "べんきょう",
+            "meaning": "study",
+            "level": "N5",
+            "prompt_sentence": "毎日日本語を____します。",
+            "full_sentence": "毎日日本語を勉強します。",
+            "answer": "勉強"
+        });
+        let cloze: ClozeCardResponse = serde_json::from_value(cloze_json).unwrap();
+        assert!(cloze.ok);
+        assert_eq!(cloze.card_id, "v-42");
+        assert_eq!(cloze.word, "勉強");
+        assert_eq!(cloze.prompt_sentence, "毎日日本語を____します。");
+        assert_eq!(cloze.answer, "勉強");
+
+        let req = ChatRequest {
+            feedback_mode: Some("flow".to_owned()),
+            ..Default::default()
+        };
+        let req_val = serde_json::to_value(&req).unwrap();
+        assert_eq!(req_val["feedback_mode"], "flow");
+
+        let req_none = SpeechChatRequest::default();
+        let req_none_val = serde_json::to_value(&req_none).unwrap();
+        assert!(req_none_val.get("feedback_mode").is_none());
     }
 }

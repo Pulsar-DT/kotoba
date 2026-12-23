@@ -19,13 +19,30 @@ from server.tools import ToolExecutor, ToolRunContext, tools_for_mode
 def test_srs_schedule_progression():
     s1 = schedule_review("good", ease=2.5, interval_days=0.0, reps=0, lapses=0)
     assert s1.reps == 1
-    assert s1.interval_days == 1.0
+    assert s1.interval_days >= 1.0
+    assert s1.stability > 0.0
 
-    s2 = schedule_review("good", ease=s1.ease, interval_days=s1.interval_days, reps=s1.reps, lapses=s1.lapses)
+    s2 = schedule_review(
+        "good",
+        ease=s1.ease,
+        interval_days=s1.interval_days,
+        reps=s1.reps,
+        lapses=s1.lapses,
+        stability=s1.stability,
+        difficulty=s1.difficulty,
+    )
     assert s2.reps == 2
-    assert s2.interval_days == 6.0
+    assert s2.interval_days > s1.interval_days
 
-    s3 = schedule_review("again", ease=s2.ease, interval_days=s2.interval_days, reps=s2.reps, lapses=s2.lapses)
+    s3 = schedule_review(
+        "again",
+        ease=s2.ease,
+        interval_days=s2.interval_days,
+        reps=s2.reps,
+        lapses=s2.lapses,
+        stability=s2.stability,
+        difficulty=s2.difficulty,
+    )
     assert s3.reps == 0
     assert s3.lapses == 1
     assert s3.interval_days == 0.0
@@ -42,7 +59,7 @@ def test_db_vocab_errors_sessions_and_llm_masking(tmp_path: Path):
     assert created is True
     reviewed = db.review_vocab("猫", "easy")
     assert reviewed["reps"] == 1
-    assert reviewed["interval_days"] == 3.0
+    assert reviewed["interval_days"] >= 3.0
 
     # Error patterns
     e1 = db.log_error("pronunciation", "ra_row", "high", example="ラーメン", note="l/r confusion")
@@ -348,3 +365,52 @@ def test_multilang_dictionary_pack_vocab_and_prompt_enrichment(tmp_path):
     frag = reg.prompt_fragment_for("en", "es")
     assert "Register rules" in frag
     assert "Prosody benchmark" in frag
+
+
+def test_fsrs_lemmatized_srs_and_sla_endpoints(tmp_path):
+    from fastapi.testclient import TestClient
+    import server.main as sm
+    from server.db import KotobaDB
+
+    # 1. Lemmatized SRS matching (Japanese conjugated form -> base card)
+    db = KotobaDB(tmp_path / "fsrs.db")
+    card, _ = db.upsert_vocab(word="食べる", reading="たべる", meaning="to eat", example="毎日りんごを食べる。")
+    matched = db.get_vocab_by_word("食べました")
+    assert matched is not None and matched["id"] == card["id"]
+
+    # 2. FSRS stability/difficulty progression
+    r1 = db.review_vocab("食べました", "good")
+    assert r1["reps"] == 1
+    assert r1["stability"] > 0.0
+    assert 1.0 <= r1["difficulty"] <= 10.0
+    r2 = db.review_vocab("食べる", "easy")
+    assert r2["reps"] == 2
+    assert r2["interval_days"] > r1["interval_days"]
+    assert r2["stability"] > r1["stability"]
+
+    # 3. HVPT quiz + Cloze + Shadowing endpoints
+    orig_db = sm.db
+    orig_token = sm.API_TOKEN
+    sm.db = db
+    sm.API_TOKEN = ""
+    try:
+        client = TestClient(sm.app)
+        hvpt = client.post("/api/practice/hvpt/quiz", json={"pack": "ja", "speak": False})
+        assert hvpt.status_code == 200
+        hdata = hvpt.json()
+        assert hdata["correct_side"] in ("a", "b")
+        assert hdata["speed"] in (0.85, 1.0, 1.1)
+        assert hdata["a"].get("text") and hdata["b"].get("text")
+
+        cloze = client.post("/api/practice/cloze", json={"pack": "ja"})
+        assert cloze.status_code == 200
+        cdata = cloze.json()
+        assert "____" in cdata["prompt_sentence"]
+        assert cdata["answer"]
+
+        pv = client.get("/api/packs/es/vocab?q=gracias&limit=10")
+        assert pv.status_code == 200
+        assert pv.json()["total"] >= 1
+    finally:
+        sm.db = orig_db
+        sm.API_TOKEN = orig_token

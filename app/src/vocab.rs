@@ -4,7 +4,7 @@ use denial_look::INSET;
 use denial_look_gpui::{Icon, chip, color, control_fill, icon, island};
 use gpui::{Context, Div, FontWeight, Stateful, div, prelude::*, px, relative};
 
-use crate::Kotoba;
+use crate::{Kotoba, VocabSubTab};
 
 impl Kotoba {
     pub(crate) fn render_vocab(
@@ -80,39 +80,54 @@ impl Kotoba {
         if self.vocab.review_mode {
             col = self.append_vocab_review(col, max_w, cx);
         } else {
-            // Sub-toggle: My Deck | Pack Vocab
+            // Sub-toggle: My Deck | Pack Vocab | Cloze
             let sub_toggle = div()
                 .w_full()
                 .max_w(px(max_w))
                 .flex()
                 .items_center()
                 .gap(px(6.))
+                .flex_wrap()
                 .child(self.pill_button(
                     "kotoba-vocab-tab-deck",
                     "My Deck",
-                    !self.vocab_show_pack,
+                    self.vocab_sub == VocabSubTab::Deck,
                     cx,
                     |this, _, cx| {
-                        this.vocab_show_pack = false;
+                        this.vocab_sub = VocabSubTab::Deck;
                         this.refresh_vocab(cx);
                     },
                 ))
                 .child(self.pill_button(
                     "kotoba-vocab-tab-pack",
                     format!("Pack Vocab ({})", self.target_lang.to_uppercase()),
-                    self.vocab_show_pack,
+                    self.vocab_sub == VocabSubTab::Pack,
                     cx,
                     |this, _, cx| {
-                        this.vocab_show_pack = true;
+                        this.vocab_sub = VocabSubTab::Pack;
                         this.refresh_pack_vocab(cx);
+                    },
+                ))
+                .child(self.pill_button(
+                    "kotoba-vocab-tab-cloze",
+                    "Cloze",
+                    self.vocab_sub == VocabSubTab::Cloze,
+                    cx,
+                    |this, _, cx| {
+                        this.vocab_sub = VocabSubTab::Cloze;
+                        if this.cloze_card.is_none() {
+                            this.fetch_cloze_card(cx);
+                        } else {
+                            cx.notify();
+                        }
                     },
                 ));
             col = col.child(sub_toggle);
 
-            if self.vocab_show_pack {
-                col = self.append_pack_vocab(col, max_w, cx);
-            } else {
-                col = self.append_vocab_deck(col, max_w, cx);
+            match self.vocab_sub {
+                VocabSubTab::Deck => col = self.append_vocab_deck(col, max_w, cx),
+                VocabSubTab::Pack => col = self.append_pack_vocab(col, max_w, cx),
+                VocabSubTab::Cloze => col = self.append_vocab_cloze(col, max_w, cx),
             }
         }
 
@@ -520,5 +535,206 @@ impl Kotoba {
         }
 
         col
+    }
+
+    fn append_vocab_cloze(&self, mut col: Div, max_w: f32, cx: &mut Context<Self>) -> Div {
+        if let Some(err) = &self.cloze_error {
+            col = col.child(
+                island(&self.look)
+                    .w_full()
+                    .max_w(px(max_w))
+                    .p(px(12.))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(icon(Icon::Alert, px(16.), self.warn_color()))
+                    .child(div().flex_1().text_size(px(13.5)).text_color(self.ink()).child(err.clone())),
+            );
+        }
+
+        if self.cloze_loading {
+            return col.child(
+                div()
+                    .py(px(18.))
+                    .text_size(px(14.))
+                    .text_color(self.secondary())
+                    .child("Loading cloze card…"),
+            );
+        }
+
+        let Some(card) = &self.cloze_card else {
+            return col.child(
+                island(&self.look)
+                    .w_full()
+                    .max_w(px(max_w))
+                    .p(px(18.))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(10.))
+                    .child(
+                        div()
+                            .text_size(px(14.))
+                            .text_color(self.secondary())
+                            .child("Fill in the blank using context sentences from your deck or pack."),
+                    )
+                    .child(self.pill_button(
+                        "kotoba-cloze-load",
+                        "Start Cloze Drill",
+                        true,
+                        cx,
+                        |this, _, cx| this.fetch_cloze_card(cx),
+                    )),
+            );
+        };
+
+        let in_srs = !card.card_id.is_empty()
+            && self
+                .vocab
+                .cards
+                .iter()
+                .any(|c| c.id == card.card_id || c.word == card.word);
+        let full_tts = card.full_sentence.clone();
+        let word_again = card.word.clone();
+        let word_good = card.word.clone();
+
+        let mut ccard = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(18.))
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(self.secondary())
+                            .child("CLOZE IN CONTEXT"),
+                    )
+                    .child(chip(&self.look).child(card.level.clone())),
+            )
+            .child(
+                div()
+                    .text_size(px(21.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .line_height(relative(1.5))
+                    .text_color(self.ink())
+                    .child(card.prompt_sentence.clone()),
+            );
+
+        if !card.meaning.is_empty() {
+            ccard = ccard.child(
+                div()
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded(px(10.))
+                    .bg(color(self.look.accent, 0.12))
+                    .text_size(px(13.))
+                    .text_color(self.accent_text())
+                    .child(format!("Hint: {}", card.meaning)),
+            );
+        }
+
+        if self.cloze_revealed {
+            let mut ans_box = div()
+                .w_full()
+                .p(px(12.))
+                .rounded(px(12.))
+                .bg(color(self.look.palette.foreground, 0.06))
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
+                    div()
+                        .flex()
+                        .items_baseline()
+                        .gap(px(8.))
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .text_size(px(20.))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.good_color())
+                                .child(card.answer.clone()),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(13.5))
+                                .text_color(self.secondary())
+                                .child(card.reading.clone()),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_size(px(15.5))
+                        .line_height(relative(1.45))
+                        .text_color(self.ink())
+                        .child(card.full_sentence.clone()),
+                );
+            if !full_tts.is_empty() {
+                ans_box = ans_box.child(div().pt(px(4.)).child(self.pill_button(
+                    "kotoba-cloze-hear",
+                    "Hear sentence",
+                    false,
+                    cx,
+                    move |this, _, cx| this.play_tts_text(full_tts.clone(), 0.90, "ja", cx),
+                )));
+            }
+            ccard = ccard.child(ans_box);
+
+            let mut actions = div()
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .flex_wrap()
+                .pt(px(2.));
+            if in_srs {
+                actions = actions
+                    .child(self.pill_button(
+                        "kotoba-cloze-again",
+                        "Again",
+                        false,
+                        cx,
+                        move |this, _, cx| this.grade_cloze_card(word_again.clone(), "again", cx),
+                    ))
+                    .child(self.pill_button(
+                        "kotoba-cloze-good",
+                        "Good",
+                        true,
+                        cx,
+                        move |this, _, cx| this.grade_cloze_card(word_good.clone(), "good", cx),
+                    ));
+            }
+            actions = actions.child(self.pill_button(
+                "kotoba-cloze-next",
+                "Next Cloze",
+                !in_srs,
+                cx,
+                |this, _, cx| this.fetch_cloze_card(cx),
+            ));
+            ccard = ccard.child(actions);
+        } else {
+            ccard = ccard.child(
+                div().flex().items_center().gap(px(6.)).child(self.pill_button(
+                    "kotoba-cloze-reveal",
+                    "Reveal Answer",
+                    true,
+                    cx,
+                    |this, _, cx| {
+                        this.cloze_revealed = true;
+                        cx.notify();
+                    },
+                )),
+            );
+        }
+
+        col.child(ccard)
     }
 }

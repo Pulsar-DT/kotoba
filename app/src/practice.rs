@@ -250,7 +250,7 @@ impl Kotoba {
 
         col = col.child(target_card);
 
-        // Compact Minimal Pairs drill strip (up to 6 pairs)
+        // Compact Minimal Pairs drill strip (up to 6 pairs) + HVPT Quiz button
         if !self.minimal_pairs.is_empty() {
             let mut mp_box = island(&self.look)
                 .w_full()
@@ -261,10 +261,25 @@ impl Kotoba {
                 .gap(px(8.))
                 .child(
                     div()
-                        .text_size(px(11.5))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(self.secondary())
-                        .child("MINIMAL PAIRS · TAP TO DRILL CONTRASTS"),
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.secondary())
+                                .child("MINIMAL PAIRS · TAP TO DRILL CONTRASTS"),
+                        )
+                        .child(self.pill_button(
+                            "kotoba-hvpt-start",
+                            if self.hvpt_loading { "Loading…" } else { "HVPT Quiz" },
+                            self.hvpt_quiz.is_some(),
+                            cx,
+                            |this, _, cx| this.start_hvpt_quiz(cx),
+                        )),
                 );
 
             let mut pairs_wrap = div().flex().flex_wrap().gap(px(6.));
@@ -330,6 +345,172 @@ impl Kotoba {
             }
             mp_box = mp_box.child(pairs_wrap);
             col = col.child(mp_box);
+        }
+
+        if let Some(err) = &self.hvpt_error {
+            col = col.child(self.practice_error_card(max_w, err));
+        }
+
+        if let Some(quiz) = &self.hvpt_quiz {
+            let a_label = match &quiz.a.gloss {
+                Some(g) if !g.is_empty() => format!("A: {} ({g})", quiz.a.text),
+                _ => format!("A: {}", quiz.a.text),
+            };
+            let b_label = match &quiz.b.gloss {
+                Some(g) if !g.is_empty() => format!("B: {} ({g})", quiz.b.text),
+                _ => format!("B: {}", quiz.b.text),
+            };
+            let correct_side_obj = if quiz.correct_side == "b" { &quiz.b } else { &quiz.a };
+            let replay_b64 = quiz.audio_wav_b64.clone();
+            let replay_text = correct_side_obj.text.clone();
+            let replay_speed = if quiz.speed > 0.0 { quiz.speed } else { 0.95 };
+            let speak_text = correct_side_obj.text.clone();
+            let speak_reading = correct_side_obj.reading.clone().unwrap_or_default();
+            let speak_focus = if !quiz.contrast_note.is_empty() {
+                quiz.contrast_note.clone()
+            } else {
+                quiz.pattern.replace('_', " ")
+            };
+            let picked = self.hvpt_picked.clone();
+            let is_a_picked = picked.as_deref() == Some("a");
+            let is_b_picked = picked.as_deref() == Some("b");
+
+            let mut qcard = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(13.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(6.))
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.accent_text())
+                                .child(format!(
+                                    "HVPT PERCEPTION QUIZ · {}",
+                                    quiz.pattern.replace('_', " ").to_uppercase()
+                                )),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(5.))
+                                .child(self.pill_button(
+                                    "kotoba-hvpt-replay",
+                                    "Replay",
+                                    false,
+                                    cx,
+                                    move |this, _, cx| {
+                                        if !replay_b64.is_empty() {
+                                            let _ = this.play_b64(&replay_b64);
+                                        } else {
+                                            this.play_tts_text(replay_text.clone(), replay_speed, "ja", cx);
+                                        }
+                                    },
+                                ))
+                                .child(self.pill_button(
+                                    "kotoba-hvpt-next",
+                                    "Next",
+                                    false,
+                                    cx,
+                                    |this, _, cx| this.start_hvpt_quiz(cx),
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .text_color(self.secondary())
+                        .child("Listen and pick which word you heard:"),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .flex_wrap()
+                        .child(self.pill_button(
+                            "kotoba-hvpt-pick-a",
+                            a_label,
+                            is_a_picked,
+                            cx,
+                            |this, _, cx| {
+                                this.hvpt_picked = Some("a".to_owned());
+                                cx.notify();
+                            },
+                        ))
+                        .child(self.pill_button(
+                            "kotoba-hvpt-pick-b",
+                            b_label,
+                            is_b_picked,
+                            cx,
+                            |this, _, cx| {
+                                this.hvpt_picked = Some("b".to_owned());
+                                cx.notify();
+                            },
+                        )),
+                );
+
+            if let Some(choice) = &picked {
+                let right = choice == &quiz.correct_side;
+                let tone = if right { self.good_color() } else { self.error_color() };
+                let verdict = if right {
+                    format!("Correct! It was {}.", correct_side_obj.text)
+                } else {
+                    format!(
+                        "Not quite — it was {} ({}).",
+                        quiz.correct_side.to_uppercase(),
+                        correct_side_obj.text
+                    )
+                };
+                qcard = qcard.child(
+                    div()
+                        .px(px(10.))
+                        .py(px(7.))
+                        .rounded(px(10.))
+                        .bg(tone.opacity(0.16))
+                        .text_size(px(13.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(tone)
+                        .child(verdict),
+                );
+                if !quiz.contrast_note.is_empty() {
+                    qcard = qcard.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(self.secondary())
+                            .child(quiz.contrast_note.clone()),
+                    );
+                }
+                qcard = qcard.child(
+                    div().flex().items_center().gap(px(6.)).child(self.pill_button(
+                        "kotoba-hvpt-speak-it",
+                        "Speak It",
+                        true,
+                        cx,
+                        move |this, _, cx| {
+                            this.pron.set_target(
+                                speak_text.clone(),
+                                speak_reading.clone(),
+                                String::new(),
+                            );
+                            this.pron.focus_hint = speak_focus.clone();
+                            cx.notify();
+                        },
+                    )),
+                );
+            }
+
+            col = col.child(qcard);
         }
 
         if let Some(err) = &self.pron.error {

@@ -10,14 +10,15 @@ use dioxus::prelude::*;
 use kotoba_client::api::{KotobaClient, encode_b64};
 use kotoba_client::content::{JLPT_LEVELS, VOICES};
 use kotoba_client::helpers::{
-    greeting, pron_from_report, session_detail_to_chat_items, teacher_from_value,
+    compact_teacher_json, greeting, pron_from_report, session_detail_to_chat_items,
+    teacher_from_value,
 };
 use kotoba_client::models::{
-    ChatItem, ClientAction, LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary,
-    PackVocabItem, PairNote, PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest,
-    Scenario, SessionDetail, SessionSummary, Settings, TabMode, TranslationGrade,
-    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
-    save_history, save_settings,
+    ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse, LearnerProgress,
+    LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote, PracticeSubMode,
+    PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail, SessionSummary,
+    Settings, SpeechChatRequest, TabMode, TranslationGrade, TranslationPrompt, TtsConfig,
+    VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
 };
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
@@ -31,6 +32,13 @@ pub enum RecordingTarget {
     Pronunciation,
     Reading,
     Translator,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VocabSubTab {
+    Deck,
+    Pack,
+    Cloze,
 }
 
 /// Run a blocking closure on a worker thread and await its result without
@@ -113,11 +121,17 @@ pub struct AppState {
     pub chat_items: Signal<Vec<ChatItem>>,
     pub chat_input: Signal<String>,
     pub chat_pending: Signal<bool>,
+    pub feedback_mode: Signal<String>,
+    pub debrief_pending: Signal<bool>,
 
     // Practice
     pub pron: Signal<PronunciationState>,
     pub pron_custom_input: Signal<String>,
     pub minimal_pairs: Signal<Vec<MinimalPair>>,
+    pub hvpt_quiz: Signal<Option<HvptQuizResponse>>,
+    pub hvpt_loading: Signal<bool>,
+    pub hvpt_error: Signal<Option<String>>,
+    pub hvpt_picked: Signal<Option<String>>,
     pub reading: Signal<ReadingState>,
     pub reading_topic_input: Signal<String>,
     pub reading_custom_input: Signal<String>,
@@ -125,11 +139,15 @@ pub struct AppState {
 
     // Vocab
     pub vocab: Signal<VocabState>,
-    pub vocab_show_pack: Signal<bool>,
+    pub vocab_sub: Signal<VocabSubTab>,
     pub pack_vocab: Signal<Vec<PackVocabItem>>,
     pub pack_vocab_total: Signal<usize>,
     pub pack_vocab_loading: Signal<bool>,
     pub pack_vocab_added: Signal<Vec<String>>,
+    pub cloze_card: Signal<Option<ClozeCardResponse>>,
+    pub cloze_loading: Signal<bool>,
+    pub cloze_error: Signal<Option<String>>,
+    pub cloze_revealed: Signal<bool>,
 
     // Progress, Language Packs, LLM & TTS Config
     pub progress: Signal<Option<LearnerProgress>>,
@@ -167,21 +185,31 @@ impl AppState {
             chat_items: use_signal(|| initial_chat),
             chat_input: use_signal(String::new),
             chat_pending: use_signal(|| false),
+            feedback_mode: use_signal(|| "coach".to_owned()),
+            debrief_pending: use_signal(|| false),
 
             pron: use_signal(PronunciationState::default),
             pron_custom_input: use_signal(String::new),
             minimal_pairs: use_signal(Vec::new),
+            hvpt_quiz: use_signal(|| None),
+            hvpt_loading: use_signal(|| false),
+            hvpt_error: use_signal(|| None),
+            hvpt_picked: use_signal(|| None),
             reading: use_signal(ReadingState::default),
             reading_topic_input: use_signal(String::new),
             reading_custom_input: use_signal(String::new),
             translator: use_signal(TranslatorState::default),
 
             vocab: use_signal(VocabState::default),
-            vocab_show_pack: use_signal(|| false),
+            vocab_sub: use_signal(|| VocabSubTab::Deck),
             pack_vocab: use_signal(Vec::new),
             pack_vocab_total: use_signal(|| 0),
             pack_vocab_loading: use_signal(|| false),
             pack_vocab_added: use_signal(Vec::new),
+            cloze_card: use_signal(|| None),
+            cloze_loading: use_signal(|| false),
+            cloze_error: use_signal(|| None),
+            cloze_revealed: use_signal(|| false),
 
             progress: use_signal(|| None),
             pair_notes: use_signal(Vec::new),
@@ -354,7 +382,7 @@ impl AppState {
                     state.refresh_pair_notes();
                     state.refresh_minimal_pairs();
                     state.pack_vocab_added.set(Vec::new());
-                    if *state.vocab_show_pack.read() {
+                    if *state.vocab_sub.read() == VocabSubTab::Pack {
                         state.refresh_pack_vocab();
                     }
                 }
@@ -772,17 +800,21 @@ impl AppState {
         let scenario = self.active_scenario.read().as_ref().map(Scenario::to_api);
         let session_id = self.active_session_id.read().clone();
         let settings = self.settings.read().clone();
+        let feedback_mode = self.feedback_mode.read().clone();
 
         spawn(async move {
-            let body = json!({
-                "messages": messages,
-                "scenario": scenario,
-                "session_id": session_id,
-                "mode": "chat",
-                "speak": settings.autoplay,
-                "voice": settings.voice,
-                "temperature": 0.55,
-            });
+            let req = ChatRequest {
+                messages,
+                scenario,
+                session_id,
+                mode: "chat".to_owned(),
+                active_drill_summary: None,
+                feedback_mode: Some(feedback_mode),
+                speak: settings.autoplay,
+                voice: settings.voice.clone(),
+                temperature: 0.55,
+            };
+            let body = serde_json::to_value(&req).unwrap_or_else(|_| json!({}));
             match run_blocking(move || client.post_json("/api/chat", &body, 60)).await {
                 Ok(v) => {
                     let msg = teacher_from_value(&v);
@@ -857,18 +889,24 @@ impl AppState {
         let scenario = self.active_scenario.read().as_ref().map(Scenario::to_api);
         let session_id = self.active_session_id.read().clone();
         let settings = self.settings.read().clone();
+        let feedback_mode = self.feedback_mode.read().clone();
 
         spawn(async move {
-            let body = json!({
-                "audio_b64": audio_b64,
-                "messages": messages,
-                "scenario": scenario,
-                "session_id": session_id,
-                "mode": "chat",
-                "speak": settings.autoplay,
-                "voice": settings.voice,
-                "level": settings.level,
-            });
+            let req = SpeechChatRequest {
+                audio_b64,
+                messages,
+                scenario,
+                session_id,
+                mode: "chat".to_owned(),
+                active_drill_summary: None,
+                feedback_mode: Some(feedback_mode),
+                speak: settings.autoplay,
+                voice: settings.voice.clone(),
+                target: None,
+                level: settings.level.clone(),
+                temperature: 0.55,
+            };
+            let body = serde_json::to_value(&req).unwrap_or_else(|_| json!({}));
             match run_blocking(move || client.post_json("/api/speech/chat", &body, 75)).await {
                 Ok(v) => {
                     if !v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
@@ -1343,6 +1381,110 @@ impl AppState {
                 }
                 Err(e) => state.vocab.write().error = Some(e),
             }
+        });
+    }
+
+    pub fn request_session_debrief(&mut self) {
+        if *self.debrief_pending.read() || *self.chat_pending.read() {
+            return;
+        }
+        let sid = self
+            .active_session_id
+            .read()
+            .clone()
+            .unwrap_or_else(|| "default".to_owned());
+        self.debrief_pending.set(true);
+        self.chat_pending.set(true);
+
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.session_debrief(&sid)).await {
+                Ok(resp) => {
+                    let mut msg = resp.debrief;
+                    if msg.tool_events.is_empty() && !resp.tool_events.is_empty() {
+                        msg.tool_events = resp.tool_events;
+                    }
+                    if msg.assistant_json.is_empty() {
+                        msg.assistant_json = compact_teacher_json(&msg);
+                    }
+                    state.chat_items.write().push(ChatItem::Teacher(msg));
+                    let _ = save_history(&state.chat_items.read());
+                    if !resp.actions.is_empty() {
+                        state.apply_actions(&resp.actions);
+                    }
+                }
+                Err(e) => {
+                    state.chat_items.write().push(ChatItem::Error(e));
+                }
+            }
+            state.debrief_pending.set(false);
+            state.chat_pending.set(false);
+        });
+    }
+
+    pub fn start_hvpt_quiz(&mut self) {
+        if *self.hvpt_loading.read() {
+            return;
+        }
+        self.hvpt_loading.set(true);
+        self.hvpt_error.set(None);
+        self.hvpt_picked.set(None);
+
+        let mut state = *self;
+        let client = self.client();
+        let pack = self.target_lang.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.hvpt_quiz(Some(&pack), None, true)).await {
+                Ok(quiz) => {
+                    if !quiz.audio_wav_b64.is_empty() {
+                        state.play_b64(&quiz.audio_wav_b64);
+                    }
+                    state.hvpt_quiz.set(Some(quiz));
+                }
+                Err(e) => state.hvpt_error.set(Some(e)),
+            }
+            state.hvpt_loading.set(false);
+        });
+    }
+
+    pub fn fetch_cloze_card(&mut self) {
+        if *self.cloze_loading.read() {
+            return;
+        }
+        self.cloze_loading.set(true);
+        self.cloze_error.set(None);
+        self.cloze_revealed.set(false);
+
+        let mut state = *self;
+        let client = self.client();
+        let pack = self.target_lang.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.cloze_card(Some(&pack), None)).await {
+                Ok(card) => state.cloze_card.set(Some(card)),
+                Err(e) => state.cloze_error.set(Some(e)),
+            }
+            state.cloze_loading.set(false);
+        });
+    }
+
+    pub fn grade_cloze_card(&mut self, word: String, grade: &'static str) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            let body = json!({ "word": word, "grade": grade });
+            match run_blocking(move || client.post_json("/api/vocab/review", &body, 10)).await {
+                Ok(v) => {
+                    if let Some(c) = v
+                        .get("counts")
+                        .and_then(|x| serde_json::from_value::<VocabCounts>(x.clone()).ok())
+                    {
+                        state.vocab.write().counts = c;
+                    }
+                }
+                Err(e) => state.cloze_error.set(Some(e)),
+            }
+            state.fetch_cloze_card();
         });
     }
 

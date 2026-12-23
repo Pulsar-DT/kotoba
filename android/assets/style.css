@@ -728,3 +728,49 @@ ruby.jp-ruby rt {
     flex-direction: column;
     gap: 6px;
 }
+
+/* SLA Features: Coach/Flow toggle, HVPT Quiz, Cloze */
+.feedback-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hvpt-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hvpt-verdict-good {
+    background: var(--green-soft);
+    border: 1px solid var(--green);
+    color: var(--green);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.hvpt-verdict-bad {
+    background: var(--red-soft);
+    border: 1px solid var(--red);
+    color: #ffd5dc;
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.cloze-prompt {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.65;
+    color: var(--text);
+}
+
+.cloze-answer {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--green);
+}
