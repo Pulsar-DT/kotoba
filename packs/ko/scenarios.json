@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "편의점에서",
+    "en": "At a convenience store",
+    "level": "TOPIK1",
+    "register": "polite",
+    "tutor_role": "convenience store clerk",
+    "learner_role": "customer",
+    "goal": "pick up a triangle kimbap and a drink, ask the clerk to heat a lunchbox, and pay by card",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "삼겹살 식당에서",
+    "en": "At a Korean BBQ restaurant",
+    "level": "TOPIK1",
+    "register": "polite",
+    "tutor_role": "restaurant server",
+    "learner_role": "diner",
+    "goal": "order two servings of samgyeopsal and kimchi stew, ask for extra side dishes, and request the check",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "서울 지하철에서",
+    "en": "Navigating the Seoul subway",
+    "level": "TOPIK2",
+    "register": "polite",
+    "tutor_role": "station attendant",
+    "learner_role": "traveler",
+    "goal": "top up a T-money transit card and ask which line and transfer reach Gyeongbokgung Station",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "카페에서",
+    "en": "Ordering at a café",
+    "level": "TOPIK1",
+    "register": "polite",
+    "tutor_role": "barista",
+    "learner_role": "customer",
+    "goal": "order an iced americano and a pastry, say whether it is for here or to go, and ask for the Wi-Fi password",
+    "adult": false
+  }
+]

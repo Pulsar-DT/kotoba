@@ -1,0 +1,146 @@
+[
+  {
+    "id": "ko_bul_ppul_pul",
+    "contrast": "three_way_stops",
+    "pattern": "plain_tense_stop",
+    "a": {
+      "text": "불",
+      "reading": "bul",
+      "ipa": "pul",
+      "meaning": "fire / light"
+    },
+    "b": {
+      "text": "뿔",
+      "reading": "ppul",
+      "ipa": "p͈ul",
+      "meaning": "horn"
+    },
+    "c": {
+      "text": "풀",
+      "reading": "pul",
+      "ipa": "pʰul",
+      "meaning": "grass / glue"
+    },
+    "note": "Three-way bilabial stop triplet (불/뿔/풀): relaxed lenis 불 /pul/, tight unaspirated tense 뿔 /p͈ul/, and strongly aspirated 풀 /pʰul/."
+  },
+  {
+    "id": "ko_dal_ttal_tal",
+    "contrast": "three_way_stops",
+    "pattern": "plain_aspirated_stop",
+    "a": {
+      "text": "달",
+      "reading": "dal",
+      "ipa": "tal",
+      "meaning": "moon / month"
+    },
+    "b": {
+      "text": "탈",
+      "reading": "tal",
+      "ipa": "tʰal",
+      "meaning": "mask / trouble"
+    },
+    "c": {
+      "text": "딸",
+      "reading": "ttal",
+      "ipa": "t͈al",
+      "meaning": "daughter"
+    },
+    "note": "Three-way alveolar stop triplet (달/딸/탈): soft lenis 달 /tal/, tight tense 딸 /t͈al/, and crisp aspirated 탈 /tʰal/."
+  },
+  {
+    "id": "ko_jada_jjada_chada",
+    "contrast": "three_way_stops",
+    "pattern": "double_consonant_gemination",
+    "a": {
+      "text": "자다",
+      "reading": "ja-da",
+      "ipa": "tɕada",
+      "meaning": "to sleep"
+    },
+    "b": {
+      "text": "짜다",
+      "reading": "jja-da",
+      "ipa": "tɕ͈ada",
+      "meaning": "to be salty / to squeeze"
+    },
+    "c": {
+      "text": "차다",
+      "reading": "cha-da",
+      "ipa": "tɕʰada",
+      "meaning": "to kick / to be cold"
+    },
+    "note": "Three-way affricate triplet (자다/짜다/차다): lenis 자다 /tɕada/, tense geminate-like 짜다 /tɕ͈ada/, and aspirated 차다 /tɕʰada/."
+  },
+  {
+    "id": "ko_eomeoni_omeoni",
+    "contrast": "vowel_eo_o",
+    "pattern": "vowel_eo_o_confusion",
+    "a": {
+      "text": "어머니",
+      "reading": "eo-meo-ni",
+      "ipa": "ʌmʌni",
+      "meaning": "mother"
+    },
+    "b": {
+      "text": "오머니",
+      "reading": "o-meo-ni",
+      "ipa": "omʌni",
+      "meaning": "common mispronunciation of 어머니 with rounded 오"
+    },
+    "note": "Keep both 어 vowels in 어머니 unrounded (/ʌ/) rather than rounding the initial syllable into 오 (/o/)."
+  },
+  {
+    "id": "ko_geu_gu",
+    "contrast": "vowel_eu_u",
+    "pattern": "vowel_eu_u_confusion",
+    "a": {
+      "text": "그",
+      "reading": "geu",
+      "ipa": "kɯ",
+      "meaning": "that / he"
+    },
+    "b": {
+      "text": "구",
+      "reading": "gu",
+      "ipa": "ku",
+      "meaning": "nine / district"
+    },
+    "note": "Keep lips spread flat for 그 (/kɯ/) and purse them cleanly forward for 구 (/ku/)."
+  },
+  {
+    "id": "ko_il_i",
+    "contrast": "liquid_rieul",
+    "pattern": "rieul_flap_lateral",
+    "a": {
+      "text": "일",
+      "reading": "il",
+      "ipa": "il",
+      "meaning": "work / day / one"
+    },
+    "b": {
+      "text": "이",
+      "reading": "i",
+      "ipa": "i",
+      "meaning": "two / tooth / this"
+    },
+    "note": "Touch the tongue tip firmly to the alveolar ridge for coda lateral ㄹ [l] in 일 (and notice how it flips to a flap [ɾ] in 일이 [iɾi])."
+  },
+  {
+    "id": "ko_bae_be",
+    "contrast": null,
+    "pattern": "vowel_ae_e_merger",
+    "a": {
+      "text": "배",
+      "reading": "bae",
+      "ipa": "pɛ",
+      "meaning": "pear / boat / belly"
+    },
+    "b": {
+      "text": "베",
+      "reading": "be",
+      "ipa": "pe",
+      "meaning": "hemp cloth (cf. 베다 'to cut / rest one's head')"
+    },
+    "note": "Careful speech opens the jaw slightly wider for 애 /ɛ/ (배) than 에 /e/ (베), though modern Seoul speech largely merges them; keep both pure without an English /eɪ/ glide."
+  }
+]

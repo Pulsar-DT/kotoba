@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+httpx
+pydantic
+numpy
+scipy
+soundfile
+pykakasi
+jamdict
+jamdict-data
+kokoro
+torch
+transformers

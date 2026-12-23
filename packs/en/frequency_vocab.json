@@ -1,0 +1,152 @@
+[
+  {
+    "id": "en001",
+    "word": "time",
+    "reading": "time",
+    "ipa": "/taɪm/",
+    "meaning": "duration, moment, or occasion",
+    "level": "A1",
+    "example": "Do you have time to talk now?",
+    "example_reading": "Do you have time to talk now?"
+  },
+  {
+    "id": "en002",
+    "word": "person",
+    "reading": "person",
+    "ipa": "/ˈpɜːrsən/",
+    "meaning": "an individual human being",
+    "level": "A1",
+    "example": "She is a very kind person.",
+    "example_reading": "She is a very kind person."
+  },
+  {
+    "id": "en003",
+    "word": "day",
+    "reading": "day",
+    "ipa": "/deɪ/",
+    "meaning": "a 24-hour period or daytime",
+    "level": "A1",
+    "example": "Have a great day at work.",
+    "example_reading": "Have a great day at work."
+  },
+  {
+    "id": "en004",
+    "word": "water",
+    "reading": "water",
+    "ipa": "/ˈwɔːtər/",
+    "meaning": "clear liquid essential for life",
+    "level": "A1",
+    "example": "Could I have a glass of water?",
+    "example_reading": "Could I have a glass of water?"
+  },
+  {
+    "id": "en005",
+    "word": "house",
+    "reading": "house",
+    "ipa": "/haʊs/",
+    "meaning": "a building for people to live in",
+    "level": "A1",
+    "example": "Their house is near the park.",
+    "example_reading": "Their house is near the park."
+  },
+  {
+    "id": "en006",
+    "word": "work",
+    "reading": "work",
+    "ipa": "/wɜːrk/",
+    "meaning": "a job or effort to do a task",
+    "level": "A1",
+    "example": "I start work at nine o'clock.",
+    "example_reading": "I start work at nine o'clock."
+  },
+  {
+    "id": "en007",
+    "word": "friend",
+    "reading": "friend",
+    "ipa": "/frɛnd/",
+    "meaning": "someone you know well and like",
+    "level": "A1",
+    "example": "My friend lives in the city.",
+    "example_reading": "My friend lives in the city."
+  },
+  {
+    "id": "en008",
+    "word": "go",
+    "reading": "go",
+    "ipa": "/ɡoʊ/",
+    "meaning": "to move or travel from one place to another",
+    "level": "A1",
+    "example": "We usually go home by bus.",
+    "example_reading": "We usually go home by bus."
+  },
+  {
+    "id": "en009",
+    "word": "make",
+    "reading": "make",
+    "ipa": "/meɪk/",
+    "meaning": "to create, build, or prepare",
+    "level": "A1",
+    "example": "Let's make dinner together tonight.",
+    "example_reading": "Let's make dinner together tonight."
+  },
+  {
+    "id": "en010",
+    "word": "know",
+    "reading": "know",
+    "ipa": "/noʊ/",
+    "meaning": "to have information or familiarity with",
+    "level": "A1",
+    "example": "Do you know where the station is?",
+    "example_reading": "Do you know where the station is?"
+  },
+  {
+    "id": "en011",
+    "word": "take",
+    "reading": "take",
+    "ipa": "/teɪk/",
+    "meaning": "to carry, accept, or use transport",
+    "level": "A1",
+    "example": "Please take a seat over here.",
+    "example_reading": "Please take a seat over here."
+  },
+  {
+    "id": "en012",
+    "word": "see",
+    "reading": "see",
+    "ipa": "/siː/",
+    "meaning": "to notice with your eyes or meet someone",
+    "level": "A1",
+    "example": "I can see the mountains from here.",
+    "example_reading": "I can see the mountains from here."
+  },
+  {
+    "id": "en013",
+    "word": "good",
+    "reading": "good",
+    "ipa": "/ɡʊd/",
+    "meaning": "pleasant, high quality, or helpful",
+    "level": "A1",
+    "example": "That is a very good idea.",
+    "example_reading": "That is a very good idea."
+  },
+  {
+    "id": "en014",
+    "word": "new",
+    "reading": "new",
+    "ipa": "/njuː/",
+    "meaning": "recently made or not used before",
+    "level": "A1",
+    "example": "She bought a new notebook today.",
+    "example_reading": "She bought a new notebook today."
+  },
+  {
+    "id": "en015",
+    "word": "need",
+    "reading": "need",
+    "ipa": "/niːd/",
+    "meaning": "to require something essential",
+    "level": "A1",
+    "example": "I need a little help with this.",
+    "example_reading": "I need a little help with this."
+  }
+]

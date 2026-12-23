@@ -1,0 +1,52 @@
+[
+  {
+    "id": "gender_agreement",
+    "name": "Grammatical gender & number agreement",
+    "description": "Mismatch between masculine/feminine noun gender (and singular/plural number) and variable adjectives (-आ/-ई/-ए), possessives (मेरा/मेरी/मेरे), or verb endings."
+  },
+  {
+    "id": "postpositions_oblique",
+    "name": "Postpositions & oblique case",
+    "description": "Using the direct case instead of the oblique case (लड़का → लड़के को, कमरे में, किताबों पर) before Hindi postpositions (में, पर, को, से, का/के/की)."
+  },
+  {
+    "id": "ergative_ne",
+    "name": "Ergative ने & perfective agreement",
+    "description": "Omitting ने on transitive perfective subjects (मैंने, उसने), using ने with intransitive verbs (मैं गया), or agreeing the verb with the subject instead of the unmarked direct object."
+  },
+  {
+    "id": "aap_tum_tu_register",
+    "name": "आप / तुम / तू register & honorifics",
+    "description": "Mismatching pronoun and verb/imperative forms across polite आप (हैं, कीजिए), familiar तुम (हो, करो), and intimate तू (है, कर) for the social context."
+  },
+  {
+    "id": "sov_word_order",
+    "name": "SOV word order & question placement",
+    "description": "Placing verbs before objects (English SVO order) or misplacing question words (क्या, कहाँ, कब, कैसे) outside their natural pre-verbal focus slot."
+  },
+  {
+    "id": "compound_verbs",
+    "name": "Compound verbs & aspectual vectors",
+    "description": "Overusing simple verbs where natural Hindi pairs a stem with a vector verb (कर लेना, दे देना, आ जाना, रख छोड़ना) to express completion, direction, or benefaction."
+  },
+  {
+    "id": "subjunctive_habitual",
+    "name": "Subjunctive vs. habitual/progressive forms",
+    "description": "Confusing habitual (करता हूँ), progressive (कर रहा हूँ), future (करूँगा), and subjunctive (करूँ / जाएँ) for wishes, suggestions, polite requests, and conditional clauses."
+  },
+  {
+    "id": "ko_dative_subject",
+    "name": "Dative को experiencer constructions",
+    "description": "Using direct nominative pronouns instead of को-marked experiencer subjects (मुझे भूख लगी है, आपको क्या चाहिए, उसे हिन्दी आती है) for feelings, needs, and possession."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & register/idiom",
+    "description": "Unnatural lexical choice, literal English calques, or inappropriate formal/colloquial register (e.g. mixing up करना vs. होना in conjunct verbs)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Hindi grammar or usage issue not covered by the canonical categories above."
+  }
+]

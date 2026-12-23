@@ -1,0 +1,8 @@
+{
+  "timing_class": "syllable-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [2.7, 4.2],
+  "native_rate_per_sec": [4.8, 6.8],
+  "max_natural_pause_ms": 450,
+  "notes": "Hindi is syllable-timed with predictable weight-sensitive stress rather than strong vowel reduction. Clear articulation relies on preserving short vs. long vowel pairs, dental vs. retroflex stops, and aspirated vs. unaspirated contrasts."
+}

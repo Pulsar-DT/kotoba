@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "nasal_vowels_diphthongs": {
+      "name": "Nasal vowels & diphthongs (ã, õ, ão, ãe, -m/-n)",
+      "description": "Phonemic contrast between oral vowels/diphthongs and nasalized vowels/diphthongs (e.g. pau vs. pão, lá vs. lã, ma vs. mãe).",
+      "prosodic_markers": ["ɐ̃", "ẽ", "ĩ", "õ", "ũ", "ɐ̃w̃", "ɐ̃j̃"]
+    },
+    "open_closed_e_o": {
+      "name": "Open vs. closed mid vowels (é/ê, ó/ô)",
+      "description": "Phonemic height contrast between open-mid /ɛ, ɔ/ and close-mid /e, o/ (e.g. avó vs. avô, sede [thirst] vs. sede [headquarters]).",
+      "prosodic_markers": ["e", "ɛ", "o", "ɔ"]
+    },
+    "r_tap_guttural": {
+      "name": "Alveolar tap vs. guttural/strong R (r vs. rr / initial r)",
+      "description": "Contrast between intervocalic alveolar tap /ɾ/ (caro) and strong guttural/uvular/glottal rhotic /ʁ/ or /h/ (carro, rato).",
+      "prosodic_markers": ["ɾ", "ʁ", "h", "x"]
+    },
+    "palatal_lh_nh": {
+      "name": "Palatal lateral & nasal (lh /ʎ/ vs. nh /ɲ/)",
+      "description": "Palatal consonants lh /ʎ/ and nh /ɲ/ contrasted with alveolar /l/ and /n/ (e.g. ninho vs. nino, malha vs. mala).",
+      "prosodic_markers": ["ʎ", "ɲ"]
+    },
+    "palatalized_ti_di": {
+      "name": "Palatalization of t/d before /i/ (ti, di, final -te/-de)",
+      "description": "Brazilian Portuguese affrication of /t, d/ to [tʃ, dʒ] before /i/ (including unstressed final -te/-de) versus plain alveolar [t, d] in European Portuguese.",
+      "prosodic_markers": ["tʃ", "dʒ", "t", "d"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "nasal_vowel_oral",
+      "contrast": "nasal_vowels_diphthongs",
+      "name": "Nasal vowel reduced to oral vowel + n/m",
+      "severity_default": "high",
+      "description": "A nasalized vowel (ã, ẽ, ĩ, õ, ũ or syllable-final -m/-n) was pronounced as an oral vowel followed by a full alveolar /n/ or bilabial /m/ consonant.",
+      "ipa_targets": ["ɐ̃", "ẽ", "ĩ", "õ", "ũ"],
+      "ipa_confusions": [
+        {"expected": "ɐ̃", "observed": "a"},
+        {"expected": "ɐ̃", "observed": "an"},
+        {"expected": "õ", "observed": "o"},
+        {"expected": "ĩ", "observed": "i"},
+        {"expected": "ẽ", "observed": "e"}
+      ],
+      "rules": {},
+      "articulation_cue": "Lower your soft palate from the very start of the vowel so air resonates through your nose simultaneously, without touching your tongue tip or closing your lips at the end."
+    },
+    {
+      "id": "nasal_diphthong_ao",
+      "contrast": "nasal_vowels_diphthongs",
+      "name": "Nasal diphthong -ão / -ãe / -õe flattening",
+      "severity_default": "high",
+      "description": "Nasal diphthongs /ɐ̃w̃/, /ɐ̃j̃/, or /õj̃/ lost their nasal resonance and merged with oral diphthongs like /aw/ or /aj/ (e.g. pão sounding like pau).",
+      "ipa_targets": ["ɐ̃w̃", "ɐ̃j̃", "õj̃"],
+      "ipa_confusions": [
+        {"expected": "ɐ̃w̃", "observed": "aw"},
+        {"expected": "ɐ̃w̃", "observed": "aʊ"},
+        {"expected": "ɐ̃j̃", "observed": "aj"},
+        {"expected": "õj̃", "observed": "oj"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep airflow moving through the nose across the entire glide—start from a nasal 'uh' (/ɐ̃/) and slide into a nasalized 'w' or 'y' without dropping the nasal hum."
+    },
+    {
+      "id": "open_closed_e_o",
+      "contrast": "open_closed_e_o",
+      "name": "Open vs. closed mid vowel confusion (é/ê, ó/ô)",
+      "severity_default": "high",
+      "description": "Open-mid /ɛ, ɔ/ and close-mid /e, o/ were swapped or neutralized into English glides (/eɪ, oʊ/).",
+      "ipa_targets": ["e", "ɛ", "o", "ɔ"],
+      "ipa_confusions": [
+        {"expected": "ɛ", "observed": "e"},
+        {"expected": "e", "observed": "ɛ"},
+        {"expected": "ɔ", "observed": "o"},
+        {"expected": "o", "observed": "ɔ"},
+        {"expected": "e", "observed": "eɪ"},
+        {"expected": "o", "observed": "oʊ"}
+      ],
+      "rules": {},
+      "articulation_cue": "For closed ê/ô (/e, o/), keep the jaw higher and lips slightly rounded/tense with no glide; for open é/ó (/ɛ, ɔ/), drop the jaw lower like English 'bet' and 'awe'."
+    },
+    {
+      "id": "r_initial_double",
+      "contrast": "r_tap_guttural",
+      "name": "Strong R (rr / initial r) vs. alveolar tap (single r)",
+      "severity_default": "high",
+      "description": "Intervocalic tap /ɾ/ was replaced by English bunched /ɹ/ or strong /ʁ/, or strong initial/double r /ʁ/ was softened to tap /ɾ/ or /ɹ/.",
+      "ipa_targets": ["ɾ", "ʁ", "h"],
+      "ipa_confusions": [
+        {"expected": "ʁ", "observed": "ɾ"},
+        {"expected": "ʁ", "observed": "ɹ"},
+        {"expected": "ɾ", "observed": "ʁ"},
+        {"expected": "ɾ", "observed": "ɹ"},
+        {"expected": "h", "observed": "ɹ"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.2
+      },
+      "articulation_cue": "For single intervocalic r (caro), give one crisp tongue-tip tap like 'tt' in 'butter'; for rr or initial r (carro, rio), produce a breathy throat/uvular fricative rather than curling the tongue tip."
+    },
+    {
+      "id": "palatal_lh_nh",
+      "contrast": "palatal_lh_nh",
+      "name": "Palatal lh (/ʎ/) & nh (/ɲ/) flattening",
+      "severity_default": "medium",
+      "description": "Palatal lh /ʎ/ or nh /ɲ/ was simplified to plain /l/ or /n/ or split into an awkward consonant + vowel sequence.",
+      "ipa_targets": ["ʎ", "ɲ"],
+      "ipa_confusions": [
+        {"expected": "ʎ", "observed": "l"},
+        {"expected": "ʎ", "observed": "lj"},
+        {"expected": "ɲ", "observed": "n"},
+        {"expected": "ɲ", "observed": "nj"}
+      ],
+      "rules": {},
+      "articulation_cue": "Press the broad middle blade of the tongue flat against the roof of your mouth so the palatal 'y' color happens simultaneously with /l/ (lh) or /n/ (nh)."
+    },
+    {
+      "id": "final_l_vocalization",
+      "contrast": null,
+      "name": "Syllable-final L vocalization / dark L (mal vs. mau)",
+      "severity_default": "medium",
+      "description": "Word-final or coda 'l' (vocalized to [w] in Brazilian Portuguese, velarized [ɫ] in European Portuguese) was realized with an English tongue-tip /l/ or misparsed across varieties.",
+      "ipa_targets": ["w", "ɫ"],
+      "ipa_confusions": [
+        {"expected": "w", "observed": "l"},
+        {"expected": "ɫ", "observed": "l"},
+        {"expected": "l", "observed": "w"}
+      ],
+      "rules": {},
+      "articulation_cue": "In Brazilian Portuguese, round your lips cleanly to [w] at the end of syllables like 'Brasil' or 'mal' (homophonous with 'mau'); in European Portuguese, raise the back of your tongue for a dark [ɫ]."
+    },
+    {
+      "id": "palatalized_ti_di",
+      "contrast": "palatalized_ti_di",
+      "name": "Palatalized ti / di affrication ([tʃi, dʒi])",
+      "severity_default": "low",
+      "description": "Inconsistent or overly aspirated English /tʰ, d/ before /i/ (e.g. dia, noite, tia) instead of clean Brazilian [tʃ, dʒ] or unaspirated European [t, d].",
+      "ipa_targets": ["tʃ", "dʒ", "t", "d"],
+      "ipa_confusions": [
+        {"expected": "tʃ", "observed": "tʰ"},
+        {"expected": "dʒ", "observed": "d"},
+        {"expected": "t", "observed": "tʰ"},
+        {"expected": "t", "observed": "tʃ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Pick one consistent variety: in Brazilian Portuguese, soften ti/di (and final -te/-de) into 'ch'/'j' ([tʃi, dʒi]); in European Portuguese, keep unaspirated dental [t, d] without a puff of air."
+    }
+  ]
+}

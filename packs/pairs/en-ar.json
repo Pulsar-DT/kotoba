@@ -1,0 +1,53 @@
+{
+  "source_lang": "en",
+  "target_lang": "ar",
+  "title": "English -> Arabic L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_ar_pharyngeals_uvulars",
+      "category": "pronunciation",
+      "title": "Pharyngeals (ع، ح) and uvulars (ق، خ) replaced by English sounds",
+      "l1_habit": "Dropping ع (/ʕ/) or replacing it with a glottal stop, turning ح (/ħ/) into soft /h/ or rasp /x/, and fronting ق (/q/) to velar /k/.",
+      "l2_target": "Distinct throat constriction for ع (/ʕ/) and ح (/ħ/), and true uvular stop closure for ق (/q/) in MSA.",
+      "coaching_cue": "Anchor the back of the tongue low for ع and ح—like fogging glasses from deep in the throat for ح—and pull the tongue root back to the uvula for ق.",
+      "examples": ["حال /ħaːl/ vs. خال /xaːl/", "علم /ʕalam/ vs. ألم /ʔalam/", "قلب /qɑlb/ vs. كلب /kalb/"]
+    },
+    {
+      "id": "en_ar_emphatics",
+      "category": "pronunciation",
+      "title": "Emphatic consonants (ص، ط، ض، ظ) flattened to plain English stops/fricatives",
+      "l1_habit": "Pronouncing ص and ط identically to English /s/ and /t/, collapsing minimal pairs like سيف/صيف and تين/طين.",
+      "l2_target": "Pharyngealized /sˤ, tˤ, dˤ, ðˤ/ articulated with tongue-root retraction and backed adjacent vowels.",
+      "coaching_cue": "Keep the tongue tip forward while pulling the back of your tongue down, and let an adjacent 'a' deepen toward 'ah' in 'father'.",
+      "examples": ["سيف /sajf/ vs. صيف /sˤɑjf/", "تين /tiːn/ vs. طين /tˤiːn/"]
+    },
+    {
+      "id": "en_ar_vowel_length_gemination",
+      "category": "pronunciation",
+      "title": "Short vs. long vowels, schwa reduction, and missing shadda",
+      "l1_habit": "Reducing unstressed short vowels to English schwa /ə/, shortening long /aː, iː, uː/, and skipping doubled consonants (shadda).",
+      "l2_target": "Crisp 1-beat short vowels, steady 2-beat long vowels, and clearly held geminate consonants.",
+      "coaching_cue": "Give short vowels their true /a, i, u/ color, hold long ا/ي/و for double length, and linger on a shadda consonant for an extra beat.",
+      "examples": ["كتب /ˈkataba/ vs. كاتب /ˈkaːtib/", "درس /ˈdarasa/ vs. درّس /ˈdarːasa/"]
+    },
+    {
+      "id": "en_ar_copula_nominal",
+      "category": "grammar",
+      "title": "Inserting an English 'is/are' copula in nominal sentences",
+      "l1_habit": "Translating 'is/are' literally with يكون or unnecessary pronouns in present-tense equational sentences.",
+      "l2_target": "Verbless present-tense nominal sentences (الجملة الاسمية) joining subject and predicate directly, with agreement on adjectives.",
+      "coaching_cue": "Drop 'is/are' in the present tense: say 'القهوة حارّة' (The coffee [is] hot), saving كان/يكون for past or future.",
+      "examples": ["الطقس جميل (The weather is nice)", "أنا طالب (I am a student)"]
+    },
+    {
+      "id": "en_ar_idafa_and_agreement",
+      "category": "grammar",
+      "title": "Iḍāfa definiteness and non-human plural agreement",
+      "l1_habit": "Putting الـ on both nouns in an 'X of Y' phrase (الكتاب الطالب) or using masculine plural adjectives for non-human plural nouns.",
+      "l2_target": "Leave the first noun of an iḍāfa bare without الـ (كتاب الطالب), and use feminine singular agreement for non-human plurals (كتب جديدة).",
+      "coaching_cue": "In an iḍāfa, only the final noun carries الـ; and whenever a plural refers to things or ideas rather than people, match it with feminine singular.",
+      "examples": ["فنجان قهوة / فنجان القهوة (not الفنجان القهوة)", "الكتب الجديدة جميلة"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Arabic) watch-outs: watch for collapsed pharyngeals/uvulars (ع، ح، ق) and emphatics (ص، ط، ض، ظ), schwa reduction or shortened long vowels/shadda, inserting 'is/are' into present nominal sentences, adding الـ to the head of an iḍāfa, and missing feminine singular agreement for non-human plurals."
+}

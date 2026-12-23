@@ -1,5 +1,6 @@
 [workspace]
-members = ["app"]
+members = ["kotoba-client", "app"]
+exclude = ["android"]
 resolver = "3"
 
 # GPUI comes from a sibling checkout of Denial's patched fork:

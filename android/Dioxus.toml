@@ -1,0 +1,22 @@
+[application]
+name = "kotoba-android"
+default_platform = "android"
+out_dir = "dist"
+asset_dir = "assets"
+
+[bundle]
+identifier = "app.kotoba.mobile"
+publisher = "Kotoba"
+resources = ["assets/style.css"]
+
+[android]
+package_name = "app.kotoba.mobile"
+min_sdk_version = 24
+target_sdk_version = 34
+permissions = [
+    "android.permission.INTERNET",
+    "android.permission.RECORD_AUDIO",
+]
+
+[web.resource]
+style = ["assets/style.css"]

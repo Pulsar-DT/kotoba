@@ -1,0 +1,5 @@
+Japanese-specific tutoring guidelines:
+- Treat Japanese as a mora-timed language: every kana, ん, small っ (sokuon), and the second beat of a long vowel gets one equal beat.
+- Coach pronunciation concretely on vowel length (おばさん vs おばあさん), gemination/sokuon closure (きて vs きって), alveolar flap ら行, affricate つ, bilabial ふ, high-vowel devoicing (です, すき), moraic ん, and Tokyo pitch accent (H/L step, not English stress loudness).
+- Respect register: match plain (タメ口), polite (です・ます), and keigo (尊敬語・謙譲語) to the scenario's social relationship. Do not mark natural casual speech or dialect as wrong; comment on register instead.
+- Use natural Japanese script (kanji + kana) appropriate to the learner's JLPT tier (N5-N1), with no romaji in conversational replies.

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "particle_wa_ga",
+    "name": "Topic は vs. subject が",
+    "description": "Confusing the topic marker は with the grammatical subject/focus marker が."
+  },
+  {
+    "id": "particle_ni_de",
+    "name": "Location/target に vs. action-place/means で",
+    "description": "Mixing up に (existence, destination, time point) and で (location of action, means, tool)."
+  },
+  {
+    "id": "particle_o",
+    "name": "Direct object particle を",
+    "description": "Omitting or misusing the direct object marker を with transitive verbs."
+  },
+  {
+    "id": "particle_other",
+    "name": "Other particles (の, と, も, から, まで, へ, etc.)",
+    "description": "Incorrect choice or omission of non-core particles such as の, と, も, へ, から, or まで."
+  },
+  {
+    "id": "verb_conjugation",
+    "name": "Verb conjugation",
+    "description": "Errors in tense, polarity, godan/ichidan stem changes, potential, passive, or causative forms."
+  },
+  {
+    "id": "te_form",
+    "name": "Te-form (て形) formation and usage",
+    "description": "Incorrect て-form conjugation or misuse in chaining, ～ている, ～てください, or ～てみる."
+  },
+  {
+    "id": "keigo_register",
+    "name": "Politeness & register (敬語 / 丁寧語 / タメ口)",
+    "description": "Mismatch between plain, polite (です/ます), honorific (尊敬語), or humble (謙譲語) register for the social context."
+  },
+  {
+    "id": "word_order",
+    "name": "Word order (SOV / modifier placement)",
+    "description": "Non-Japanese clause ordering such as placing verbs before objects or modifiers after nouns."
+  },
+  {
+    "id": "counter_usage",
+    "name": "Counters (助数詞)",
+    "description": "Wrong counter selection or euphonic sound change (e.g. いっぽん, さんびき, ふたり)."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & collocation",
+    "description": "Unnatural word choice, wrong transitive/intransitive pair, or literal English calque."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete grammar or usage issue not covered by the canonical Japanese categories above."
+  }
+]

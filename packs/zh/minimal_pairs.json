@@ -1,0 +1,146 @@
+[
+  {
+    "id": "zh_ma1_ma2",
+    "contrast": "lexical_tones",
+    "pattern": "tone1_flat",
+    "a": {
+      "text": "妈",
+      "reading": "mā",
+      "ipa": "ma˥",
+      "meaning": "mother (Tone 1)"
+    },
+    "b": {
+      "text": "麻",
+      "reading": "má",
+      "ipa": "ma˧˥",
+      "meaning": "hemp / numb (Tone 2)"
+    },
+    "note": "Part of the classic 妈/麻/马/骂 quartet: hold 妈 high and flat (˥) versus a brisk rise on 麻 (˧˥)."
+  },
+  {
+    "id": "zh_ma3_ma4",
+    "contrast": "lexical_tones",
+    "pattern": "tone3_dipping",
+    "a": {
+      "text": "马",
+      "reading": "mǎ",
+      "ipa": "ma˨˩˦",
+      "meaning": "horse (Tone 3)"
+    },
+    "b": {
+      "text": "骂",
+      "reading": "mà",
+      "ipa": "ma˥˩",
+      "meaning": "to scold (Tone 4)"
+    },
+    "note": "Completes the 妈/麻/马/骂 quartet: drop low on 马 (˨˩˦) versus a sharp high-to-low drop on 骂 (˥˩)."
+  },
+  {
+    "id": "zh_mai3_mai4",
+    "contrast": "lexical_tones",
+    "pattern": "tone4_falling",
+    "a": {
+      "text": "买",
+      "reading": "mǎi",
+      "ipa": "mai˨˩˦",
+      "meaning": "to buy"
+    },
+    "b": {
+      "text": "卖",
+      "reading": "mài",
+      "ipa": "mai˥˩",
+      "meaning": "to sell"
+    },
+    "note": "Tone 3 (low) vs. Tone 4 (sharp fall) reverses the meaning between buying and selling."
+  },
+  {
+    "id": "zh_shuijiao_shuijiao",
+    "contrast": "lexical_tones",
+    "pattern": "tone_sandhi",
+    "a": {
+      "text": "睡觉",
+      "reading": "shuìjiào",
+      "ipa": "ʂwei˥˩ tɕjau˥˩",
+      "meaning": "to sleep"
+    },
+    "b": {
+      "text": "水饺",
+      "reading": "shuǐjiǎo",
+      "ipa": "ʂwei˧˥ tɕjau˨˩˦",
+      "meaning": "boiled dumplings"
+    },
+    "note": "睡觉 is two crisp Tone 4 falls (51-51), while 水饺 undergoes 3+3 tone sandhi to 2+3 (35-214)."
+  },
+  {
+    "id": "zh_zhidao_chidao",
+    "contrast": "aspirated_stops",
+    "pattern": "aspiration_contrast",
+    "a": {
+      "text": "知道",
+      "reading": "zhīdào",
+      "ipa": "tʂɻ̩˥ tau˥˩",
+      "meaning": "to know"
+    },
+    "b": {
+      "text": "迟到",
+      "reading": "chídào",
+      "ipa": "tʂʰɻ̩˧˥ tau˥˩",
+      "meaning": "to arrive late"
+    },
+    "note": "Contrast unaspirated Tone 1 zhī (知道) against strongly aspirated Tone 2 chí (迟到)."
+  },
+  {
+    "id": "zh_si_shi",
+    "contrast": "retroflex_alveolar",
+    "pattern": "retroflex_zh_ch_sh",
+    "a": {
+      "text": "四",
+      "reading": "sì",
+      "ipa": "sɿ˥˩",
+      "meaning": "four"
+    },
+    "b": {
+      "text": "十",
+      "reading": "shí",
+      "ipa": "ʂɻ̩˧˥",
+      "meaning": "ten"
+    },
+    "note": "Keep the tongue flat behind the teeth with Tone 4 for 四 (sì); curl the tongue tip back with Tone 2 for 十 (shí)."
+  },
+  {
+    "id": "zh_qu_chi",
+    "contrast": "palatal_initials",
+    "pattern": "palatal_j_q_x",
+    "a": {
+      "text": "去",
+      "reading": "qù",
+      "ipa": "tɕʰy˥˩",
+      "meaning": "to go"
+    },
+    "b": {
+      "text": "吃",
+      "reading": "chī",
+      "ipa": "tʂʰɻ̩˥",
+      "meaning": "to eat"
+    },
+    "note": "去 pairs palatal q (/tɕʰ/) with front rounded /y/ (Tone 4); 吃 pairs retroflex ch (/tʂʰ/) with apical vowel (Tone 1)."
+  },
+  {
+    "id": "zh_yu2_yu3",
+    "contrast": "rounded_u_umlaut",
+    "pattern": "u_umlaut_v",
+    "a": {
+      "text": "鱼",
+      "reading": "yú",
+      "ipa": "y˧˥",
+      "meaning": "fish"
+    },
+    "b": {
+      "text": "雨",
+      "reading": "yǔ",
+      "ipa": "y˨˩˦",
+      "meaning": "rain"
+    },
+    "note": "Keep the front rounded /y/ lip-and-tongue posture steady while contrasting Tone 2 rising (鱼) and Tone 3 low (雨)."
+  }
+]

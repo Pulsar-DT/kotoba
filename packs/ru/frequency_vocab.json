@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ru001",
+    "word": "привет",
+    "reading": "privét",
+    "ipa": "/prʲɪˈvʲet/",
+    "meaning": "hi; hello (informal)",
+    "level": "A1",
+    "example": "Привет, как дела?",
+    "example_reading": "Privét, kak delá?"
+  },
+  {
+    "id": "ru002",
+    "word": "здравствуйте",
+    "reading": "zdrávstvuyte",
+    "ipa": "/ˈzdrastvʊjtʲe/",
+    "meaning": "hello (polite/formal)",
+    "level": "A1",
+    "example": "Здравствуйте, рад вас видеть!",
+    "example_reading": "Zdrávstvuyte, rad vas vídetʹ!"
+  },
+  {
+    "id": "ru003",
+    "word": "спасибо",
+    "reading": "spasíbo",
+    "ipa": "/spɐˈsʲibə/",
+    "meaning": "thank you",
+    "level": "A1",
+    "example": "Большое спасибо за помощь.",
+    "example_reading": "Bolʹshóye spasíbo za pómoshchʹ."
+  },
+  {
+    "id": "ru004",
+    "word": "пожалуйста",
+    "reading": "pozháluysta",
+    "ipa": "/pɐˈʐalʊjstə/",
+    "meaning": "please; you are welcome",
+    "level": "A1",
+    "example": "Дайте, пожалуйста, меню.",
+    "example_reading": "Dáyte, pozháluysta, menyú."
+  },
+  {
+    "id": "ru005",
+    "word": "да",
+    "reading": "da",
+    "ipa": "/da/",
+    "meaning": "yes",
+    "level": "A1",
+    "example": "Да, я понимаю.",
+    "example_reading": "Da, ya ponimáyu."
+  },
+  {
+    "id": "ru006",
+    "word": "нет",
+    "reading": "net",
+    "ipa": "/nʲet/",
+    "meaning": "no; there is not",
+    "level": "A1",
+    "example": "Нет, спасибо, мне не нужно.",
+    "example_reading": "Net, spasíbo, mne ne núzhno."
+  },
+  {
+    "id": "ru007",
+    "word": "я",
+    "reading": "ya",
+    "ipa": "/ja/",
+    "meaning": "I",
+    "level": "A1",
+    "example": "Я говорю по-русски.",
+    "example_reading": "Ya govoryú po-rússki."
+  },
+  {
+    "id": "ru008",
+    "word": "вы",
+    "reading": "vy",
+    "ipa": "/vɨ/",
+    "meaning": "you (polite/plural)",
+    "level": "A1",
+    "example": "Где вы живёте?",
+    "example_reading": "Gde vy zhivyóte?"
+  },
+  {
+    "id": "ru009",
+    "word": "хорошо",
+    "reading": "khoroshó",
+    "ipa": "/xərɐˈʂo/",
+    "meaning": "good; well; okay",
+    "level": "A1",
+    "example": "У меня всё хорошо.",
+    "example_reading": "U menyá vsyo khoroshó."
+  },
+  {
+    "id": "ru010",
+    "word": "идти",
+    "reading": "idtí",
+    "ipa": "/ɪˈtʲːi/",
+    "meaning": "to go (on foot)",
+    "level": "A1",
+    "example": "Я сейчас иду домой.",
+    "example_reading": "Ya seychás idú domóy."
+  },
+  {
+    "id": "ru011",
+    "word": "есть",
+    "reading": "yestʹ",
+    "ipa": "/jesʲtʲ/",
+    "meaning": "to eat; there is",
+    "level": "A1",
+    "example": "Что ты хочешь есть?",
+    "example_reading": "Chto ty khócheshʹ yestʹ?"
+  },
+  {
+    "id": "ru012",
+    "word": "пить",
+    "reading": "pitʹ",
+    "ipa": "/pʲitʲ/",
+    "meaning": "to drink",
+    "level": "A1",
+    "example": "Я хочу пить воду.",
+    "example_reading": "Ya khochú pitʹ vódu."
+  },
+  {
+    "id": "ru013",
+    "word": "вода",
+    "reading": "vodá",
+    "ipa": "/vɐˈda/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "Можно стакан воды?",
+    "example_reading": "Mózhno stakán vodý?"
+  },
+  {
+    "id": "ru014",
+    "word": "хотеть",
+    "reading": "khotétʹ",
+    "ipa": "/xɐˈtʲetʲ/",
+    "meaning": "to want",
+    "level": "A1",
+    "example": "Я хочу выучить русский язык.",
+    "example_reading": "Ya khochú výuchitʹ rússkiy yazýk."
+  },
+  {
+    "id": "ru015",
+    "word": "что",
+    "reading": "chto",
+    "ipa": "/ʂto/",
+    "meaning": "what",
+    "level": "A1",
+    "example": "Что это такое?",
+    "example_reading": "Chto éto takóye?"
+  }
+]

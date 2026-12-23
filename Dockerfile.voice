@@ -1,0 +1,55 @@
+FROM python:3.12-slim
+
+ARG VOICE_EXTRA=kokoro
+ARG TORCH_BACKEND=cpu
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/cache/huggingface \
+    VOICE_PORT=8880
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    libsndfile1 \
+    curl \
+    espeak-ng \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    fastapi \
+    "uvicorn[standard]" \
+    httpx \
+    pydantic \
+    numpy \
+    soundfile
+
+RUN if [ "$TORCH_BACKEND" = "rocm" ]; then \
+      pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/rocm6.2; \
+    elif [ "$TORCH_BACKEND" = "cuda" ]; then \
+      pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu124; \
+    else \
+      pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu; \
+    fi
+
+RUN if [ "$VOICE_EXTRA" = "kokoro" ]; then \
+      pip install --no-cache-dir kokoro; \
+    elif [ "$VOICE_EXTRA" = "qwen3_tts" ]; then \
+      pip install --no-cache-dir qwen-tts; \
+    elif [ "$VOICE_EXTRA" = "chatterbox" ]; then \
+      pip install --no-cache-dir chatterbox-tts; \
+    elif [ "$VOICE_EXTRA" = "piper" ]; then \
+      pip install --no-cache-dir piper-tts; \
+    elif [ "$VOICE_EXTRA" = "all" ]; then \
+      pip install --no-cache-dir kokoro qwen-tts chatterbox-tts piper-tts; \
+    fi
+
+COPY server/__init__.py server/tts.py server/voice_server.py ./server/
+
+EXPOSE 8880
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8880/health || exit 1
+
+CMD ["uvicorn", "server.voice_server:app", "--host", "0.0.0.0", "--port", "8880"]

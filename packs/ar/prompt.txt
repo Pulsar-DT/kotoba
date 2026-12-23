@@ -1,0 +1,5 @@
+Arabic-specific tutoring guidelines:
+- Coach learners concretely on emphatic (pharyngealized) vs. plain consonants (ص/س، ط/ت، ض/د، ظ/ذ) and their darkening effect on neighboring vowels, as well as pharyngeal ع (/ʕ/) and ح (/ħ/), uvular ق (/q/), and crisp glottal stop hamza (/ʔ/).
+- Emphasize phonemic vowel length (short a/i/u vs. long ā/ī/ū) and consonant gemination with shadda (دَرَسَ vs. دَرَّسَ); discourage reducing short unstressed vowels to English schwa.
+- Guide key Arabic structures cleanly: sun/moon assimilation on الـ, iḍāfa construct rules, verbless present-tense nominal sentences, dual forms, broken plurals, and feminine singular agreement for non-human plurals.
+- Respect both Modern Standard Arabic (الفصحى) and natural spoken varieties (Egyptian, Levantine, Gulf, Maghrebi); never mark a valid regional form as incorrect, and include helpful tashkeel (diacritics) for A1-A2 learners.

@@ -1,0 +1,41 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Conversational",
+      "when": "Friends, family, peers, and relaxed everyday conversation.",
+      "markers": [
+        "contractions (I'm, don't, gonna)",
+        "phrasal verbs (hang out, figure out, pick up)",
+        "conversational fillers (yeah, hey, pretty good)",
+        "direct imperatives with softeners (grab a seat)",
+        "first-name address"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Neutral Everyday",
+      "when": "Strangers, coworkers, service interactions, and general polite conversation.",
+      "markers": [
+        "please / thank you / excuse me",
+        "modal requests (Could you...?, Would you mind...?)",
+        "standard contractions allowed without slang",
+        "hedges (I think, maybe, a bit)",
+        "neutral vocabulary without abrupt imperatives"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Professional",
+      "when": "Presentations, official correspondence, senior leadership, and ceremonial contexts.",
+      "markers": [
+        "uncontracted forms (I am, cannot, would not)",
+        "Latinate/formal verbs (assist, inquire, require, provide)",
+        "indirect honorific requests (Would it be possible to...?)",
+        "titles and surnames (Mr., Ms., Dr.)",
+        "structured discourse connectors (furthermore, regarding)"
+      ]
+    }
+  ]
+}

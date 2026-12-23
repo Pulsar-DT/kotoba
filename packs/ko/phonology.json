@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "three_way_stops": {
+      "name": "Three-way stop & affricate contrast (lenis / tense / aspirated)",
+      "description": "Phonemic three-way distinction among lenis/plain (ㄱ, ㄷ, ㅂ, ㅈ), tense/fortis (ㄲ, ㄸ, ㅃ, ㅉ), and strongly aspirated (ㅋ, ㅌ, ㅍ, ㅊ) consonants.",
+      "prosodic_markers": ["ʰ", "͈", "k", "t", "p", "tɕ"]
+    },
+    "batchim_coda": {
+      "name": "Batchim coda neutralization & assimilation (받침)",
+      "description": "Syllable-final consonants neutralize to seven unreleased codas [k̚, t̚, p̚, n, m, ŋ, l] and undergo nasalization or liaison across syllable boundaries.",
+      "prosodic_markers": ["̚", "k̚", "t̚", "p̚", "ŋ", "m", "n", "l"]
+    },
+    "vowel_eo_o": {
+      "name": "Open-mid unrounded 어 (/ʌ/) vs. rounded 오 (/o/)",
+      "description": "Phonemic contrast between unrounded, slightly open 어 /ʌ/ and tightly rounded, pure monophthong 오 /o/ without English /oʊ/ gliding.",
+      "prosodic_markers": ["ʌ", "o"]
+    },
+    "vowel_eu_u": {
+      "name": "High back unrounded 으 (/ɯ/) vs. rounded 우 (/u/)",
+      "description": "Phonemic contrast between spread-lip high back unrounded 으 /ɯ/ (그) and protruded lip-rounded 우 /u/ (구).",
+      "prosodic_markers": ["ɯ", "u"]
+    },
+    "liquid_rieul": {
+      "name": "Korean liquid ㄹ (alveolar flap [ɾ] vs. lateral [l])",
+      "description": "Single phoneme ㄹ realized as a light alveolar flap [ɾ] between vowels (일이) and a clear alveolar lateral [l] in syllable coda or geminate ㄹㄹ (일, 몰라).",
+      "prosodic_markers": ["ɾ", "l"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "plain_tense_stop",
+      "contrast": "three_way_stops",
+      "name": "Lenis (ㄱ/ㄷ/ㅂ/ㅈ) vs. tense (ㄲ/ㄸ/ㅃ/ㅉ) contrast",
+      "severity_default": "high",
+      "description": "A tense consonant (ㄲ, ㄸ, ㅃ, ㅉ, ㅆ) was realized as a relaxed lenis consonant, or vice versa, collapsing minimal pairs such as 불/뿔 or 달/딸.",
+      "ipa_targets": ["p͈", "t͈", "k͈", "tɕ͈", "s͈", "p", "t", "k", "tɕ"],
+      "ipa_confusions": [
+        {"expected": "p͈", "observed": "p"},
+        {"expected": "t͈", "observed": "t"},
+        {"expected": "k͈", "observed": "k"},
+        {"expected": "tɕ͈", "observed": "tɕ"},
+        {"expected": "s͈", "observed": "s"},
+        {"expected": "p", "observed": "p͈"},
+        {"expected": "t", "observed": "t͈"}
+      ],
+      "rules": {},
+      "articulation_cue": "For tense ㄲ/ㄸ/ㅃ/ㅉ/ㅆ, stiffen the vocal folds and hold a firm closure with zero puff of air, releasing sharply onto a slightly higher pitch; keep lenis ㄱ/ㄷ/ㅂ/ㅈ relaxed and slightly breathy."
+    },
+    {
+      "id": "plain_aspirated_stop",
+      "contrast": "three_way_stops",
+      "name": "Lenis (ㄱ/ㄷ/ㅂ/ㅈ) vs. aspirated (ㅋ/ㅌ/ㅍ/ㅊ) contrast",
+      "severity_default": "high",
+      "description": "An aspirated consonant lacked a decisive burst of air, or a word-initial lenis consonant was over-aspirated or voiced like English b/d/g.",
+      "ipa_targets": ["pʰ", "tʰ", "kʰ", "tɕʰ", "p", "t", "k", "tɕ"],
+      "ipa_confusions": [
+        {"expected": "pʰ", "observed": "p"},
+        {"expected": "tʰ", "observed": "t"},
+        {"expected": "kʰ", "observed": "k"},
+        {"expected": "tɕʰ", "observed": "tɕ"},
+        {"expected": "p", "observed": "b"},
+        {"expected": "t", "observed": "d"},
+        {"expected": "k", "observed": "g"}
+      ],
+      "rules": {},
+      "articulation_cue": "Deliver a crisp, forceful burst of air on ㅋ/ㅌ/ㅍ/ㅊ (enough to flutter a tissue held near your lips), while keeping lenis ㄱ/ㄷ/ㅂ/ㅈ gentle with mild breathiness and lower initial pitch."
+    },
+    {
+      "id": "batchim_neutralization",
+      "contrast": "batchim_coda",
+      "name": "Batchim unreleased coda & neutralization",
+      "severity_default": "high",
+      "description": "A syllable-final stop (ㄱ/ㅋ/ㄲ, ㄷ/ㅌ/ㅅ/ㅆ/ㅈ/ㅊ/ㅎ, ㅂ/ㅍ) was audibly released with a puff of air or followed by an intrusive schwa vowel instead of staying unreleased [k̚, t̚, p̚].",
+      "ipa_targets": ["k̚", "t̚", "p̚"],
+      "ipa_confusions": [
+        {"expected": "k̚", "observed": "kʰ"},
+        {"expected": "k̚", "observed": "kə"},
+        {"expected": "t̚", "observed": "tʰ"},
+        {"expected": "t̚", "observed": "s"},
+        {"expected": "t̚", "observed": "tɕʰ"},
+        {"expected": "t̚", "observed": "tə"},
+        {"expected": "p̚", "observed": "pʰ"},
+        {"expected": "p̚", "observed": "pə"}
+      ],
+      "rules": {},
+      "articulation_cue": "Freeze your tongue or lips in the final closure and cut off the airflow silently—never pop a puff of air or add an 'uh' after a final consonant before a pause or another consonant."
+    },
+    {
+      "id": "vowel_eo_o_confusion",
+      "contrast": "vowel_eo_o",
+      "name": "Vowel 어 (/ʌ/) vs. 오 (/o/) confusion",
+      "severity_default": "high",
+      "description": "Unrounded 어 /ʌ/ was rounded toward 오 /o/ (or reduced to English schwa /ə/), or 오 /o/ drifted into an English /oʊ/ diphthong.",
+      "ipa_targets": ["ʌ", "o"],
+      "ipa_confusions": [
+        {"expected": "ʌ", "observed": "o"},
+        {"expected": "ʌ", "observed": "oʊ"},
+        {"expected": "ʌ", "observed": "ə"},
+        {"expected": "o", "observed": "ʌ"},
+        {"expected": "o", "observed": "oʊ"}
+      ],
+      "rules": {},
+      "articulation_cue": "For 어 (/ʌ/), relax your lips completely flat (no rounding) and drop your jaw slightly; for 오 (/o/), round your lips into a small circle and hold them still with zero 'w' glide."
+    },
+    {
+      "id": "vowel_eu_u_confusion",
+      "contrast": "vowel_eu_u",
+      "name": "Vowel 으 (/ɯ/) vs. 우 (/u/) confusion",
+      "severity_default": "high",
+      "description": "High back unrounded 으 /ɯ/ was pronounced with rounded lips like 우 /u/ or lowered to schwa /ə/.",
+      "ipa_targets": ["ɯ", "u"],
+      "ipa_confusions": [
+        {"expected": "ɯ", "observed": "u"},
+        {"expected": "ɯ", "observed": "ə"},
+        {"expected": "ɯ", "observed": "ɨ"},
+        {"expected": "u", "observed": "ɯ"}
+      ],
+      "rules": {},
+      "articulation_cue": "For 으 (/ɯ/), pull the back of your tongue up as for 'oo' while pulling the corners of your lips flat—clench your teeth lightly in a relaxed smile so the lips cannot round."
+    },
+    {
+      "id": "rieul_flap_lateral",
+      "contrast": "liquid_rieul",
+      "name": "Rieul (ㄹ) alveolar flap [ɾ] vs. coda lateral [l]",
+      "severity_default": "high",
+      "description": "Korean ㄹ was pronounced as English bunched /ɹ/, or intervocalic flap [ɾ] and coda lateral [l] were swapped.",
+      "ipa_targets": ["ɾ", "l"],
+      "ipa_confusions": [
+        {"expected": "ɾ", "observed": "ɹ"},
+        {"expected": "ɾ", "observed": "l"},
+        {"expected": "l", "observed": "ɹ"},
+        {"expected": "l", "observed": "ɾ"},
+        {"expected": "l", "observed": "w"}
+      ],
+      "rules": {},
+      "articulation_cue": "Between vowels, tap the tongue tip once lightly behind the upper teeth like the 'tt' in American 'water' ([ɾ]); at the end of a syllable, press and hold the tongue tip smoothly on the ridge for a clear [l] without curling back."
+    },
+    {
+      "id": "nasalization_assimilation",
+      "contrast": "batchim_coda",
+      "name": "Batchim nasalization (비음화)",
+      "severity_default": "medium",
+      "description": "A coda stop (ㄱ, ㄷ, ㅂ) before a nasal (ㄴ, ㅁ) failed to assimilate to its nasal counterpart (ㅇ [ŋ], ㄴ [n], ㅁ [m]), e.g. 한국말 [한궁말] or 입니다 [임니다].",
+      "ipa_targets": ["ŋ", "n", "m"],
+      "ipa_confusions": [
+        {"expected": "ŋ", "observed": "k̚"},
+        {"expected": "n", "observed": "t̚"},
+        {"expected": "m", "observed": "p̚"}
+      ],
+      "rules": {},
+      "articulation_cue": "When ㄱ, ㄷ, or ㅂ meets ㄴ or ㅁ, let the stop turn smoothly into a nasal at the same place of articulation: ㄱ→ㅇ ([ŋ]), ㄷ/ㅅ/ㅈ→ㄴ ([n]), ㅂ→ㅁ ([m])."
+    },
+    {
+      "id": "double_consonant_gemination",
+      "contrast": "three_way_stops",
+      "name": "Tense / geminate closure & tensification (쌍자음 · 경음화)",
+      "severity_default": "medium",
+      "description": "Word-medial tense consonants (ㄲ, ㄸ, ㅃ, ㅉ, ㅆ) or post-obstruent tensified initials (e.g. 학교 [학꾜]) lacked full laryngeal tension and hold duration.",
+      "ipa_targets": ["k͈", "t͈", "p͈", "tɕ͈", "s͈"],
+      "ipa_confusions": [
+        {"expected": "k͈", "observed": "k"},
+        {"expected": "t͈", "observed": "t"},
+        {"expected": "p͈", "observed": "p"},
+        {"expected": "tɕ͈", "observed": "tɕ"},
+        {"expected": "s͈", "observed": "s"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.25
+      },
+      "articulation_cue": "Hold the closure noticeably longer and tighter in the throat before releasing into the vowel—especially between vowels (자다 vs. 짜다) and after batchim stops (학교 [학꾜])."
+    },
+    {
+      "id": "vowel_ae_e_merger",
+      "contrast": null,
+      "name": "Front mid vowels 애 (/ɛ/) vs. 에 (/e/)",
+      "severity_default": "low",
+      "description": "Distinguishing or drifting between 애 /ɛ/ and 에 /e/ (or adding an English /eɪ/ off-glide).",
+      "ipa_targets": ["ɛ", "e"],
+      "ipa_confusions": [
+        {"expected": "ɛ", "observed": "eɪ"},
+        {"expected": "e", "observed": "eɪ"},
+        {"expected": "ɛ", "observed": "æ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep both 애 and 에 pure and unglided (never 'ey' /eɪ/); note that most modern Seoul speakers pronounce them nearly identically, though careful speech opens the jaw slightly wider for 애."
+    }
+  ]
+}

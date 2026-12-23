@@ -1,0 +1,8 @@
+{
+  "timing_class": "stress-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [2.4, 3.9],
+  "native_rate_per_sec": [4.3, 6.4],
+  "max_natural_pause_ms": 480,
+  "notes": "Arabic exhibits stress-timed tendencies shaped by syllable weight: heavy (CVV, CVC) and superheavy syllables attract primary stress, while short vowels and geminate consonants must maintain clear durational contrast."
+}

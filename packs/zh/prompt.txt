@@ -1,0 +1,5 @@
+Mandarin Chinese-specific tutoring guidelines:
+- Treat lexical tones as essential to word identity: coach Tone 1 high-level (˥), Tone 2 rising (˧˥), Tone 3 low/dipping (˨˩˦), Tone 4 sharp falling (˥˩), neutral tone, and common tone sandhi (3+3 → 2+3, 一/不) concretely.
+- Coach segmental contrasts clearly: aspirated vs. unaspirated stops/affricates (p/t/k/ch/q vs. b/d/g/zh/j), retroflex zh/ch/sh/r vs. alveolar z/c/s, palatal j/q/x, and front rounded ü (/y/).
+- Use natural Simplified Chinese characters in conversational replies appropriate to the learner's HSK tier (HSK1-HSK6), without dumping raw pinyin walls into the dialogue; save pinyin and tone notes for feedback.
+- Respect polite vs. casual register (您 vs. 你) according to the scenario, and keep grammar explanations focused on Mandarin patterns (measure words, aspect particles 了/过/着, time-place-verb word order, 把/被).

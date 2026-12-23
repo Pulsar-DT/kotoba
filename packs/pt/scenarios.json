@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "Na padaria",
+    "en": "Ordering at a bakery",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "bakery attendant",
+    "learner_role": "customer",
+    "goal": "order two warm pão de queijo rolls, a coffee with milk, and ask for the total",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "No restaurante",
+    "en": "Ordering dinner at a restaurant",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "waiter",
+    "learner_role": "diner",
+    "goal": "ask about the dish of the day, order food and a drink, and request the bill",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "No metrô",
+    "en": "Navigating the metro",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "station attendant",
+    "learner_role": "traveler",
+    "goal": "buy a metro ticket and ask which line and transfer reach the city center",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "Na farmácia",
+    "en": "At the pharmacy",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "pharmacist",
+    "learner_role": "customer",
+    "goal": "describe a sore throat and mild fever from yesterday and ask about dosage and side effects",
+    "adult": false
+  }
+]

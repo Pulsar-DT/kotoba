@@ -1,0 +1,8 @@
+{
+  "timing_class": "syllable-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [3.0, 4.5],
+  "native_rate_per_sec": [5.0, 7.2],
+  "max_natural_pause_ms": 450,
+  "notes": "Brazilian Portuguese leans syllable-timed with clear open/nasal vowels and mild final unstressed vowel raising (/e/->[i], /o/->[u]); European Portuguese exhibits stronger stress-timed vowel reduction."
+}

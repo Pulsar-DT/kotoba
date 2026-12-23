@@ -1,0 +1,52 @@
+[
+  {
+    "id": "gender_number_agreement",
+    "name": "Grammatical gender & number agreement",
+    "description": "Mismatch between noun gender/number (-o/-i, -a/-e, -e/-i) and its articles, adjectives, or past participles with essere."
+  },
+  {
+    "id": "articles_il_lo_la",
+    "name": "Definite & indefinite articles (il, lo, la, l', gli, un, uno)",
+    "description": "Choosing the wrong article form before vowels (l'), s+consonant/z/gn/ps/x/y (lo, gli, uno), or standard consonants (il, i, la, le)."
+  },
+  {
+    "id": "prepositions_articulated",
+    "name": "Simple & articulated prepositions (di, a, da, in, su + article)",
+    "description": "Failing to contract prepositions with definite articles (del, al, dal, nel, sul, dello, alla, negli) or mixing up in vs. a for places."
+  },
+  {
+    "id": "passato_prossimo_imperfetto",
+    "name": "Passato prossimo vs. imperfetto",
+    "description": "Confusing completed past events (passato prossimo) with habitual, ongoing, or descriptive past states (imperfetto)."
+  },
+  {
+    "id": "essere_avere_auxiliary",
+    "name": "Auxiliary selection (essere vs. avere)",
+    "description": "Using avere instead of essere (or vice versa) in compound tenses, or missing past participle gender/number agreement with essere."
+  },
+  {
+    "id": "subjunctive_congiuntivo",
+    "name": "Subjunctive mood (congiuntivo)",
+    "description": "Using indicative instead of congiuntivo after expressions of opinion, doubt, hope, necessity, or emotion (penso che, spero che, bisogna che)."
+  },
+  {
+    "id": "clitic_pronouns",
+    "name": "Direct, indirect & combinatory clitic pronouns (lo, la, gli, le, ci, ne)",
+    "description": "Misplacing, omitting, or confusing direct (lo/la/li/le), indirect (mi/ti/gli/le), locative (ci), and partitive (ne) pronouns, or past participle agreement with lo/la/li/le."
+  },
+  {
+    "id": "tu_lei_register",
+    "name": "Informal tu vs. formal Lei register",
+    "description": "Mismatch between informal (tu) and polite/formal (Lei, 3rd person singular) verb endings and pronouns for the social setting."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & false friends",
+    "description": "Unnatural lexical choice or English false cognates (e.g. camera vs. stanza, attualmente, pretendere, simpatico)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Italian grammar or usage issue not covered by the canonical categories above."
+  }
+]

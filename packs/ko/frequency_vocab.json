@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ko001",
+    "word": "안녕하세요",
+    "reading": "annyeonghaseyo",
+    "ipa": "/annjʌŋɦasejo/",
+    "meaning": "hello",
+    "level": "TOPIK1",
+    "example": "안녕하세요, 저는 민수예요.",
+    "example_reading": "Annyeonghaseyo, jeoneun Minsuyeyo."
+  },
+  {
+    "id": "ko002",
+    "word": "감사합니다",
+    "reading": "gamsahamnida",
+    "ipa": "/kamsaɦamnida/",
+    "meaning": "thank you",
+    "level": "TOPIK1",
+    "example": "도와주셔서 감사합니다.",
+    "example_reading": "Dowajusyeoseo gamsahamnida."
+  },
+  {
+    "id": "ko003",
+    "word": "네",
+    "reading": "ne",
+    "ipa": "/ne/",
+    "meaning": "yes",
+    "level": "TOPIK1",
+    "example": "네, 알겠습니다.",
+    "example_reading": "Ne, algesseumnida."
+  },
+  {
+    "id": "ko004",
+    "word": "아니요",
+    "reading": "aniyo",
+    "ipa": "/anijo/",
+    "meaning": "no",
+    "level": "TOPIK1",
+    "example": "아니요, 괜찮아요.",
+    "example_reading": "Aniyo, gwaenchanayo."
+  },
+  {
+    "id": "ko005",
+    "word": "죄송합니다",
+    "reading": "joesonghamnida",
+    "ipa": "/tɕwesɔŋɦamnida/",
+    "meaning": "I am sorry",
+    "level": "TOPIK1",
+    "example": "늦어서 죄송합니다.",
+    "example_reading": "Neujeoseo joesonghamnida."
+  },
+  {
+    "id": "ko006",
+    "word": "저",
+    "reading": "jeo",
+    "ipa": "/tɕʌ/",
+    "meaning": "I; me (humble)",
+    "level": "TOPIK1",
+    "example": "저는 한국어를 배워요.",
+    "example_reading": "Jeoneun hangugeoreul baewoyo."
+  },
+  {
+    "id": "ko007",
+    "word": "있다",
+    "reading": "itda",
+    "ipa": "/itt͈a/",
+    "meaning": "to exist; to have",
+    "level": "TOPIK1",
+    "example": "시간이 있어요?",
+    "example_reading": "Sigani isseoyo?"
+  },
+  {
+    "id": "ko008",
+    "word": "없다",
+    "reading": "eopda",
+    "ipa": "/ʌpt͈a/",
+    "meaning": "to not exist; to not have",
+    "level": "TOPIK1",
+    "example": "오늘은 시간이 없어요.",
+    "example_reading": "Oneureun sigani eopseoyo."
+  },
+  {
+    "id": "ko009",
+    "word": "가다",
+    "reading": "gada",
+    "ipa": "/kada/",
+    "meaning": "to go",
+    "level": "TOPIK1",
+    "example": "내일 학교에 가요.",
+    "example_reading": "Naeil hakgyoe gayo."
+  },
+  {
+    "id": "ko010",
+    "word": "오다",
+    "reading": "oda",
+    "ipa": "/oda/",
+    "meaning": "to come",
+    "level": "TOPIK1",
+    "example": "친구가 집에 와요.",
+    "example_reading": "Chinguga jibe wayo."
+  },
+  {
+    "id": "ko011",
+    "word": "먹다",
+    "reading": "meokda",
+    "ipa": "/mʌkt͈a/",
+    "meaning": "to eat",
+    "level": "TOPIK1",
+    "example": "점심을 같이 먹어요.",
+    "example_reading": "Jeomsimeul gachi meogeoyo."
+  },
+  {
+    "id": "ko012",
+    "word": "마시다",
+    "reading": "masida",
+    "ipa": "/maɕida/",
+    "meaning": "to drink",
+    "level": "TOPIK1",
+    "example": "따뜻한 차를 마셔요.",
+    "example_reading": "Ttatteuthan chareul masyeoyo."
+  },
+  {
+    "id": "ko013",
+    "word": "물",
+    "reading": "mul",
+    "ipa": "/mul/",
+    "meaning": "water",
+    "level": "TOPIK1",
+    "example": "물 좀 주세요.",
+    "example_reading": "Mul jom juseyo."
+  },
+  {
+    "id": "ko014",
+    "word": "좋다",
+    "reading": "jota",
+    "ipa": "/tɕotʰa/",
+    "meaning": "to be good",
+    "level": "TOPIK1",
+    "example": "오늘 날씨가 좋아요.",
+    "example_reading": "Oneul nalssiga joayo."
+  },
+  {
+    "id": "ko015",
+    "word": "뭐",
+    "reading": "mwo",
+    "ipa": "/mwʌ/",
+    "meaning": "what",
+    "level": "TOPIK1",
+    "example": "지금 뭐 해요?",
+    "example_reading": "Jigeum mwo haeyo?"
+  }
+]

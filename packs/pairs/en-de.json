@@ -1,0 +1,62 @@
+{
+  "source_lang": "en",
+  "target_lang": "de",
+  "title": "English -> German L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_de_umlauts",
+      "category": "pronunciation",
+      "title": "Front rounded umlauts (ü / ö) vs. back or r-colored vowels",
+      "l1_habit": "Replacing ü (/yː, ʏ/) with English /uː/ ('oo') or /juː/, and ö (/øː, œ/) with /oʊ/ or r-colored /ɜːr/ ('er').",
+      "l2_target": "Front tongue position (/iː, eː/) combined with tight lip rounding (/yː, ʏ, øː, œ/), clearly distinct from u/o and i/e.",
+      "coaching_cue": "Say 'ee' (/iː/) or 'eh' (/eː/) and freeze your tongue in front while pursing your lips tightly into a circle—never curl the tongue tip back.",
+      "examples": ["müssen /ˈmʏsn̩/ vs. missen /ˈmɪsn̩/", "schön /ʃøːn/ vs. schon /ʃoːn/", "Hüte /ˈhyːtə/"]
+    },
+    {
+      "id": "en_de_ich_ach",
+      "category": "pronunciation",
+      "title": "Ich-Laut (/ç/) & Ach-Laut (/x/) vs. /ʃ/, /k/, /h/",
+      "l1_habit": "Pronouncing <ch> as English 'sh' (/ʃ/), 'ch' (/tʃ/), or hard 'k' (/k/) because English lacks dorsal fricatives.",
+      "l2_target": "Palatal /ç/ after front vowels and consonants (ich, nicht, Milch) and velar /x/ after back vowels a, o, u, au (ach, Buch, auch).",
+      "coaching_cue": "For ich, make a long whispered 'h' as in 'huge' with the middle of the tongue raised; for ach, keep the back of the tongue near the soft palate without stopping into a 'k'.",
+      "examples": ["ich /ɪç/ (not ɪʃ or ɪk)", "nicht /nɪçt/", "ach /ax/ (not ak)"]
+    },
+    {
+      "id": "en_de_r_and_z",
+      "category": "pronunciation",
+      "title": "Uvular r (/ʁ/), vocalized -er ([ɐ]), and affricate z (/ts/)",
+      "l1_habit": "Using English bunched /ɹ/ for German r and buzzing voiced /z/ for German z/tz.",
+      "l2_target": "Uvular /ʁ/ in onsets, open vocalized [ɐ] for final -er, and voiceless affricate /ts/ for written z/tz.",
+      "coaching_cue": "Anchor the tongue tip behind your bottom teeth for r (and relax final -er to 'uh'), and pronounce every German z/tz as a crisp 'ts' like 'cats'.",
+      "examples": ["rot /ʁoːt/", "Bäcker /ˈbɛkɐ/", "Zeit /tsaɪt/ (not zaɪt)"]
+    },
+    {
+      "id": "en_de_v2_satzklammer",
+      "category": "grammar",
+      "title": "V2 word order, Satzklammer & verb-final subordinate clauses",
+      "l1_habit": "Keeping English SVO order after fronted adverbs (*Heute ich gehe...) and placing infinitives/participles or subordinate verbs too early.",
+      "l2_target": "Conjugated verb strictly in position 2 in main statements, second verb/prefix at the clause end (Satzklammer), and conjugated verb at the end after weil/dass/wenn.",
+      "coaching_cue": "Count slots in main clauses: whatever comes first (e.g. 'Heute'), the conjugated verb MUST take slot 2 ('Heute gehe ich...'); in 'weil'-clauses, push the finite verb all the way to the period.",
+      "examples": ["Heute fahre ich nach Berlin.", "Ich möchte einen Kaffee bestellen.", "...weil ich heute keine Zeit habe."]
+    },
+    {
+      "id": "en_de_gender_cases",
+      "category": "grammar",
+      "title": "Grammatical gender (der/die/das) & case marking",
+      "l1_habit": "Treating all articles as invariant like English 'the'/'a' and dropping accusative/dative distinctions (den, dem, mir, Ihnen).",
+      "l2_target": "Consistent gender and case inflection across articles, pronouns, and prepositions (Nominativ, Akkusativ, Dativ, Genitiv).",
+      "coaching_cue": "Memorize every noun together with its Nominative article (der Kaffee, die Brezel, das Brötchen) and watch accusative masculine den/einen and dative prepositions like mit/zu/bei.",
+      "examples": ["Ich hätte gern einen Kaffee (Akk.).", "Ich fahre mit dem Zug (Dat.).", "Wie geht es Ihnen? (Dat.)"]
+    },
+    {
+      "id": "en_de_false_friends",
+      "category": "grammar",
+      "title": "English-German false friends (falsche Freunde)",
+      "l1_habit": "Mapping German cognates directly to English lookalikes.",
+      "l2_target": "Use the true German equivalents rather than misleading lookalikes.",
+      "coaching_cue": "Watch common traps: bekommen = to receive/get (not become → werden), aktuell = current (not actual → eigentlich), Gift = poison (not gift → das Geschenk), fast = almost (not fast → schnell).",
+      "examples": ["Ich bekomme ein Brötchen ≠ I become a roll", "aktuell ≠ actually", "das Gift ≠ gift"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (German) watch-outs: watch for unrounded/back substitutes for ü/ö, /ʃ/ or /k/ instead of Ich-Laut /ç/ and Ach-Laut /x/, English /ɹ/ and /z/ instead of uvular /ʁ/ and /ts/, missing V2 inversion or verb-final subordinate order, missing der/die/das and Akkusativ/Dativ endings, and false friends like bekommen, aktuell, or Gift."
+}

@@ -1,0 +1,35 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Intimate (तू / तुम)",
+      "when": "Speaking with close friends, younger siblings, children, or peers in informal settings",
+      "markers": [
+        "तुम (tum) / तू (tū) second-person pronouns",
+        "-ओ (-o) imperative endings (सुनो, आओ, खाओ)",
+        "colloquial fillers यार (yār), भाई (bhāī), अरे (are)"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Respectful Standard (आप)",
+      "when": "Default for speaking with strangers, elders, shopkeepers, teachers, and acquaintances",
+      "markers": [
+        "आप (āp) pronoun with plural/honorific verb agreement (हैं, करते हैं)",
+        "-इए (-ie) polite imperative endings (आइए, दीजिए, बताइए)",
+        "जी (jī) honorific particle and नमस्ते (namaste)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Literary & Official (औपचारिक / शुद्ध हिंदी)",
+      "when": "Official speeches, news broadcasts, formal correspondence, and ceremonial contexts",
+      "markers": [
+        "कृपया (kr̥payā) / महोदय (mahoday) / श्रीमान (śrīmān)",
+        "Sanskritized (tatsama) vocabulary (धन्यवाद, स्वागत, अनुमति, निवेदन)",
+        "deferential requests (-ने की कृपा करें, क्या मैं ... सकता हूँ)"
+      ]
+    }
+  ]
+}

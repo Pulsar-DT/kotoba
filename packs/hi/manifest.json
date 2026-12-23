@@ -1,0 +1,24 @@
+{
+  "code": "hi",
+  "native_name": "हिन्दी",
+  "english_name": "Hindi",
+  "script": "devanagari",
+  "rtl": false,
+  "whisper_lang": "hi",
+  "tts_lang_code": "h",
+  "tts_voices": [
+    "hf_alpha",
+    "hm_omega"
+  ],
+  "tiers": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "default_tier": "A1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

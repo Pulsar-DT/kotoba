@@ -1,0 +1,8 @@
+{
+  "timing_class": "stress-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [2.6, 4.0],
+  "native_rate_per_sec": [4.5, 6.5],
+  "max_natural_pause_ms": 500,
+  "notes": "German is stress-timed, with prominent lexical stress on root syllables and reduced schwa /ə/ or syllabic consonants in unstressed endings. Long vs. short vowel length contrasts and crisp consonant clusters are key to natural rhythm."
+}

@@ -1,0 +1,8 @@
+{
+  "timing_class": "syllable-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [2.5, 4.0],
+  "native_rate_per_sec": [4.5, 6.5],
+  "max_natural_pause_ms": 450,
+  "notes": "Mandarin Chinese is syllable-timed, with each hanzi syllable carrying a lexical tone (4 full tones plus neutral tone). Fluency depends on maintaining steady syllable timing while preserving tone contours, third-tone sandhi, and light unstressed neutral-tone syllables."
+}

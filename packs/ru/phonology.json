@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "palatalization_hard_soft": {
+      "name": "Hard vs. soft (palatalized) consonants",
+      "description": "Phonemic contrast between plain (hard) consonants and palatalized (soft) consonants formed by raising the tongue body toward the hard palate (e.g. мат vs мать, лук vs люк).",
+      "prosodic_markers": ["ʲ", "ь", "я", "е", "ё", "ю", "и"]
+    },
+    "vowel_reduction_akanie": {
+      "name": "Unstressed vowel reduction (akanie / ikanie)",
+      "description": "Unstressed /o/ and /a/ merge toward [ɐ] or [ə] (akanie), while unstressed /e/ and /a/ after soft consonants reduce toward [ɪ] (ikanie), shifting word identity with stress (замóк vs зáмок).",
+      "prosodic_markers": ["ˈ", "ɐ", "ə", "ɪ"]
+    },
+    "yery_vowel": {
+      "name": "Close central vowel ы (/ɨ/) vs. /i/",
+      "description": "Phonemic contrast between retracted central /ɨ/ (ы) after hard consonants and front /i/ (и) after soft consonants (e.g. был vs бил, мыл vs мил).",
+      "prosodic_markers": ["ɨ", "i"]
+    },
+    "trill_r": {
+      "name": "Alveolar trill р (/r/ vs. /rʲ/)",
+      "description": "Multi-contact alveolar trill /r/ (and palatalized /rʲ/) rather than an English bunched or retroflex approximant /ɹ/.",
+      "prosodic_markers": ["r", "rʲ"]
+    },
+    "final_devoicing": {
+      "name": "Word-final obstruent devoicing",
+      "description": "Underlying voiced obstruents /b, d, g, v, z, ʐ/ neutralize to voiceless [p, t, k, f, s, ʂ] at the end of a word (e.g. род [rot], друг [druk]).",
+      "prosodic_markers": ["p", "t", "k", "f", "s", "ʂ"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "palatalization_hard_soft",
+      "contrast": "palatalization_hard_soft",
+      "name": "Hard vs. soft (palatalized) consonant contrast",
+      "severity_default": "high",
+      "description": "A palatalized consonant /Cʲ/ was pronounced hard /C/ (or split into /C + j/), or a hard consonant was unintentionally softened.",
+      "ipa_targets": ["tʲ", "nʲ", "lʲ", "sʲ", "rʲ", "pʲ", "mʲ"],
+      "ipa_confusions": [
+        {"expected": "tʲ", "observed": "t"},
+        {"expected": "lʲ", "observed": "l"},
+        {"expected": "nʲ", "observed": "n"},
+        {"expected": "sʲ", "observed": "s"},
+        {"expected": "rʲ", "observed": "r"}
+      ],
+      "rules": {},
+      "articulation_cue": "Raise the middle of your tongue flat against the roof of the mouth simultaneously with the consonant—like saying a tiny 'y' inside the consonant itself rather than after it."
+    },
+    {
+      "id": "vowel_reduction_unstressed",
+      "contrast": "vowel_reduction_akanie",
+      "name": "Unstressed vowel reduction (akanie / ikanie)",
+      "severity_default": "high",
+      "description": "Unstressed 'о' was pronounced as full /o/ instead of reducing to [ɐ]/[ə], or stress was placed on the wrong syllable.",
+      "ipa_targets": ["ˈ", "ɐ", "ə", "ɪ"],
+      "ipa_confusions": [
+        {"expected": "ɐ", "observed": "o"},
+        {"expected": "ə", "observed": "o"},
+        {"expected": "ɪ", "observed": "e"},
+        {"expected": "ɐ", "observed": "ɔ"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Hit only the stressed syllable with a full vowel; relax unstressed 'о' and 'а' into a brief 'uh/ah' ([ɐ] right before stress, [ə] elsewhere) so молоко sounds like ma-la-KO."
+    },
+    {
+      "id": "yery_vowel_y",
+      "contrast": "yery_vowel",
+      "name": "Retracted vowel ы (/ɨ/)",
+      "severity_default": "high",
+      "description": "Russian ы (/ɨ/) was replaced by front /i/ (и), blurring pairs like был/бил and мыл/мил.",
+      "ipa_targets": ["ɨ"],
+      "ipa_confusions": [
+        {"expected": "ɨ", "observed": "i"},
+        {"expected": "ɨ", "observed": "ɪ"},
+        {"expected": "ɨ", "observed": "u"}
+      ],
+      "rules": {},
+      "articulation_cue": "Pull the back of your tongue slightly back as if preparing to say 'oo', keep your lips unrounded/relaxed, and voice an 'ih'-like vowel deep in the center of the mouth."
+    },
+    {
+      "id": "trill_r",
+      "contrast": "trill_r",
+      "name": "Alveolar trill р (/r/ & /rʲ/)",
+      "severity_default": "high",
+      "description": "Russian 'р' was pronounced as an English approximant /ɹ/ or dropped in clusters.",
+      "ipa_targets": ["r", "rʲ"],
+      "ipa_confusions": [
+        {"expected": "r", "observed": "ɹ"},
+        {"expected": "rʲ", "observed": "ɹ"},
+        {"expected": "r", "observed": "l"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.15
+      },
+      "articulation_cue": "Keep the tongue tip relaxed just behind the upper alveolar ridge and let airflow vibrate it cleanly against the ridge without curling the tongue backward."
+    },
+    {
+      "id": "final_obstruent_devoicing",
+      "contrast": "final_devoicing",
+      "name": "Word-final obstruent devoicing",
+      "severity_default": "medium",
+      "description": "Final voiced consonants (б, д, г, в, з, ж) were pronounced voiced at the end of a word instead of devoicing to [p, t, k, f, s, ʂ].",
+      "ipa_targets": ["p", "t", "k", "f", "s", "ʂ"],
+      "ipa_confusions": [
+        {"expected": "t", "observed": "d"},
+        {"expected": "p", "observed": "b"},
+        {"expected": "k", "observed": "g"},
+        {"expected": "f", "observed": "v"},
+        {"expected": "s", "observed": "z"},
+        {"expected": "ʂ", "observed": "ʐ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Cut off vocal-fold vibration before releasing final б/д/г/в/з/ж so род ends just like рот [rot], while keeping the consonant voiced when followed by a vowel (ро́да)."
+    },
+    {
+      "id": "voicing_assimilation",
+      "contrast": null,
+      "name": "Regressive voicing assimilation in clusters",
+      "severity_default": "low",
+      "description": "In consonant clusters, the preceding obstruent failed to match the voicing of the following obstruent (e.g. лодка pronounced with [d] instead of [t], or сделать with [s] instead of [z]).",
+      "ipa_targets": ["t", "z", "f", "s", "d"],
+      "ipa_confusions": [
+        {"expected": "t", "observed": "d"},
+        {"expected": "z", "observed": "s"},
+        {"expected": "f", "observed": "v"},
+        {"expected": "s", "observed": "z"}
+      ],
+      "rules": {},
+      "articulation_cue": "Let the last obstruent (except в) dictate the voicing of the whole cluster: say ло[т]ка (not лодка) and [з]делать (not с-делать)."
+    },
+    {
+      "id": "shch_long_soft",
+      "contrast": null,
+      "name": "Long soft sibilant щ (/ɕː/) vs. hard ш (/ʂ/)",
+      "severity_default": "medium",
+      "description": "Soft long щ (/ɕː/) was flattened into hard retroflex /ʂ/ or split into 'sh-ch' (/ʃtʃ/), or ш/ж were overly palatalized.",
+      "ipa_targets": ["ɕː", "ʂ", "ʐ"],
+      "ipa_confusions": [
+        {"expected": "ɕː", "observed": "ʃtʃ"},
+        {"expected": "ɕː", "observed": "ʂ"},
+        {"expected": "ɕː", "observed": "ʃ"},
+        {"expected": "ʂ", "observed": "ʃ"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.25
+      },
+      "articulation_cue": "For щ, hold a single smooth, long, high-pitched 'sh' with the tongue blade raised toward the hard palate (no 'ch' stop); for ш and ж, pull the tongue tip slightly back for a low, dark hiss."
+    }
+  ]
+}

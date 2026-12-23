@@ -1,0 +1,23 @@
+{
+  "code": "ru",
+  "native_name": "Русский",
+  "english_name": "Russian",
+  "script": "cyrillic",
+  "rtl": false,
+  "whisper_lang": "ru",
+  "tts_lang_code": "r",
+  "tts_voices": [
+    "ru_default"
+  ],
+  "tiers": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "default_tier": "A1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

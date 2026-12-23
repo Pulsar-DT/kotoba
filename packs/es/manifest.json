@@ -1,0 +1,24 @@
+{
+  "code": "es",
+  "native_name": "Español",
+  "english_name": "Spanish",
+  "script": "latin",
+  "rtl": false,
+  "whisper_lang": "es",
+  "tts_lang_code": "e",
+  "tts_voices": [
+    "ef_dora",
+    "em_alex"
+  ],
+  "tiers": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "default_tier": "A1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

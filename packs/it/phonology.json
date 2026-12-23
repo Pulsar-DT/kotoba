@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "consonant_gemination": {
+      "name": "Consonant gemination (scempia vs. doppia)",
+      "description": "Phonemic contrast between single (short) and geminate (held/doubled) consonants (e.g. pala vs. palla, fato vs. fatto, nono vs. nonno).",
+      "prosodic_markers": ["ː"]
+    },
+    "open_closed_vowels": {
+      "name": "Seven pure vowels & open/closed e/o",
+      "description": "Italian maintains seven pure monophthong vowels /a, ɛ, e, i, ɔ, o, u/, distinguishing closed /e, o/ from open /ɛ, ɔ/ (e.g. pesca vs. pèsca) without English diphthongs or schwa.",
+      "prosodic_markers": ["a", "e", "ɛ", "i", "o", "ɔ", "u"]
+    },
+    "rolled_r": {
+      "name": "Alveolar tap vs. trilled r / rr",
+      "description": "Contrast between a quick alveolar tap /ɾ/ (caro) and a strong geminate trill /rr/ (carro).",
+      "prosodic_markers": ["r", "ɾ", "ː"]
+    },
+    "palatal_gn_gl": {
+      "name": "Palatal sonorants gn (/ɲ/) & gl (/ʎ/)",
+      "description": "Phonemic palatal nasal /ɲ/ (sogno vs. sono) and palatal lateral /ʎ/ (figlio vs. filo), always geminated between vowels.",
+      "prosodic_markers": ["ɲ", "ʎ"]
+    },
+    "unaspirated_stops": {
+      "name": "Unaspirated voiceless stops (p, t, k)",
+      "description": "Italian /p, t, k/ are released cleanly without the strong English puff of aspiration.",
+      "prosodic_markers": ["p", "t", "k"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "gemination_dropped",
+      "contrast": "consonant_gemination",
+      "name": "Dropped double consonant (scempiamento)",
+      "severity_default": "high",
+      "description": "A written double consonant (pp, tt, cc, nn, ll, ss) was pronounced short like a single consonant, collapsing minimal pairs.",
+      "ipa_targets": ["pː", "tː", "kː", "lː", "nː", "sː"],
+      "ipa_confusions": [
+        {"expected": "pː", "observed": "p"},
+        {"expected": "tː", "observed": "t"},
+        {"expected": "kː", "observed": "k"},
+        {"expected": "lː", "observed": "l"},
+        {"expected": "nː", "observed": "n"},
+        {"expected": "sː", "observed": "s"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.35
+      },
+      "articulation_cue": "Hold the closure or continuant for an extra beat before releasing—on double stops (tt, pp, cc), pause silently against the closure; on double l/n/s, sustain the sound smoothly."
+    },
+    {
+      "id": "gemination_overlong",
+      "contrast": "consonant_gemination",
+      "name": "Over-doubled single consonant",
+      "severity_default": "medium",
+      "description": "A single consonant was held too long or doubled in stressed syllables, making words like pala, fato, or nono sound geminated.",
+      "ipa_targets": ["p", "t", "k", "l", "n", "s"],
+      "ipa_confusions": [
+        {"expected": "p", "observed": "pː"},
+        {"expected": "t", "observed": "tː"},
+        {"expected": "k", "observed": "kː"},
+        {"expected": "l", "observed": "lː"},
+        {"expected": "n", "observed": "nː"},
+        {"expected": "s", "observed": "sː"}
+      ],
+      "rules": {
+        "duration_ratio_max": 1.2
+      },
+      "articulation_cue": "Keep single consonants light and brief, moving directly into the following vowel without lingering on the closure."
+    },
+    {
+      "id": "open_closed_e_o",
+      "contrast": "open_closed_vowels",
+      "name": "Open vs. closed mid vowels (e/ɛ and o/ɔ)",
+      "severity_default": "medium",
+      "description": "Stressed closed /e, o/ and open /ɛ, ɔ/ were neutralized or confused (e.g. pesca 'fishing' vs. pèsca 'peach').",
+      "ipa_targets": ["e", "ɛ", "o", "ɔ"],
+      "ipa_confusions": [
+        {"expected": "e", "observed": "ɛ"},
+        {"expected": "ɛ", "observed": "e"},
+        {"expected": "o", "observed": "ɔ"},
+        {"expected": "ɔ", "observed": "o"}
+      ],
+      "rules": {},
+      "articulation_cue": "For closed /e, o/, keep the jaw higher and lips slightly more tense; for open /ɛ, ɔ/, drop the jaw slightly like the vowels in 'bet' and 'awe'."
+    },
+    {
+      "id": "trill_rr",
+      "contrast": "rolled_r",
+      "name": "Rolled / trilled r and rr",
+      "severity_default": "high",
+      "description": "Italian alveolar tap /ɾ/ or trilled /rr/ was replaced by an English bunched approximant /ɹ/ or collapsed in length.",
+      "ipa_targets": ["r", "rː", "ɾ"],
+      "ipa_confusions": [
+        {"expected": "r", "observed": "ɹ"},
+        {"expected": "rː", "observed": "ɾ"},
+        {"expected": "rː", "observed": "ɹ"},
+        {"expected": "ɾ", "observed": "ɹ"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.25
+      },
+      "articulation_cue": "Keep the tongue tip relaxed just behind the upper teeth (never curled back): give one crisp tap for single r (caro) and sustain 2-3 vibrations for double rr (carro)."
+    },
+    {
+      "id": "palatal_gn_gl",
+      "contrast": "palatal_gn_gl",
+      "name": "Palatal gn (/ɲː/) and gl (/ʎː/)",
+      "severity_default": "high",
+      "description": "Intervocalic gn (/ɲː/) or gl(i) (/ʎː/) was flattened to plain /n/, /nj/, /l/, or /gl/.",
+      "ipa_targets": ["ɲ", "ɲː", "ʎ", "ʎː"],
+      "ipa_confusions": [
+        {"expected": "ɲ", "observed": "n"},
+        {"expected": "ɲː", "observed": "nj"},
+        {"expected": "ʎ", "observed": "l"},
+        {"expected": "ʎː", "observed": "gl"},
+        {"expected": "ʎː", "observed": "lj"}
+      ],
+      "rules": {},
+      "articulation_cue": "Press the flat blade of the tongue broadly against the hard palate: hum through the nose for gn (like 'ny' in canyon, held slightly longer) and let air flow around the sides for gli (never a hard 'g')."
+    },
+    {
+      "id": "aspirated_stops_ptk",
+      "contrast": "unaspirated_stops",
+      "name": "Aspirated voiceless stops (p, t, k)",
+      "severity_default": "low",
+      "description": "English-style puff of air (aspiration) on /p, t, k/ instead of crisp unaspirated Italian stops.",
+      "ipa_targets": ["p", "t", "k"],
+      "ipa_confusions": [
+        {"expected": "p", "observed": "pʰ"},
+        {"expected": "t", "observed": "tʰ"},
+        {"expected": "k", "observed": "kʰ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Release p, t, and c/ch cleanly with zero puff of air—like the 'p' in English 'spin' rather than 'pin'—and touch the tongue tip against the upper teeth for t."
+    },
+    {
+      "id": "vowel_diphthongization",
+      "contrast": "open_closed_vowels",
+      "name": "Vowel diphthongization or schwa reduction",
+      "severity_default": "medium",
+      "description": "Pure Italian vowels drifted into English glides (/eɪ, oʊ/) or reduced to unstressed schwa /ə/, especially in final syllables.",
+      "ipa_targets": ["a", "e", "i", "o", "u"],
+      "ipa_confusions": [
+        {"expected": "e", "observed": "eɪ"},
+        {"expected": "o", "observed": "oʊ"},
+        {"expected": "a", "observed": "ə"},
+        {"expected": "e", "observed": "ə"},
+        {"expected": "o", "observed": "ə"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep lips and tongue completely steady throughout every vowel, and pronounce final -a, -e, -i, -o clearly without swallowing them into 'uh'."
+    }
+  ]
+}

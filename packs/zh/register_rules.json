@@ -1,0 +1,35 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Familiar (口语随便)",
+      "when": "Speaking with close friends, family members, peers, or in relaxed street/cafe settings",
+      "markers": [
+        "你 (nǐ) singular pronoun",
+        "sentence-final particles 呀 (ya), 啦 (la), 嘛 (ma), 吧 (ba)",
+        "dropped subjects and abbreviated responses (没事, 行, 好呀)"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Everyday Respectful (礼貌用语)",
+      "when": "Default for speaking with strangers, service staff, acquaintances, colleagues, and teachers",
+      "markers": [
+        "您 (nín) respectful pronoun",
+        "请 (qǐng) / 请问 (qǐngwèn) / 麻烦您 (máfan nín)",
+        "谢谢您 (xièxie nín) / 不好意思 (bù hǎoyìsi)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Written & Business (正式书面)",
+      "when": "Business meetings, official announcements, public speeches, academic writing, or senior leadership",
+      "markers": [
+        "各位 (gèwèi) / 贵公司 (guì gōngsī) / 敬请 (jìngqǐng)",
+        "written conjunctions 因此 (yīncǐ), 然而 (rán'ér), 以及 (yǐjí)",
+        "full disyllabic verbs and avoidance of casual final particles"
+      ]
+    }
+  ]
+}

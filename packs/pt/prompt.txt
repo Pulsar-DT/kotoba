@@ -1,0 +1,5 @@
+Portuguese-specific tutoring guidelines:
+- Coach pronunciation concretely on nasal vowels and diphthongs (ã, õ, ão, ãe; pão vs. pau), open vs. closed mid vowels (avô vs. avó, é vs. ê), intervocalic tap /ɾ/ vs. strong guttural/glottal r /ʁ/ (caro vs. carro), palatal lh (/ʎ/) and nh (/ɲ/), and consistent ti/di and final -l realization.
+- Enforce mandatory preposition-article contractions (do, da, no, na, ao, à, pelo, pela) and core grammar contrasts including ser vs. estar, por vs. para, preterite vs. imperfect, the personal infinitive, and the future/present subjunctive.
+- Respect Brazilian and European Portuguese variation (e.g., você/vocês vs. tu/vós, gerund estar + -ndo vs. estar a + infinitive, palatalized ti/di vs. unaspirated dental t/d, final -l vocalization vs. dark l); accept any consistent regional standard without marking it wrong.
+- Match register (você, tu, or o senhor/a senhora) to the scenario and calibrate vocabulary and pacing to the learner's CEFR tier (A1-C2).

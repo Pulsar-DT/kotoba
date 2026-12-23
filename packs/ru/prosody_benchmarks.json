@@ -1,0 +1,8 @@
+{
+  "timing_class": "stress-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [2.5, 4.0],
+  "native_rate_per_sec": [4.5, 6.8],
+  "max_natural_pause_ms": 480,
+  "notes": "Russian is stress-timed with strong lexical stress and pronounced vowel reduction (akanʹe and ikanʹe) in unstressed syllables. Accurate rhythm requires lengthening stressed vowels while keeping unstressed vowels short and reduced."
+}

@@ -1,4 +1,4 @@
-"""Whisper.cpp server client + auto-start for Japanese ASR."""
+"""Whisper.cpp server client + auto-start for Japanese & English ASR."""
 from __future__ import annotations
 
 import atexit
@@ -23,7 +23,7 @@ class WhisperASR:
         self.model_path = str(model_path or ROOT / "models" / "whisper" / "ggml-large-v3-turbo-q5_0.bin")
         self.server_bin = str(server_bin or ROOT / "tools" / "whisper.cpp" / "build" / "bin" / "whisper-server")
         self.threads = threads
-        self.client = httpx.Client(timeout=httpx.Timeout(90.0, connect=3.0))
+        self.client = httpx.Client(timeout=httpx.Timeout(120.0, connect=3.0))
         self._proc: subprocess.Popen | None = None
 
     def is_up(self) -> bool:
@@ -48,9 +48,10 @@ class WhisperASR:
         u = urlparse(self.base_url)
         host, port = u.hostname or "127.0.0.1", u.port or 8178
         log = open(ROOT / "logs" / "whisper-server.log", "ab")
+        # Omit hardcoded -l ja so per-request language="ja"|"en" works for bidirectional Live Translator.
         self._proc = subprocess.Popen(
             [self.server_bin, "-m", self.model_path, "--host", host, "--port", str(port),
-             "-t", str(self.threads), "-l", "ja", "-nt"],
+             "-t", str(self.threads), "-l", "auto", "-nt"],
             stdout=log, stderr=log,
         )
         atexit.register(self.stop)
@@ -71,20 +72,22 @@ class WhisperASR:
                 self._proc.kill()
         self._proc = None
 
-    def transcribe(self, audio16: np.ndarray) -> dict:
-        """Transcribe float32 16 kHz mono audio. Returns text, confidence and raw segments."""
+    def transcribe(self, audio16: np.ndarray, language: str = "ja") -> dict:
+        """Transcribe float32 16 kHz mono audio in Japanese ('ja') or English ('en')."""
         if not self.ensure_started():
             raise RuntimeError("Whisper ASR is not available (server could not be started).")
+        lang = "en" if (language or "").strip().lower().startswith("en") else "ja"
         pcm = np.clip(audio16, -1.0, 1.0)
         pcm16 = (pcm * 32767.0).astype(np.int16)
         tmp = ROOT / "logs" / f"asr-{os.getpid()}-{int(time.time() * 1000) % 100000}.wav"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
         sf.write(tmp, pcm16, 16000, subtype="PCM_16")
         try:
             with open(tmp, "rb") as f:
                 r = self.client.post(
                     f"{self.base_url}/inference",
                     files={"file": ("audio.wav", f, "audio/wav")},
-                    data={"response_format": "verbose_json", "language": "ja", "temperature": "0.0"},
+                    data={"response_format": "verbose_json", "language": lang, "temperature": "0.0"},
                 )
             if r.status_code >= 400:
                 raise RuntimeError(f"ASR HTTP {r.status_code}: {r.text[:200]}")
@@ -95,13 +98,22 @@ class WhisperASR:
             except Exception:
                 pass
         text = (data.get("text") or "").strip()
-        # Drop whisper's common hallucination on silence / noise.
-        hallucinations = ("ご視聴ありがとうございました", "チャンネル登録", "字幕", "ありがとうございました")
-        if text in hallucinations or (len(text) <= 6 and any(h in text for h in ("視聴", "チャンネル"))):
-            text = ""
+        if lang == "ja":
+            hallucinations = ("ご視聴ありがとうございました", "チャンネル登録", "字幕", "ありがとうございました")
+            if text in hallucinations or (len(text) <= 6 and any(h in text for h in ("視聴", "チャンネル"))):
+                text = ""
+        else:
+            if text.lower() in ("thank you.", "thank you for watching.", "thanks for watching."):
+                text = ""
         segments = data.get("segments") or []
         avg_logprob = segments[0].get("avg_logprob", -0.5) if segments else -0.5
         no_speech = segments[0].get("no_speech_prob", 0.0) if segments else 0.0
         conf = float(max(0.0, min(1.0, math.exp(float(avg_logprob)))))
-        return {"text": text, "confidence": round(conf, 3), "no_speech_prob": no_speech,
-                "duration": data.get("duration"), "segments": segments}
+        return {
+            "text": text,
+            "language": lang,
+            "confidence": round(conf, 3),
+            "no_speech_prob": no_speech,
+            "duration": data.get("duration"),
+            "segments": segments,
+        }

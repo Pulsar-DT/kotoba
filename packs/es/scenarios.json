@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "En el café",
+    "en": "Ordering at a café",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "barista",
+    "learner_role": "customer",
+    "goal": "order a coffee with milk and a pastry, and ask for the bill",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "En el mercado",
+    "en": "Shopping at a market",
+    "level": "A1",
+    "register": "casual",
+    "tutor_role": "fruit vendor",
+    "learner_role": "shopper",
+    "goal": "ask the price of seasonal fruit, buy half a kilo, and pay",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "En el metro",
+    "en": "Navigating the metro",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "station attendant",
+    "learner_role": "traveler",
+    "goal": "buy a ticket and ask which line and transfer reach the museum",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "En el médico",
+    "en": "At the doctor's clinic",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "doctor",
+    "learner_role": "patient",
+    "goal": "describe symptoms that started two days ago and ask about medication",
+    "adult": false
+  }
+]

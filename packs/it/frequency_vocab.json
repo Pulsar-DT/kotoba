@@ -1,0 +1,152 @@
+[
+  {
+    "id": "it001",
+    "word": "tempo",
+    "reading": "tempo",
+    "ipa": "/ˈtɛmpo/",
+    "meaning": "time, weather",
+    "level": "A1",
+    "example": "Oggi non ho molto tempo.",
+    "example_reading": "Oggi non ho molto tempo."
+  },
+  {
+    "id": "it002",
+    "word": "persona",
+    "reading": "persona",
+    "ipa": "/perˈsona/",
+    "meaning": "person",
+    "level": "A1",
+    "example": "È una persona molto gentile.",
+    "example_reading": "È una persona molto gentile."
+  },
+  {
+    "id": "it003",
+    "word": "giorno",
+    "reading": "giorno",
+    "ipa": "/ˈdʒorno/",
+    "meaning": "day",
+    "level": "A1",
+    "example": "Buon giorno, come sta oggi?",
+    "example_reading": "Buon giorno, come sta oggi?"
+  },
+  {
+    "id": "it004",
+    "word": "acqua",
+    "reading": "acqua",
+    "ipa": "/ˈakkwa/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "Vorrei un bicchiere d'acqua, per favore.",
+    "example_reading": "Vorrei un bicchiere d'acqua, per favore."
+  },
+  {
+    "id": "it005",
+    "word": "casa",
+    "reading": "casa",
+    "ipa": "/ˈkasa/",
+    "meaning": "house, home",
+    "level": "A1",
+    "example": "La mia casa è vicina alla stazione.",
+    "example_reading": "La mia casa è vicina alla stazione."
+  },
+  {
+    "id": "it006",
+    "word": "lavoro",
+    "reading": "lavoro",
+    "ipa": "/laˈvoro/",
+    "meaning": "work, job",
+    "level": "A1",
+    "example": "Vado al lavoro in autobus.",
+    "example_reading": "Vado al lavoro in autobus."
+  },
+  {
+    "id": "it007",
+    "word": "amico",
+    "reading": "amico",
+    "ipa": "/aˈmiko/",
+    "meaning": "friend",
+    "level": "A1",
+    "example": "Il mio amico abita a Roma.",
+    "example_reading": "Il mio amico abita a Roma."
+  },
+  {
+    "id": "it008",
+    "word": "andare",
+    "reading": "andare",
+    "ipa": "/anˈdare/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "Domani voglio andare al mercato.",
+    "example_reading": "Domani voglio andare al mercato."
+  },
+  {
+    "id": "it009",
+    "word": "fare",
+    "reading": "fare",
+    "ipa": "/ˈfare/",
+    "meaning": "to do, to make",
+    "level": "A1",
+    "example": "Che cosa facciamo stasera?",
+    "example_reading": "Che cosa facciamo stasera?"
+  },
+  {
+    "id": "it010",
+    "word": "avere",
+    "reading": "avere",
+    "ipa": "/aˈvere/",
+    "meaning": "to have",
+    "level": "A1",
+    "example": "Ho una domanda semplice.",
+    "example_reading": "Ho una domanda semplice."
+  },
+  {
+    "id": "it011",
+    "word": "parlare",
+    "reading": "parlare",
+    "ipa": "/parˈlare/",
+    "meaning": "to speak, to talk",
+    "level": "A1",
+    "example": "Parlo un po' d'italiano.",
+    "example_reading": "Parlo un po' d'italiano."
+  },
+  {
+    "id": "it012",
+    "word": "mangiare",
+    "reading": "mangiare",
+    "ipa": "/manˈdʒare/",
+    "meaning": "to eat",
+    "level": "A1",
+    "example": "Mangiamo insieme alle due.",
+    "example_reading": "Mangiamo insieme alle due."
+  },
+  {
+    "id": "it013",
+    "word": "buono",
+    "reading": "buono",
+    "ipa": "/ˈbwɔno/",
+    "meaning": "good",
+    "level": "A1",
+    "example": "Questo caffè è davvero buono.",
+    "example_reading": "Questo caffè è davvero buono."
+  },
+  {
+    "id": "it014",
+    "word": "nuovo",
+    "reading": "nuovo",
+    "ipa": "/ˈnwɔvo/",
+    "meaning": "new",
+    "level": "A1",
+    "example": "Ho comprato un libro nuovo.",
+    "example_reading": "Ho comprato un libro nuovo."
+  },
+  {
+    "id": "it015",
+    "word": "volere",
+    "reading": "volere",
+    "ipa": "/voˈlere/",
+    "meaning": "to want",
+    "level": "A1",
+    "example": "Voglio imparare nuove parole.",
+    "example_reading": "Voglio imparare nuove parole."
+  }
+]

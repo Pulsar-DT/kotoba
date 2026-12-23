@@ -1,0 +1,89 @@
+# Standalone Kotoba Voice Model Hoster (run on a separate GPU or CPU machine).
+#
+# Examples:
+#   # CPU Kokoro or Piper:
+#   VOICE_BACKEND=kokoro VOICE_EXTRA=kokoro docker compose -f docker-compose.voice.yml up -d
+#
+#   # GPU Qwen3-TTS or Chatterbox:
+#   VOICE_BACKEND=qwen3_tts VOICE_EXTRA=qwen3_tts docker compose -f docker-compose.voice.yml --profile gpu up -d
+
+services:
+  kotoba-voice:
+    build:
+      context: .
+      dockerfile: Dockerfile.voice
+      args:
+        VOICE_EXTRA: ${VOICE_EXTRA:-kokoro}
+    ports:
+      - "${VOICE_PORT:-8880}:8880"
+    environment:
+      VOICE_BACKEND: ${VOICE_BACKEND:-kokoro}
+      VOICE_MODEL: ${VOICE_MODEL:-}
+      VOICE_DEFAULT: ${VOICE_DEFAULT:-}
+      VOICE_DEVICE: ${VOICE_DEVICE:-cpu}
+      VOICE_API_KEY: ${VOICE_API_KEY:-}
+    volumes:
+      - ./models/voice:/app/models:ro
+      - kotoba-voice-cache:/cache/huggingface
+    restart: unless-stopped
+
+  kotoba-voice-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile.voice
+      args:
+        VOICE_EXTRA: ${VOICE_EXTRA:-qwen3_tts}
+        TORCH_BACKEND: cuda
+    ports:
+      - "${VOICE_PORT:-8880}:8880"
+    environment:
+      VOICE_BACKEND: ${VOICE_BACKEND:-qwen3_tts}
+      VOICE_MODEL: ${VOICE_MODEL:-Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice}
+      VOICE_DEFAULT: ${VOICE_DEFAULT:-Vivian}
+      VOICE_DEVICE: ${VOICE_DEVICE:-cuda}
+      VOICE_API_KEY: ${VOICE_API_KEY:-}
+    volumes:
+      - ./models/voice:/app/models:ro
+      - kotoba-voice-cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  kotoba-voice-amd:
+    profiles: ["gpu-amd"]
+    build:
+      context: .
+      dockerfile: Dockerfile.voice
+      args:
+        VOICE_EXTRA: ${VOICE_EXTRA:-qwen3_tts}
+        TORCH_BACKEND: rocm
+    ports:
+      - "${VOICE_PORT:-8880}:8880"
+    environment:
+      VOICE_BACKEND: ${VOICE_BACKEND:-qwen3_tts}
+      VOICE_MODEL: ${VOICE_MODEL:-Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice}
+      VOICE_DEFAULT: ${VOICE_DEFAULT:-Vivian}
+      VOICE_DEVICE: ${VOICE_DEVICE:-rocm}
+      VOICE_API_KEY: ${VOICE_API_KEY:-}
+      HSA_OVERRIDE_GFX_VERSION: ${HSA_OVERRIDE_GFX_VERSION:-}
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+      - render
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - ./models/voice:/app/models:ro
+      - kotoba-voice-cache:/cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  kotoba-voice-cache:

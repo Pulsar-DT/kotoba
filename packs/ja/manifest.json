@@ -1,0 +1,26 @@
+{
+  "code": "ja",
+  "native_name": "日本語",
+  "english_name": "Japanese",
+  "script": "kana_kanji",
+  "rtl": false,
+  "whisper_lang": "ja",
+  "tts_lang_code": "j",
+  "tts_voices": [
+    "jf_alpha",
+    "jm_kumo",
+    "jf_nezumi",
+    "jf_tebukuro",
+    "jf_gongitsune"
+  ],
+  "tiers": [
+    "N5",
+    "N4",
+    "N3",
+    "N2",
+    "N1"
+  ],
+  "default_tier": "N5",
+  "annotator": "pykakasi",
+  "dictionary": "jamdict"
+}

@@ -1,0 +1,35 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Intimate (반말 / 해체)",
+      "when": "Speaking with close friends of the same age, younger siblings, or children",
+      "markers": [
+        "-아/-어 verb endings without -요 (가, 먹어, 해)",
+        "나 (na) / 너 (neo) pronouns instead of 저 (jeo)",
+        "응 (eung) / 아니 (ani) / 야 (ya) vocative"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Everyday Standard (해요체)",
+      "when": "Default for everyday conversation with strangers, store clerks, coworkers, and older acquaintances",
+      "markers": [
+        "-아요/-어요/-해요 polite verb endings",
+        "저 (jeo) humble first-person pronoun",
+        "네 (ne) / 아니요 (aniyo) and honorific -(으)세요 requests"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Deferential (하십시오체)",
+      "when": "Business presentations, news broadcasts, military/official contexts, customer service, and speaking to elders/superiors",
+      "markers": [
+        "-습니다/-ㅂ니다 and -습니까/-ㅂ니까 endings",
+        "subject honorific -(으)시- and honorific lexicon (드시다, 주무시다, 말씀)",
+        "humble nouns and particles (저희, -께, -께서)"
+      ]
+    }
+  ]
+}

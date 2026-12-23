@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "timing_unit": "mora",
+  "contrasts": {
+    "vowel_length": {
+      "name": "Vowel length (長音)",
+      "description": "Phonemic contrast between 1-mora short vowels and 2-mora long vowels (e.g. おばさん vs おばあさん).",
+      "prosodic_markers": ["ː"]
+    },
+    "gemination": {
+      "name": "Consonant gemination (促音 っ)",
+      "description": "A 1-mora voiceless closure before obstruents (p, t, k, s) that distinguishes minimal pairs (e.g. きて vs きって).",
+      "prosodic_markers": ["ː", "ʔ"]
+    },
+    "pitch_accent": {
+      "name": "Pitch accent (高低アクセント)",
+      "description": "Lexical H/L pitch contour with at most one downstep (accent nucleus) per accentual phrase.",
+      "prosodic_markers": ["˥", "˦", "˧", "˨", "˩", "ꜜ"]
+    },
+    "devoiced_vowels": {
+      "name": "High-vowel devoicing (母音の無声化)",
+      "description": "High vowels /i/ and /ɯ/ devoice between voiceless consonants or word-finally after a voiceless consonant (e.g. です, すき).",
+      "prosodic_markers": ["i̥", "ɯ̥", "̥"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "long_vowel_short",
+      "contrast": "vowel_length",
+      "name": "Long vowel shortened",
+      "severity_default": "high",
+      "description": "A 2-mora long vowel was pronounced as a single short mora.",
+      "ipa_targets": ["aː", "iː", "ɯː", "eː", "oː"],
+      "ipa_confusions": [
+        {"expected": "aː", "observed": "a"},
+        {"expected": "iː", "observed": "i"},
+        {"expected": "ɯː", "observed": "ɯ"},
+        {"expected": "eː", "observed": "e"},
+        {"expected": "oː", "observed": "o"}
+      ],
+      "rules": {
+        "requires_length_mark": true,
+        "duration_ratio_min": 1.55
+      },
+      "articulation_cue": "Hold the vowel steadily for two full equal beats without changing vowel quality or adding an English glide."
+    },
+    {
+      "id": "long_vowel_long",
+      "contrast": "vowel_length",
+      "name": "Short vowel over-lengthened",
+      "severity_default": "medium",
+      "description": "A 1-mora short vowel was stretched into a 2-mora long vowel.",
+      "ipa_targets": ["a", "i", "ɯ", "e", "o"],
+      "ipa_confusions": [
+        {"expected": "a", "observed": "aː"},
+        {"expected": "i", "observed": "iː"},
+        {"expected": "ɯ", "observed": "ɯː"},
+        {"expected": "e", "observed": "eː"},
+        {"expected": "o", "observed": "oː"}
+      ],
+      "rules": {
+        "forbids_length_mark": true,
+        "duration_ratio_max": 1.65
+      },
+      "articulation_cue": "Keep short vowels crisp and clipped to one beat; avoid stretching the stressed syllable like in English."
+    },
+    {
+      "id": "sokuon_short",
+      "contrast": "gemination",
+      "name": "Geminate closure too short",
+      "severity_default": "medium",
+      "description": "The small っ closure was present but shorter than one full mora.",
+      "ipa_targets": ["pː", "tː", "kː", "sː", "tɕː", "tsː"],
+      "ipa_confusions": [
+        {"expected": "pː", "observed": "p"},
+        {"expected": "tː", "observed": "t"},
+        {"expected": "kː", "observed": "k"},
+        {"expected": "sː", "observed": "s"}
+      ],
+      "rules": {
+        "requires_gemination": true,
+        "closure_ratio_min": 0.82
+      },
+      "articulation_cue": "Freeze your tongue or lips in the consonant position for one full silent beat before releasing the next sound."
+    },
+    {
+      "id": "sokuon_dropped",
+      "contrast": "gemination",
+      "name": "Geminate (っ) dropped",
+      "severity_default": "high",
+      "description": "The small っ was completely omitted, collapsing a geminate word into its singleton minimal pair.",
+      "ipa_targets": ["pː", "tː", "kː", "sː", "tɕː", "tsː"],
+      "ipa_confusions": [
+        {"expected": "pː", "observed": "p"},
+        {"expected": "tː", "observed": "t"},
+        {"expected": "kː", "observed": "k"},
+        {"expected": "sː", "observed": "s"}
+      ],
+      "rules": {
+        "requires_gemination": true,
+        "closure_ratio_min": 0.45
+      },
+      "articulation_cue": "Stop the airflow completely for a full mora on っ before releasing the following consonant (think of the hold in 'bookkeeper')."
+    },
+    {
+      "id": "mora_timing",
+      "contrast": "vowel_length",
+      "name": "Uneven mora rhythm",
+      "severity_default": "medium",
+      "description": "Mora durations fluctuated strongly instead of staying roughly isochronous.",
+      "ipa_targets": [],
+      "ipa_confusions": [],
+      "rules": {
+        "duration_cv_max": 0.48
+      },
+      "articulation_cue": "Give every mora—including ん, っ, and the second half of a long vowel—one even metronome beat."
+    },
+    {
+      "id": "ra_row",
+      "contrast": null,
+      "name": "ら-row alveolar flap",
+      "severity_default": "high",
+      "description": "The Japanese alveolar flap /ɾ/ was replaced by English /ɹ/, /l/, or a heavy stop /d/.",
+      "ipa_targets": ["ɾ"],
+      "ipa_confusions": [
+        {"expected": "ɾ", "observed": "ɹ"},
+        {"expected": "ɾ", "observed": "l"},
+        {"expected": "ɾ", "observed": "d"},
+        {"expected": "ɾ", "observed": "r"}
+      ],
+      "rules": {},
+      "articulation_cue": "Tap the tongue tip once lightly against the alveolar ridge behind your upper teeth, like the quick 'tt' in American English 'butter', without rounding your lips."
+    },
+    {
+      "id": "tsu_sound",
+      "contrast": null,
+      "name": "Affricate つ (/tsɯ/)",
+      "severity_default": "high",
+      "description": "Word-initial or medial つ /ts/ was simplified to /s/ or /t/.",
+      "ipa_targets": ["ts", "tsɯ"],
+      "ipa_confusions": [
+        {"expected": "ts", "observed": "s"},
+        {"expected": "ts", "observed": "t"},
+        {"expected": "ts", "observed": "z"}
+      ],
+      "rules": {},
+      "articulation_cue": "Press the tongue tip briefly against the ridge behind the upper teeth as for 't', then release immediately into a crisp 's' with unrounded lips (like the end of 'cats')."
+    },
+    {
+      "id": "fu_sound",
+      "contrast": null,
+      "name": "Bilabial fricative ふ (/ɸɯ/)",
+      "severity_default": "medium",
+      "description": "Bilabial /ɸ/ was replaced by labiodental English /f/ or glottal /h/.",
+      "ipa_targets": ["ɸ", "ɸɯ"],
+      "ipa_confusions": [
+        {"expected": "ɸ", "observed": "f"},
+        {"expected": "ɸ", "observed": "h"},
+        {"expected": "ɸ", "observed": "p"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep your upper teeth off your lower lip; blow softly through a narrow gap between both lips, like gently blowing out a candle."
+    },
+    {
+      "id": "devoiced_vowel",
+      "contrast": "devoiced_vowels",
+      "name": "High-vowel devoicing",
+      "severity_default": "low",
+      "description": "High vowel /i/ or /ɯ/ between voiceless consonants was heavily voiced when natural Tokyo speech devoices it.",
+      "ipa_targets": ["i̥", "ɯ̥"],
+      "ipa_confusions": [
+        {"expected": "i̥", "observed": "i"},
+        {"expected": "ɯ̥", "observed": "ɯ"},
+        {"expected": "ɯ̥", "observed": "u"}
+      ],
+      "rules": {
+        "devoicing_check": true
+      },
+      "articulation_cue": "Whisper or drop voicing on i/u between voiceless consonants (e.g. すき, です) while keeping the mouth shape for the vowel."
+    },
+    {
+      "id": "pitch_accent",
+      "contrast": "pitch_accent",
+      "name": "Pitch accent contour",
+      "severity_default": "medium",
+      "description": "Pitch rise or downstep location differed from the target lexical accent pattern.",
+      "ipa_targets": ["˥", "˦", "˧", "˨", "˩", "ꜜ"],
+      "ipa_confusions": [
+        {"expected": "˥", "observed": "˩"},
+        {"expected": "˩", "observed": "˥"},
+        {"expected": "ꜜ", "observed": "˥"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Use a clean pitch step (high vs. low) rather than loudness or length; remember mora 1 and mora 2 always differ in pitch."
+    },
+    {
+      "id": "hatsuon_n",
+      "contrast": "vowel_length",
+      "name": "Moraic nasal ん",
+      "severity_default": "medium",
+      "description": "The moraic nasal ん was swallowed, shortened, or released into an extra vowel.",
+      "ipa_targets": ["ɴ", "m", "n", "ŋ"],
+      "ipa_confusions": [
+        {"expected": "ɴ", "observed": "n"},
+        {"expected": "ɴ", "observed": "ə"}
+      ],
+      "rules": {
+        "min_duration_ratio": 0.75
+      },
+      "articulation_cue": "Hum ん through your nose for one full mora beat, letting it assimilate to the following consonant (m before p/b/m, n before t/d/n, uvular ɴ word-finally)."
+    },
+    {
+      "id": "katakana_english",
+      "contrast": "vowel_length",
+      "name": "English-accented loanword (katakana)",
+      "severity_default": "low",
+      "description": "A katakana loanword was pronounced with English stress, diphthongs, or coda consonants instead of Japanese moras.",
+      "ipa_targets": ["a", "i", "ɯ", "e", "o"],
+      "ipa_confusions": [
+        {"expected": "a", "observed": "æ"},
+        {"expected": "o", "observed": "oʊ"},
+        {"expected": "e", "observed": "eɪ"},
+        {"expected": "ɯ", "observed": "u"},
+        {"expected": "ɾ", "observed": "ɹ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Read the katakana moras literally with pure Japanese vowels and even beats instead of reverting to the English source pronunciation."
+    }
+  ]
+}

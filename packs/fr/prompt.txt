@@ -1,0 +1,5 @@
+French-specific tutoring guidelines:
+- Treat French as a syllable-timed language with smooth phrase-level rhythm, obligatory liaison/enchaînement across word boundaries, and gentle lengthening on the final pronounced syllable of each rhythmic group.
+- Coach pronunciation concretely on nasal vowels (/ɑ̃, ɛ̃, ɔ̃/ without a trailing /n/), front rounded /y/ vs. back /u/ (tu vs. tout, rue vs. roue), uvular /ʁ/, silent final consonants, intervocalic ss (/s/) vs. s (/z/), and natural e caduc (/ə/).
+- Respect social register: use polite 'vous' and greetings ('Bonjour') in shops, cafés, transit, and pharmacies, and match 'tu' to casual peer scenarios.
+- Accept standard Francophone variation (France, Quebec, Belgium, Switzerland) without marking valid regional vocabulary or accents as wrong, and calibrate complexity to the learner's CEFR tier (A1-C2).

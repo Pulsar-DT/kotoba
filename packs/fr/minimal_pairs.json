@@ -1,0 +1,110 @@
+[
+  {
+    "id": "fr_tu_tout",
+    "contrast": "front_rounded_vowels",
+    "pattern": "front_rounded_y_u",
+    "a": {
+      "text": "tu",
+      "reading": "tu",
+      "ipa": "ty",
+      "meaning": "you (informal singular)"
+    },
+    "b": {
+      "text": "tout",
+      "reading": "tout",
+      "ipa": "tu",
+      "meaning": "all / everything"
+    },
+    "note": "Keep the tongue forward as for 'ee' with tightly rounded lips in 'tu' (/ty/); pull the tongue back for 'tout' (/tu/)."
+  },
+  {
+    "id": "fr_bon_beau",
+    "contrast": "nasal_vowels",
+    "pattern": "nasal_vowel_oral",
+    "a": {
+      "text": "bon",
+      "reading": "bon",
+      "ipa": "bɔ̃",
+      "meaning": "good"
+    },
+    "b": {
+      "text": "beau",
+      "reading": "beau",
+      "ipa": "bo",
+      "meaning": "handsome / beautiful"
+    },
+    "note": "Nasalize 'bon' (/bɔ̃/) without touching the tongue tip for an 'n'; keep 'beau' (/bo/) purely oral."
+  },
+  {
+    "id": "fr_vin_vais",
+    "contrast": "nasal_vowels",
+    "pattern": "nasal_vowel_oral",
+    "a": {
+      "text": "vin",
+      "reading": "vin",
+      "ipa": "vɛ̃",
+      "meaning": "wine"
+    },
+    "b": {
+      "text": "vais",
+      "reading": "vais",
+      "ipa": "vɛ",
+      "meaning": "(I) go"
+    },
+    "note": "Contrast the nasal vowel /ɛ̃/ in 'vin' (no trailing /n/) with the crisp oral vowel /ɛ/ in 'vais'."
+  },
+  {
+    "id": "fr_dessus_dessous",
+    "contrast": "front_rounded_vowels",
+    "pattern": "front_rounded_y_u",
+    "a": {
+      "text": "dessus",
+      "reading": "de-ssus",
+      "ipa": "dəsy",
+      "meaning": "on top / above"
+    },
+    "b": {
+      "text": "dessous",
+      "reading": "de-ssous",
+      "ipa": "dəsu",
+      "meaning": "underneath / below"
+    },
+    "note": "Only the final vowel (/y/ vs. /u/) distinguishes 'above' (dessus) from 'below' (dessous)."
+  },
+  {
+    "id": "fr_poisson_poison",
+    "contrast": null,
+    "pattern": "s_z_voicing",
+    "a": {
+      "text": "poisson",
+      "reading": "poi-sson",
+      "ipa": "pwasɔ̃",
+      "meaning": "fish"
+    },
+    "b": {
+      "text": "poison",
+      "reading": "poi-son",
+      "ipa": "pwazɔ̃",
+      "meaning": "poison"
+    },
+    "note": "Keep double 'ss' voiceless /s/ for 'poisson' (fish) and single intervocalic 's' voiced /z/ for 'poison'."
+  },
+  {
+    "id": "fr_roue_rue",
+    "contrast": "front_rounded_vowels",
+    "pattern": "front_rounded_y_u",
+    "a": {
+      "text": "roue",
+      "reading": "roue",
+      "ipa": "ʁu",
+      "meaning": "wheel"
+    },
+    "b": {
+      "text": "rue",
+      "reading": "rue",
+      "ipa": "ʁy",
+      "meaning": "street"
+    },
+    "note": "Pair uvular /ʁ/ with back rounded /u/ in 'roue' versus front rounded /y/ in 'rue'."
+  }
+]

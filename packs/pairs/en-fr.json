@@ -1,0 +1,53 @@
+{
+  "source_lang": "en",
+  "target_lang": "fr",
+  "title": "English -> French L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_fr_nasal_vowels",
+      "category": "pronunciation",
+      "title": "Nasal vowels (/ɑ̃, ɛ̃, ɔ̃/) without trailing /n/",
+      "l1_habit": "Pronouncing an oral vowel followed by an English /n/ or /ŋ/ consonant closure (e.g. 'bon' as 'bohn').",
+      "l2_target": "Pure nasalized vowels /ɑ̃, ɛ̃, ɔ̃/ with the tongue tip kept down and no consonant closure.",
+      "coaching_cue": "Let air resonate through your nose during the vowel itself and stop the sound before your tongue ever lifts toward the roof of your mouth.",
+      "examples": ["bon /bɔ̃/ vs. beau /bo/", "vin /vɛ̃/ vs. vais /vɛ/", "pain /pɛ̃/"]
+    },
+    {
+      "id": "en_fr_tu_tout",
+      "category": "pronunciation",
+      "title": "Front rounded u (/y/) vs. back ou (/u/)",
+      "l1_habit": "Merging French 'u' (/y/) into English 'oo' (/u/) or 'yoo' (/ju/), collapsing tu/tout and rue/roue.",
+      "l2_target": "Distinct front rounded /y/ (tu, rue, dessus) vs. back rounded /u/ (tout, roue, dessous).",
+      "coaching_cue": "Hold your tongue forward in the 'ee' position while tightly rounding your lips to say 'tu' (/ty/)—never add a 'y' glide.",
+      "examples": ["tu /ty/ vs. tout /tu/", "rue /ʁy/ vs. roue /ʁu/", "dessus /dəsy/ vs. dessous /dəsu/"]
+    },
+    {
+      "id": "en_fr_uvular_r",
+      "category": "pronunciation",
+      "title": "French uvular r (/ʁ/) vs. English bunched /ɹ/",
+      "l1_habit": "Curling the tongue tip backward for an American/British /ɹ/.",
+      "l2_target": "Back-of-the-tongue uvular /ʁ/ with the tongue tip resting behind the lower teeth.",
+      "coaching_cue": "Anchor your tongue tip behind your bottom teeth and make a gentle, soft friction at the back of your throat—lighter than a gargle.",
+      "examples": ["rouge /ʁuʒ/", "croissant /kʁwasɑ̃/", "merci /mɛʁsi/"]
+    },
+    {
+      "id": "en_fr_false_friends",
+      "category": "grammar",
+      "title": "English-French false friends (faux amis)",
+      "l1_habit": "Assuming shared Latin/French spellings carry the same meaning as in English.",
+      "l2_target": "Use the authentic French equivalents for common false cognates.",
+      "coaching_cue": "Watch high-frequency traps: actuellement = currently (not actually → en fait), assister à = to attend (not assist → aider), attendre = to wait for (not attend → assister à), librairie = bookstore (not library → bibliothèque).",
+      "examples": ["actuellement ≠ actually", "assister à ≠ assist", "librairie ≠ library", "journée vs. voyage (journey)"]
+    },
+    {
+      "id": "en_fr_tu_vous",
+      "category": "grammar",
+      "title": "Tu vs. vous register & polite service greetings",
+      "l1_habit": "Using 'tu' with strangers or shopkeepers because English has only one 'you', or skipping 'Bonjour' before making a request.",
+      "l2_target": "Default to 'vous' and open interactions with 'Bonjour' in shops, cafés, pharmacies, and with adults you do not know well.",
+      "coaching_cue": "Start every service interaction with 'Bonjour, je voudrais…' using 'vous', and reserve 'tu' for friends, family, and children.",
+      "examples": ["Bonjour, est-ce que vous avez… ?", "Merci beaucoup, bonne journée !"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (French) watch-outs: watch for trailing /n/ on nasal vowels, merging tu (/y/) and tout (/u/), English /ɹ/ instead of uvular /ʁ/, pronounced silent final consonants, false friends (actuellement, assister, librairie), and using tu instead of polite vous in service settings."
+}

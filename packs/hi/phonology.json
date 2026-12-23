@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "four_way_stops": {
+      "name": "Four-way stop contrast (unaspirated / aspirated × voiceless / voiced)",
+      "description": "Hindi contrasts four stop series at every place of articulation: voiceless unaspirated, voiceless aspirated, voiced unaspirated, and voiced breathy-aspirated (e.g. क/ख/ग/घ, प/फ/ब/भ).",
+      "prosodic_markers": ["ʰ", "ʱ"]
+    },
+    "dental_vs_retroflex": {
+      "name": "Dental vs. retroflex consonants (त वर्ग vs. ट वर्ग)",
+      "description": "Phonemic contrast between tongue-tip-on-teeth dental stops (/t̪, t̪ʰ, d̪, d̪ʱ/) and curled-back postalveolar retroflex stops (/ʈ, ʈʰ, ɖ, ɖʱ/).",
+      "prosodic_markers": ["t̪", "d̪", "ʈ", "ɖ"]
+    },
+    "vowel_length": {
+      "name": "Phonemic vowel length (ह्रस्व vs. दीर्घ स्वर)",
+      "description": "Short vowels (/ə, ɪ, ʊ/) contrast with long tense vowels (/aː, iː, uː/) in both duration and vowel quality (e.g. दिन vs. दीन).",
+      "prosodic_markers": ["ː"]
+    },
+    "nasalized_vowels": {
+      "name": "Oral vs. nasalized vowels (अनुनासिक / चंद्रबिंदु)",
+      "description": "Nasalization on vowels distinguishes singular from plural/honorific forms and lexical items (e.g. है /ɦɛː/ vs. हैं /ɦɛ̃ː/).",
+      "prosodic_markers": ["̃"]
+    },
+    "retroflex_flap": {
+      "name": "Retroflex flap vs. alveolar tap (ड़ / ढ़ vs. र)",
+      "description": "Phonemic contrast between the retroflex flap /ɽ/ (and breathy /ɽʱ/) and the alveolar tap /ɾ/ (e.g. बड़ा vs. बरा).",
+      "prosodic_markers": ["ɽ", "ɾ", "ɽʱ"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "voiceless_aspiration",
+      "contrast": "four_way_stops",
+      "name": "Voiceless unaspirated vs. aspirated stops (p/ph, t/th, k/kh)",
+      "severity_default": "high",
+      "description": "An unaspirated voiceless stop (/p, t̪, ʈ, k/) was pronounced with a strong puff of air (/pʰ, t̪ʰ, ʈʰ, kʰ/), or an aspirated stop lost its burst of air.",
+      "ipa_targets": ["p", "pʰ", "t̪", "t̪ʰ", "ʈ", "ʈʰ", "k", "kʰ"],
+      "ipa_confusions": [
+        {"expected": "p", "observed": "pʰ"},
+        {"expected": "pʰ", "observed": "p"},
+        {"expected": "pʰ", "observed": "f"},
+        {"expected": "k", "observed": "kʰ"},
+        {"expected": "kʰ", "observed": "k"},
+        {"expected": "t̪", "observed": "t̪ʰ"},
+        {"expected": "t̪ʰ", "observed": "t̪"}
+      ],
+      "rules": {},
+      "articulation_cue": "Hold a tissue or hand in front of your mouth: unaspirated प/क/त should barely move it (like the 'p' in 'spin'), while फ/ख/थ must produce a clear, crisp burst of breath without turning फ into English 'f'."
+    },
+    {
+      "id": "voiced_aspiration_breathy",
+      "contrast": "four_way_stops",
+      "name": "Voiced breathy-aspirated stops (भ, ध, ढ, घ)",
+      "severity_default": "high",
+      "description": "A voiced aspirated (murmured) stop (/bʱ, d̪ʱ, ɖʱ, ɡʱ/) was reduced to a plain voiced stop (/b, d̪, ɖ, ɡ/) or devoiced.",
+      "ipa_targets": ["bʱ", "d̪ʱ", "ɖʱ", "ɡʱ"],
+      "ipa_confusions": [
+        {"expected": "bʱ", "observed": "b"},
+        {"expected": "d̪ʱ", "observed": "d̪"},
+        {"expected": "d̪ʱ", "observed": "d"},
+        {"expected": "ɖʱ", "observed": "ɖ"},
+        {"expected": "ɡʱ", "observed": "ɡ"},
+        {"expected": "d̪ʱ", "observed": "θ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep your vocal cords humming as you release the stop, letting a warm, sigh-like breathy murmur flow straight into the following vowel (as in दान vs. धान)."
+    },
+    {
+      "id": "dental_vs_retroflex",
+      "contrast": "dental_vs_retroflex",
+      "name": "Dental (त/द) vs. retroflex (ट/ड) placement",
+      "severity_default": "high",
+      "description": "English alveolar /t, d/ replaced distinct Hindi dental stops (/t̪, d̪/) or curled retroflex stops (/ʈ, ɖ/).",
+      "ipa_targets": ["t̪", "t̪ʰ", "d̪", "d̪ʱ", "ʈ", "ʈʰ", "ɖ", "ɖʱ"],
+      "ipa_confusions": [
+        {"expected": "t̪", "observed": "t"},
+        {"expected": "t̪", "observed": "ʈ"},
+        {"expected": "ʈ", "observed": "t"},
+        {"expected": "ʈ", "observed": "t̪"},
+        {"expected": "d̪", "observed": "d"},
+        {"expected": "d̪", "observed": "ð"},
+        {"expected": "ɖ", "observed": "d"},
+        {"expected": "ɖ", "observed": "d̪"}
+      ],
+      "rules": {},
+      "articulation_cue": "For dental त/द, press the flat tongue tip directly against the back of your upper front teeth; for retroflex ट/ड, curl the tip slightly back onto the hard roof behind the ridge."
+    },
+    {
+      "id": "vowel_length_contrast",
+      "contrast": "vowel_length",
+      "name": "Short vs. long vowel contrast (अ/आ, इ/ई, उ/ऊ)",
+      "severity_default": "high",
+      "description": "Short lax vowels (/ə, ɪ, ʊ/) and long tense vowels (/aː, iː, uː/) were merged in duration or quality.",
+      "ipa_targets": ["ə", "aː", "ɪ", "iː", "ʊ", "uː"],
+      "ipa_confusions": [
+        {"expected": "iː", "observed": "ɪ"},
+        {"expected": "ɪ", "observed": "iː"},
+        {"expected": "uː", "observed": "ʊ"},
+        {"expected": "ʊ", "observed": "uː"},
+        {"expected": "aː", "observed": "ə"},
+        {"expected": "ə", "observed": "aː"}
+      ],
+      "rules": {
+        "requires_length_mark": true,
+        "duration_ratio_min": 1.45
+      },
+      "articulation_cue": "Make short इ/उ brief and relaxed (like 'bit'/'put') and hold long ई/ऊ/आ twice as long with a pure, steady tongue position (no English glides)."
+    },
+    {
+      "id": "nasalized_vowel_chandrabindu",
+      "contrast": "nasalized_vowels",
+      "name": "Vowel nasalization (है vs. हैं / चाँद)",
+      "severity_default": "medium",
+      "description": "Nasalized vowels were pronounced orally without lowering the velum, or with an extra inserted /n/ or /ŋ/ consonant.",
+      "ipa_targets": ["ɛ̃ː", "ãː", "ĩː", "õː", "ũː"],
+      "ipa_confusions": [
+        {"expected": "ɛ̃ː", "observed": "ɛː"},
+        {"expected": "ãː", "observed": "aː"},
+        {"expected": "ĩː", "observed": "iː"},
+        {"expected": "õː", "observed": "oː"},
+        {"expected": "ɛ̃ː", "observed": "ɛːn"}
+      ],
+      "rules": {},
+      "articulation_cue": "Let air resonate through your nose and mouth at the same time throughout the vowel without letting your tongue touch the roof of your mouth to add an extra 'n'."
+    },
+    {
+      "id": "retroflex_flap_r",
+      "contrast": "retroflex_flap",
+      "name": "Retroflex flap ड़ / ढ़ (/ɽ, ɽʱ/) vs. alveolar र (/ɾ/)",
+      "severity_default": "medium",
+      "description": "Intervocalic retroflex flap /ɽ/ was replaced by English /ɹ/, alveolar tap /ɾ/, or a full stop /ɖ/.",
+      "ipa_targets": ["ɽ", "ɽʱ"],
+      "ipa_confusions": [
+        {"expected": "ɽ", "observed": "ɾ"},
+        {"expected": "ɽ", "observed": "ɹ"},
+        {"expected": "ɽ", "observed": "ɖ"},
+        {"expected": "ɽ", "observed": "d"},
+        {"expected": "ɽʱ", "observed": "ɽ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Curl the tongue tip back as if for ड, then whip it forward in a single brisk downward slap against the roof of the mouth—never hold it closed like 'd' or bunch it like English 'r'."
+    },
+    {
+      "id": "schwa_deletion",
+      "contrast": null,
+      "name": "Inherent schwa deletion (अ-लोप)",
+      "severity_default": "medium",
+      "description": "An unwritten inherent schwa /ə/ was overly pronounced at word ends or deleted/retained in the wrong medial syllable.",
+      "ipa_targets": ["ə"],
+      "ipa_confusions": [
+        {"expected": "l", "observed": "lə"},
+        {"expected": "kʰn", "observed": "kʰən"},
+        {"expected": "kəm", "observed": "km"},
+        {"expected": "m", "observed": "mə"}
+      ],
+      "rules": {},
+      "articulation_cue": "Drop the unwritten 'a' at the end of most words (कमल = ka-mal, not ka-ma-la) and in open medial syllables before a long vowel (लिखना = likh-nā, not li-kha-nā)."
+    }
+  ]
+}

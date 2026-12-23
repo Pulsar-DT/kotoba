@@ -1,0 +1,110 @@
+[
+  {
+    "id": "es_pero_perro",
+    "contrast": "rhotic_tap_trill",
+    "pattern": "trill_rr",
+    "a": {
+      "text": "pero",
+      "reading": "pe-ro",
+      "ipa": "ˈpeɾo",
+      "meaning": "but"
+    },
+    "b": {
+      "text": "perro",
+      "reading": "pe-rro",
+      "ipa": "ˈpero",
+      "meaning": "dog"
+    },
+    "note": "One quick tap for pero; 2-3 tongue-tip vibrations for perro."
+  },
+  {
+    "id": "es_caro_carro",
+    "contrast": "rhotic_tap_trill",
+    "pattern": "trill_rr",
+    "a": {
+      "text": "caro",
+      "reading": "ca-ro",
+      "ipa": "ˈkaɾo",
+      "meaning": "expensive"
+    },
+    "b": {
+      "text": "carro",
+      "reading": "ca-rro",
+      "ipa": "ˈkaro",
+      "meaning": "car / cart"
+    },
+    "note": "Keep the tap in caro brief and light so it stays distinct from the trilled rr in carro."
+  },
+  {
+    "id": "es_papa_papa",
+    "contrast": "lexical_stress",
+    "pattern": "lexical_stress",
+    "a": {
+      "text": "papa",
+      "reading": "PA-pa",
+      "ipa": "ˈpapa",
+      "meaning": "potato / pope"
+    },
+    "b": {
+      "text": "papá",
+      "reading": "pa-PÁ",
+      "ipa": "paˈpa",
+      "meaning": "dad"
+    },
+    "note": "Shift stress cleanly from the first syllable (papa) to the final syllable (papá) while keeping both /a/ vowels pure."
+  },
+  {
+    "id": "es_casa_caza",
+    "contrast": "sibilant_distincion",
+    "pattern": "sibilant_ceceo_seseo",
+    "a": {
+      "text": "casa",
+      "reading": "ca-sa",
+      "ipa": "ˈkasa",
+      "meaning": "house"
+    },
+    "b": {
+      "text": "caza",
+      "reading": "ca-za",
+      "ipa": "ˈkaθa",
+      "meaning": "hunt / hunting"
+    },
+    "note": "Distinguished as /s/ vs /θ/ in northern/central Spain; homophones /ˈkasa/ in Latin American seseo—never voiced English /z/."
+  },
+  {
+    "id": "es_noche_nono",
+    "contrast": "palatal_nasal",
+    "pattern": "palatal_ny",
+    "a": {
+      "text": "noche",
+      "reading": "no-che",
+      "ipa": "ˈnotʃe",
+      "meaning": "night"
+    },
+    "b": {
+      "text": "ñoño",
+      "reading": "ño-ño",
+      "ipa": "ˈɲoɲo",
+      "meaning": "corny / overly sentimental"
+    },
+    "note": "Contrast initial alveolar /n/ in noche against palatal /ɲ/ in ñoño."
+  },
+  {
+    "id": "es_hablo_hablo",
+    "contrast": "lexical_stress",
+    "pattern": "lexical_stress",
+    "a": {
+      "text": "hablo",
+      "reading": "HA-blo",
+      "ipa": "ˈaβlo",
+      "meaning": "I speak (present)"
+    },
+    "b": {
+      "text": "habló",
+      "reading": "ha-BLÓ",
+      "ipa": "aˈβlo",
+      "meaning": "he/she spoke (preterite)"
+    },
+    "note": "Stress alone separates present 'I speak' from preterite 'he/she spoke'."
+  }
+]

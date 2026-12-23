@@ -1,0 +1,128 @@
+[
+  {
+    "id": "hi_pal_phal",
+    "contrast": "four_way_stops",
+    "pattern": "voiceless_aspiration",
+    "a": {
+      "text": "पल",
+      "reading": "pal",
+      "ipa": "pəl",
+      "meaning": "moment"
+    },
+    "b": {
+      "text": "फल",
+      "reading": "phal",
+      "ipa": "pʰəl",
+      "meaning": "fruit / result"
+    },
+    "note": "Keep प unaspirated in पल; release a crisp bilabial puff /pʰ/ for फ in फल (avoid English /f/ unless speaking a loanword with फ़)."
+  },
+  {
+    "id": "hi_kal_khal",
+    "contrast": "four_way_stops",
+    "pattern": "voiceless_aspiration",
+    "a": {
+      "text": "काल",
+      "reading": "kāl",
+      "ipa": "kaːl",
+      "meaning": "time / era"
+    },
+    "b": {
+      "text": "खाल",
+      "reading": "khāl",
+      "ipa": "kʰaːl",
+      "meaning": "skin / hide"
+    },
+    "note": "Cleanly separate unaspirated क /k/ in काल from strongly aspirated ख /kʰ/ in खाल."
+  },
+  {
+    "id": "hi_dan_dhan",
+    "contrast": "four_way_stops",
+    "pattern": "voiced_aspiration_breathy",
+    "a": {
+      "text": "दान",
+      "reading": "dān",
+      "ipa": "d̪aːn",
+      "meaning": "charity / donation"
+    },
+    "b": {
+      "text": "धान",
+      "reading": "dhān",
+      "ipa": "d̪ʱaːn",
+      "meaning": "paddy / rice crop"
+    },
+    "note": "Both start with dental tongue-on-teeth contact; धान adds a voiced breathy murmur /d̪ʱ/ into the vowel."
+  },
+  {
+    "id": "hi_tal_tal",
+    "contrast": "dental_vs_retroflex",
+    "pattern": "dental_vs_retroflex",
+    "a": {
+      "text": "ताल",
+      "reading": "tāl",
+      "ipa": "t̪aːl",
+      "meaning": "musical rhythm / pond"
+    },
+    "b": {
+      "text": "टाल",
+      "reading": "ṭāl",
+      "ipa": "ʈaːl",
+      "meaning": "stack / postpone (imperative)"
+    },
+    "note": "Press the tongue tip against the upper teeth for dental त in ताल, and curl the tongue back behind the ridge for retroflex ट in टाल."
+  },
+  {
+    "id": "hi_din_din",
+    "contrast": "vowel_length",
+    "pattern": "vowel_length_contrast",
+    "a": {
+      "text": "दिन",
+      "reading": "din",
+      "ipa": "d̪ɪn",
+      "meaning": "day"
+    },
+    "b": {
+      "text": "दीन",
+      "reading": "dīn",
+      "ipa": "d̪iːn",
+      "meaning": "poor / humble"
+    },
+    "note": "Keep दिन short and lax /ɪ/ while holding दीन twice as long with tense /iː/."
+  },
+  {
+    "id": "hi_hai_hain",
+    "contrast": "nasalized_vowels",
+    "pattern": "nasalized_vowel_chandrabindu",
+    "a": {
+      "text": "है",
+      "reading": "hai",
+      "ipa": "ɦɛː",
+      "meaning": "is (singular)"
+    },
+    "b": {
+      "text": "हैं",
+      "reading": "haĩ",
+      "ipa": "ɦɛ̃ː",
+      "meaning": "are (plural / polite)"
+    },
+    "note": "Pure nasal resonance on हैं distinguishes plural and respectful आप/वे forms from singular है without adding a final 'n' closure."
+  },
+  {
+    "id": "hi_bara_bara",
+    "contrast": "retroflex_flap",
+    "pattern": "retroflex_flap_r",
+    "a": {
+      "text": "बड़ा",
+      "reading": "baṛā",
+      "ipa": "bəɽaː",
+      "meaning": "big / elder"
+    },
+    "b": {
+      "text": "बरा",
+      "reading": "barā",
+      "ipa": "bəɾaː",
+      "meaning": "savory lentil fritter (vada)"
+    },
+    "note": "Curl and flick the tongue forward for retroflex flap ड़ /ɽ/ in बड़ा versus a light front-alveolar tap र /ɾ/ in बरा."
+  }
+]

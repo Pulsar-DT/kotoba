@@ -1,0 +1,8 @@
+{
+  "timing_class": "mora-timed",
+  "unit": "mora",
+  "beginner_rate_per_sec": [3.0, 5.0],
+  "native_rate_per_sec": [5.5, 8.0],
+  "max_natural_pause_ms": 450,
+  "notes": "Each kana (except small yoon glides like ゃ/ゅ/ょ) counts as one equal-duration mora, including the geminate っ, moraic nasal ん, and the second half of long vowels."
+}

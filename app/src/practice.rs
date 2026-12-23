@@ -1,0 +1,990 @@
+//! Practice tab: Pronunciation Drill, Reading Aloud, and Live Translator.
+
+use denial_look::INSET;
+use denial_look_gpui::{Icon, color, control_fill, icon, island, solid};
+use gpui::{Context, Div, FontWeight, Stateful, div, prelude::*, px, relative};
+use kotoba_client::helpers::display_issue_kind;
+use kotoba_client::models::PracticeSubMode;
+
+use crate::{Kotoba, RecordTarget};
+
+impl Kotoba {
+    pub(crate) fn render_practice(
+        &self,
+        top_y: f32,
+        content_w: f32,
+        content_h: f32,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let max_w = (content_w * 0.96).clamp(240.0, 660.0);
+        let mut col = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(10.))
+            .py(px(4.))
+            .pb(px(20.));
+
+        // Sub-mode switcher: Pronunciation | Reading | Translator
+        let sub_bar = div()
+            .w_full()
+            .max_w(px(max_w))
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(6.))
+            .flex_wrap()
+            .child(self.pill_button(
+                "kotoba-sub-pron",
+                "Pronunciation",
+                self.practice_sub == PracticeSubMode::Pronunciation,
+                cx,
+                |this, window, cx| this.open_practice(PracticeSubMode::Pronunciation, window, cx),
+            ))
+            .child(self.pill_button(
+                "kotoba-sub-reading",
+                "Reading",
+                self.practice_sub == PracticeSubMode::Reading,
+                cx,
+                |this, window, cx| this.open_practice(PracticeSubMode::Reading, window, cx),
+            ))
+            .child(self.pill_button(
+                "kotoba-sub-translator",
+                "Translator",
+                self.practice_sub == PracticeSubMode::Translator,
+                cx,
+                |this, window, cx| this.open_practice(PracticeSubMode::Translator, window, cx),
+            ));
+        col = col.child(sub_bar);
+
+        match self.practice_sub {
+            PracticeSubMode::Pronunciation => col = self.append_pronunciation(col, max_w, cx),
+            PracticeSubMode::Reading => col = self.append_reading(col, max_w, cx),
+            PracticeSubMode::Translator => col = self.append_translator(col, max_w, cx),
+        }
+
+        div()
+            .id("kotoba-practice-scroll")
+            .absolute()
+            .left(px(self.col_x() + INSET))
+            .right(px(self.col_x() + INSET))
+            .top(px(top_y))
+            .h(px(content_h))
+            .overflow_y_scroll()
+            .track_scroll(&self.practice_scroll)
+            .child(div().w_full().flex().justify_center().px(px(4.)).child(col))
+    }
+
+    fn practice_mic(&self, id: &'static str, target: RecordTarget, recording: bool, cx: &mut Context<Self>) -> Div {
+        let bg = if recording { self.danger() } else { self.accent() };
+        let fg = if recording { solid(0xFFFFFF) } else { self.on_accent() };
+        let ring = if recording {
+            color(0xD2453B, 0.20)
+        } else {
+            color(self.look.accent, 0.16)
+        };
+        div().flex().justify_center().py(px(6.)).child(
+            div()
+                .id(id)
+                .size(px(104.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(ring)
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
+                    this.toggle_recording(target, cx)
+                }))
+                .child(
+                    div()
+                        .size(px(84.))
+                        .rounded_full()
+                        .bg(bg)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(icon(Icon::Mic, px(36.), fg)),
+                ),
+        )
+    }
+
+    // --------------------------------------------------- Pronunciation Drill
+
+    fn append_pronunciation(&self, mut col: Div, max_w: f32, cx: &mut Context<Self>) -> Div {
+        let recording_here =
+            self.recording.is_some() && self.record_target == Some(RecordTarget::Pronunciation);
+
+        // Target card
+        let mut target_card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(15.))
+            .flex()
+            .flex_col()
+            .gap(px(8.));
+
+        let queue_label = if !self.pron.queue.is_empty() {
+            format!("DRILL {}/{}", self.pron.queue_index + 1, self.pron.queue.len())
+        } else {
+            "READ ALOUD".to_owned()
+        };
+
+        target_card = target_card.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .flex_wrap()
+                .child(
+                    div()
+                        .px(px(8.))
+                        .py(px(3.))
+                        .rounded_full()
+                        .bg(color(self.look.accent, 0.16))
+                        .text_size(px(10.5))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.accent_text())
+                        .child(queue_label),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(5.))
+                        .child(self.pill_button("kotoba-next-phrase", "Another", false, cx, |this, _, cx| {
+                            if this.recording.is_none() && !this.pron.pending {
+                                this.pron.next_item();
+                                cx.notify();
+                            }
+                        }))
+                        .child(self.pill_button(
+                            "kotoba-hear-phrase",
+                            if self.tts_pending { "Loading…" } else { "Hear it" },
+                            false,
+                            cx,
+                            |this, _, cx| {
+                                let t = this.pron.target.clone();
+                                let spd = this.pron.slow_speed;
+                                this.play_tts_text(t, spd, "ja", cx);
+                            },
+                        )),
+                ),
+        );
+
+        target_card = target_card.child(
+            div()
+                .text_size(px(22.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .line_height(relative(1.4))
+                .text_color(self.ink())
+                .child(self.pron.target.clone()),
+        );
+        if !self.pron.reading.is_empty() {
+            target_card = target_card.child(
+                div()
+                    .text_size(px(14.))
+                    .text_color(self.secondary())
+                    .child(self.pron.reading.clone()),
+            );
+        }
+        if !self.pron.romaji.is_empty() {
+            target_card = target_card.child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(self.secondary())
+                    .child(self.pron.romaji.clone()),
+            );
+        }
+        if !self.pron.focus_hint.is_empty() {
+            target_card = target_card.child(
+                div()
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded(px(10.))
+                    .bg(color(self.look.accent, 0.12))
+                    .text_size(px(12.5))
+                    .text_color(self.accent_text())
+                    .child(format!("Focus: {}", self.pron.focus_hint)),
+            );
+        }
+        if !self.pron.repeat_cue.is_empty() {
+            target_card = target_card.child(
+                div()
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded(px(10.))
+                    .bg(self.warn_color().opacity(0.16))
+                    .text_size(px(12.5))
+                    .text_color(self.warn_color())
+                    .child(format!("Retry cue: {}", self.pron.repeat_cue)),
+            );
+        }
+
+        // Custom target input row
+        target_card = target_card.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .pt(px(4.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .h(px(44.))
+                        .px(px(10.))
+                        .rounded(px(12.))
+                        .bg(control_fill(&self.look))
+                        .flex()
+                        .items_center()
+                        .text_color(self.ink())
+                        .child(self.pron_custom_input.clone()),
+                )
+                .child(self.pill_button("kotoba-pron-use-custom", "Use", false, cx, |this, _, cx| {
+                    this.apply_custom_pron_target(cx);
+                })),
+        );
+
+        col = col.child(target_card);
+
+        if let Some(err) = &self.pron.error {
+            col = col.child(self.practice_error_card(max_w, err));
+        }
+
+        if self.pron.pending {
+            col = col.child(self.practice_loading_card(
+                max_w,
+                "Listening closely…",
+                "Checking your sounds, timing, and rhythm.",
+            ));
+        } else if recording_here {
+            col = col.child(self.practice_mic("kotoba-pron-mic", RecordTarget::Pronunciation, true, cx));
+            col = col.child(
+                div()
+                    .text_size(px(14.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(self.error_color())
+                    .child("Listening… tap the mic again to stop"),
+            );
+        } else if let Some(res) = &self.pron.result {
+            let score = res.score.unwrap_or(0);
+            let (band, label) = self.score_band(score);
+            let mut score_card = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(15.))
+                .flex()
+                .flex_col()
+                .gap(px(9.));
+            score_card = score_card.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .size(px(66.))
+                            .flex_none()
+                            .rounded_full()
+                            .border(px(5.))
+                            .border_color(band)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_size(px(24.))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(band)
+                            .child(format!("{score}")),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(3.))
+                            .child(div().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).text_color(band).child(label))
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .text_color(self.secondary())
+                                    .child(format!(
+                                        "{} · {:.1} mora/s · {} pause{}",
+                                        if res.heard.trim().is_empty() { "no speech recognized" } else { res.heard.trim() },
+                                        res.fluency.mora_per_second,
+                                        res.fluency.pause_count,
+                                        if res.fluency.pause_count == 1 { "" } else { "s" }
+                                    )),
+                            ),
+                    ),
+            );
+            let coach = if res.coach_reply.trim().is_empty() {
+                res.issues
+                    .first()
+                    .map(|i| i.hint.clone())
+                    .unwrap_or_else(|| "Clear pronunciation — keep the same rhythm!".to_owned())
+            } else {
+                res.coach_reply.clone()
+            };
+            score_card = score_card
+                .child(div().w_full().h(px(1.)).bg(color(self.look.palette.foreground, 0.08)))
+                .child(div().text_size(px(14.5)).line_height(relative(1.45)).child(coach));
+            if !res.coach_tip.trim().is_empty() {
+                score_card = score_card.child(
+                    div()
+                        .text_size(px(13.))
+                        .text_color(self.secondary())
+                        .child(format!("Tip: {}", res.coach_tip)),
+                );
+            }
+            score_card = score_card.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .pt(px(2.))
+                    .child(self.pill_button("kotoba-pron-retry", "Try again", true, cx, |this, _, cx| {
+                        this.toggle_recording(RecordTarget::Pronunciation, cx)
+                    }))
+                    .child(self.pill_button("kotoba-pron-hear", "Hear target", false, cx, |this, _, cx| {
+                        let t = this.pron.target.clone();
+                        let spd = this.pron.slow_speed;
+                        this.play_tts_text(t, spd, "ja", cx);
+                    })),
+            );
+            col = col.child(score_card);
+
+            // Mora strip
+            if !res.mora.is_empty() {
+                let mut mora_box = island(&self.look)
+                    .w_full()
+                    .max_w(px(max_w))
+                    .p(px(13.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(self.secondary())
+                            .child("MORA BY MORA"),
+                    );
+                let mut strip = div().flex().flex_wrap().gap(px(5.));
+                for m in &res.mora {
+                    let s = m.score.unwrap_or(m.kana_score);
+                    let (tone, _) = self.score_band(s);
+                    let mut cell = div()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .px(px(7.))
+                        .py(px(5.))
+                        .min_w(px(38.))
+                        .rounded(px(10.))
+                        .bg(tone.opacity(0.16));
+                    if m.issue.is_some() {
+                        cell = cell.border(px(1.)).border_color(tone);
+                    }
+                    let sub = if m.flags.iter().any(|f| f == "sokuon") {
+                        "っ".to_owned()
+                    } else if m.romaji.is_empty() || m.romaji == m.kana {
+                        String::new()
+                    } else {
+                        m.romaji.clone()
+                    };
+                    strip = strip.child(
+                        cell.child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child(m.kana.clone()))
+                            .child(div().text_size(px(10.)).text_color(self.secondary()).child(sub)),
+                    );
+                }
+                mora_box = mora_box.child(strip);
+                col = col.child(mora_box);
+            }
+
+            // Issue cards
+            for issue in &res.issues {
+                let tone = match issue.severity.as_str() {
+                    "high" => self.error_color(),
+                    "medium" => self.warn_color(),
+                    _ => self.accent_text(),
+                };
+                let mut icard = island(&self.look)
+                    .w_full()
+                    .max_w(px(max_w))
+                    .p(px(13.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(5.));
+                let mut head = div().flex().items_center().gap(px(7.)).flex_wrap().child(
+                    div()
+                        .px(px(7.))
+                        .py(px(2.))
+                        .rounded(px(7.))
+                        .bg(tone.opacity(0.16))
+                        .text_size(px(10.5))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(tone)
+                        .child(display_issue_kind(&issue.kind)),
+                );
+                if !issue.kana.is_empty() {
+                    head = head.child(div().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).child(issue.kana.clone()));
+                }
+                icard = icard
+                    .child(head)
+                    .child(div().text_size(px(13.5)).line_height(relative(1.42)).child(issue.hint.clone()));
+                if let (Some(obs), Some(exp)) = (issue.observed_ms, issue.expected_ms) {
+                    icard = icard.child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(self.secondary())
+                            .child(format!("measured {obs} ms · aim for about {exp} ms")),
+                    );
+                }
+                col = col.child(icard);
+            }
+
+            // Fluency footer
+            let mut frow = div().flex().items_center().justify_center().gap(px(6.)).flex_wrap();
+            frow = frow
+                .child(self.stat_chip(format!("{} ms", res.fluency.duration_ms)))
+                .child(self.stat_chip(format!("{:.1} mora/s", res.fluency.mora_per_second)))
+                .child(self.stat_chip(format!("mora ≈ {} ms", res.fluency.base_mora_ms)));
+            if res.fluency.longest_pause_ms > 0 {
+                frow = frow.child(self.stat_chip(format!("longest pause {} ms", res.fluency.longest_pause_ms)));
+            }
+            col = col.child(frow);
+        } else {
+            col = col.child(self.practice_mic("kotoba-pron-mic", RecordTarget::Pronunciation, false, cx));
+            col = col.child(
+                div()
+                    .text_size(px(14.))
+                    .text_color(self.secondary())
+                    .child("Tap the mic, read the sentence aloud, then tap again."),
+            );
+        }
+
+        col
+    }
+
+    // --------------------------------------------------- Reading Aloud
+
+    fn append_reading(&self, mut col: Div, max_w: f32, cx: &mut Context<Self>) -> Div {
+        let recording_here =
+            self.recording.is_some() && self.record_target == Some(RecordTarget::Reading);
+
+        // Controls card: Generate + Custom text input
+        let ctrl = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(14.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(6.))
+                    .flex_wrap()
+                    .child(self.pill_button(
+                        "kotoba-reading-gen",
+                        if self.reading.generating { "Generating…" } else { "Generate passage" },
+                        true,
+                        cx,
+                        |this, _, cx| this.generate_reading_passage(String::new(), cx),
+                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(5.))
+                            .child(self.pill_button(
+                                "kotoba-reading-furi",
+                                if self.reading.show_furigana { "Furigana: On" } else { "Furigana: Off" },
+                                self.reading.show_furigana,
+                                cx,
+                                |this, _, cx| {
+                                    this.reading.show_furigana = !this.reading.show_furigana;
+                                    cx.notify();
+                                },
+                            ))
+                            .child(self.pill_button(
+                                "kotoba-reading-trans",
+                                if self.reading.show_translation { "EN: On" } else { "EN: Off" },
+                                self.reading.show_translation,
+                                cx,
+                                |this, _, cx| {
+                                    this.reading.show_translation = !this.reading.show_translation;
+                                    cx.notify();
+                                },
+                            )),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .h(px(46.))
+                            .px(px(10.))
+                            .rounded(px(12.))
+                            .bg(control_fill(&self.look))
+                            .flex()
+                            .items_center()
+                            .text_color(self.ink())
+                            .child(self.reading_custom_input.clone()),
+                    )
+                    .child(self.pill_button("kotoba-reading-use-custom", "Use text", false, cx, |this, _, cx| {
+                        let txt = this.reading_custom_input.read(cx).text().trim().to_owned();
+                        if !txt.is_empty() {
+                            this.reading_custom_input.update(cx, |f, cx| f.clear(cx));
+                            this.generate_reading_passage(txt, cx);
+                        }
+                    })),
+            );
+        col = col.child(ctrl);
+
+        if let Some(err) = &self.reading.error {
+            col = col.child(self.practice_error_card(max_w, err));
+        }
+
+        if let Some(p) = &self.reading.passage {
+            let mut pcard = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(15.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child(p.title.clone()))
+                        .child(self.pill_button(
+                            "kotoba-reading-hear",
+                            if self.tts_pending { "Loading…" } else { "Hear it" },
+                            false,
+                            cx,
+                            |this, _, cx| {
+                                if let Some(p) = &this.reading.passage {
+                                    this.play_tts_text(p.passage.clone(), 0.90, "ja", cx);
+                                }
+                            },
+                        )),
+                )
+                .child(
+                    div()
+                        .text_size(px(19.))
+                        .line_height(relative(1.55))
+                        .text_color(self.ink())
+                        .child(p.passage.clone()),
+                );
+            if self.reading.show_furigana && !p.reading.is_empty() {
+                pcard = pcard.child(
+                    div()
+                        .text_size(px(13.5))
+                        .line_height(relative(1.45))
+                        .text_color(self.secondary())
+                        .child(p.reading.clone()),
+                );
+            }
+            if self.reading.show_translation && !p.translation.is_empty() {
+                pcard = pcard.child(
+                    div()
+                        .text_size(px(13.5))
+                        .line_height(relative(1.45))
+                        .text_color(self.accent_text())
+                        .child(p.translation.clone()),
+                );
+            }
+            col = col.child(pcard);
+
+            // Highlighted segment cue
+            if let Some(h) = &self.reading.highlight {
+                col = col.child(
+                    island(&self.look)
+                        .w_full()
+                        .max_w(px(max_w))
+                        .p(px(13.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.warn_color())
+                                .child(format!("FOCUS SEGMENT · {}", h.issue.to_uppercase())),
+                        )
+                        .child(div().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).child(h.segment.clone()))
+                        .child(div().text_size(px(13.5)).text_color(self.secondary()).child(h.cue.clone())),
+                );
+            }
+
+            if self.reading.pending {
+                col = col.child(self.practice_loading_card(
+                    max_w,
+                    "Evaluating your reading…",
+                    "Checking fluency, pacing, and pronunciation.",
+                ));
+            } else {
+                col = col.child(self.practice_mic("kotoba-reading-mic", RecordTarget::Reading, recording_here, cx));
+                col = col.child(
+                    div()
+                        .text_size(px(13.5))
+                        .text_color(if recording_here { self.error_color() } else { self.secondary() })
+                        .child(if recording_here {
+                            "Recording passage… tap again when finished"
+                        } else {
+                            "Tap the mic and read the passage aloud"
+                        }),
+                );
+            }
+
+            // Evaluation feedback
+            if !self.reading.coach_reply.is_empty() || self.reading.pronunciation.is_some() {
+                let mut fcard = island(&self.look)
+                    .w_full()
+                    .max_w(px(max_w))
+                    .p(px(14.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.));
+                if let Some(pr) = &self.reading.pronunciation {
+                    let score = pr.score.unwrap_or(0);
+                    let (band, label) = self.score_band(score);
+                    fcard = fcard.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .px(px(10.))
+                                    .py(px(4.))
+                                    .rounded_full()
+                                    .bg(band.opacity(0.18))
+                                    .text_size(px(16.))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(band)
+                                    .child(format!("{score}")),
+                            )
+                            .child(div().text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(band).child(label))
+                            .child(self.stat_chip(format!("{:.1} mora/s", pr.fluency.mora_per_second)))
+                            .child(self.stat_chip(format!("{} pauses", pr.fluency.pause_count))),
+                    );
+                }
+                if !self.reading.coach_reply.is_empty() {
+                    fcard = fcard.child(
+                        div()
+                            .text_size(px(14.))
+                            .line_height(relative(1.45))
+                            .child(self.reading.coach_reply.clone()),
+                    );
+                }
+                if !self.reading.coach_tip.is_empty() {
+                    fcard = fcard.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(self.secondary())
+                            .child(format!("Tip: {}", self.reading.coach_tip)),
+                    );
+                }
+                col = col.child(fcard);
+            }
+        } else {
+            col = col.child(
+                div()
+                    .max_w(px(max_w))
+                    .py(px(20.))
+                    .text_size(px(14.))
+                    .text_color(self.secondary())
+                    .text_align(gpui::TextAlign::Center)
+                    .child("Tap \"Generate passage\" for a level-matched reading text, or paste your own Japanese text above."),
+            );
+        }
+
+        col
+    }
+
+    // --------------------------------------------------- Live Translator
+
+    fn append_translator(&self, mut col: Div, max_w: f32, cx: &mut Context<Self>) -> Div {
+        let recording_here =
+            self.recording.is_some() && self.record_target == Some(RecordTarget::Translator);
+        let dir_label = if self.translator.direction == "en_to_ja" {
+            "EN → JA"
+        } else {
+            "JA → EN"
+        };
+        let mode_label = if self.translator.listening_only {
+            "Listening Interpreter"
+        } else {
+            "Sight Translation"
+        };
+
+        let controls = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(13.))
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(6.))
+            .flex_wrap()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(5.))
+                    .child(self.pill_button("kotoba-trans-dir", dir_label, false, cx, |this, _, cx| {
+                        this.translator.toggle_direction();
+                        cx.notify();
+                    }))
+                    .child(self.pill_button(
+                        "kotoba-trans-listen",
+                        mode_label,
+                        self.translator.listening_only,
+                        cx,
+                        |this, _, cx| {
+                            this.translator.toggle_listening_only();
+                            cx.notify();
+                        },
+                    )),
+            )
+            .child(self.pill_button(
+                "kotoba-trans-new",
+                if self.translator.generating { "Loading…" } else { "New prompt" },
+                true,
+                cx,
+                |this, _, cx| this.generate_translation_prompt(cx),
+            ));
+        col = col.child(controls);
+
+        if let Some(err) = &self.translator.error {
+            col = col.child(self.practice_error_card(max_w, err));
+        }
+
+        if let Some(p) = &self.translator.prompt {
+            let mut pcard = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(15.))
+                .flex()
+                .flex_col()
+                .gap(px(9.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.accent_text())
+                                .child(format!("TRANSLATE ({dir_label})")),
+                        )
+                        .child(self.pill_button("kotoba-trans-play", "Play prompt", false, cx, |this, _, cx| {
+                            if let Some(p) = &this.translator.prompt {
+                                if !p.audio_wav_b64.is_empty() {
+                                    let b64 = p.audio_wav_b64.clone();
+                                    let _ = this.play_b64(&b64);
+                                    cx.notify();
+                                } else {
+                                    let lang = if this.translator.direction == "en_to_ja" { "en" } else { "ja" };
+                                    this.play_tts_text(p.source_text.clone(), 0.92, lang, cx);
+                                }
+                            }
+                        })),
+                );
+            if self.translator.listening_only {
+                pcard = pcard.child(
+                    div()
+                        .py(px(12.))
+                        .text_size(px(15.))
+                        .text_color(self.secondary())
+                        .text_align(gpui::TextAlign::Center)
+                        .child("Listening Interpreter mode — tap \"Play prompt\" and translate by ear."),
+                );
+            } else {
+                pcard = pcard.child(
+                    div()
+                        .text_size(px(20.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .line_height(relative(1.45))
+                        .child(p.source_text.clone()),
+                );
+            }
+            col = col.child(pcard);
+
+            if self.translator.pending {
+                col = col.child(self.practice_loading_card(
+                    max_w,
+                    "Grading translation…",
+                    "Scoring accuracy, naturalness, and nuance.",
+                ));
+            } else {
+                col = col.child(self.practice_mic("kotoba-trans-mic", RecordTarget::Translator, recording_here, cx));
+                col = col.child(
+                    div()
+                        .text_size(px(13.5))
+                        .text_color(if recording_here { self.error_color() } else { self.secondary() })
+                        .child(if recording_here {
+                            "Listening… tap again to submit your translation"
+                        } else {
+                            "Tap the mic and speak your translation"
+                        }),
+                );
+            }
+
+            // Scorecard
+            if let Some(g) = &self.translator.grade {
+                let (acc_c, _) = self.score_band(g.accuracy);
+                let (nat_c, _) = self.score_band(g.naturalness);
+                let mut scard = island(&self.look)
+                    .w_full()
+                    .max_w(px(max_w))
+                    .p(px(15.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .flex_wrap()
+                            .child(
+                                div()
+                                    .px(px(10.))
+                                    .py(px(5.))
+                                    .rounded_full()
+                                    .bg(acc_c.opacity(0.18))
+                                    .text_size(px(13.5))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(acc_c)
+                                    .child(format!("Accuracy: {}", g.accuracy)),
+                            )
+                            .child(
+                                div()
+                                    .px(px(10.))
+                                    .py(px(5.))
+                                    .rounded_full()
+                                    .bg(nat_c.opacity(0.18))
+                                    .text_size(px(13.5))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(nat_c)
+                                    .child(format!("Naturalness: {}", g.naturalness)),
+                            ),
+                    );
+                if !self.translator.transcript.is_empty() {
+                    scard = scard.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(self.secondary())
+                            .child(format!("You said: {}", self.translator.transcript)),
+                    );
+                }
+                if !g.better_translation.is_empty() {
+                    scard = scard.child(
+                        div()
+                            .p(px(10.))
+                            .rounded(px(12.))
+                            .bg(color(self.look.accent, 0.14))
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.))
+                            .child(div().text_size(px(11.)).font_weight(FontWeight::BOLD).text_color(self.accent_text()).child("BETTER TRANSLATION"))
+                            .child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child(g.better_translation.clone())),
+                    );
+                }
+                if !g.missing_nuances.is_empty() {
+                    scard = scard.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(self.warn_color())
+                            .child(format!("Nuances: {}", g.missing_nuances.join(" · "))),
+                    );
+                }
+                if !self.translator.coach_reply.is_empty() {
+                    scard = scard.child(
+                        div()
+                            .text_size(px(13.5))
+                            .line_height(relative(1.4))
+                            .child(self.translator.coach_reply.clone()),
+                    );
+                }
+                col = col.child(scard);
+            } else if !self.translator.coach_reply.is_empty() {
+                col = col.child(
+                    island(&self.look)
+                        .w_full()
+                        .max_w(px(max_w))
+                        .p(px(14.))
+                        .child(div().text_size(px(14.)).child(self.translator.coach_reply.clone())),
+                );
+            }
+        } else {
+            col = col.child(
+                div()
+                    .max_w(px(max_w))
+                    .py(px(20.))
+                    .text_size(px(14.))
+                    .text_color(self.secondary())
+                    .text_align(gpui::TextAlign::Center)
+                    .child("Tap \"New prompt\" to start a Live Translator round."),
+            );
+        }
+
+        col
+    }
+
+    fn practice_error_card(&self, max_w: f32, err: &str) -> Div {
+        island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(12.))
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(icon(Icon::Alert, px(17.), self.error_color()))
+            .child(
+                div()
+                    .flex_1()
+                    .text_size(px(13.5))
+                    .line_height(relative(1.35))
+                    .text_color(self.error_color())
+                    .child(err.to_owned()),
+            )
+    }
+
+    fn practice_loading_card(&self, max_w: f32, title: &'static str, subtitle: &'static str) -> Div {
+        island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(16.))
+            .flex()
+            .items_center()
+            .gap(px(12.))
+            .child(icon(Icon::Progress, px(22.), self.accent_text()))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(title))
+                    .child(div().text_size(px(13.)).text_color(self.secondary()).child(subtitle)),
+            )
+    }
+}

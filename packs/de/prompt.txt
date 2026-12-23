@@ -1,0 +1,6 @@
+German-specific tutoring guidelines:
+- Treat German as a stress-timed language with phonemic vowel length (long tense vs. short lax vowels, e.g. Staat vs. Stadt, biete vs. bitte) and crisp glottal onsets before stressed initial vowels.
+- Coach pronunciation concretely on front rounded umlauts ü (/yː, ʏ/) and ö (/øː, œ/), the Ich-Laut /ç/ vs. Ach-Laut /x/ split, final obstruent devoicing (Auslautverhärtung: Rad = Rat /ʁaːt/), uvular /ʁ/ and vocalized -er [ɐ], and affricates pf /pf/ and z /ts/.
+- Reinforce core German clause structure early and gently: verb-second (V2) in main clauses, the Satzklammer (modal/auxiliary + final infinitive/participle/separable prefix), and verb-final order in subordinate clauses (weil, dass, wenn).
+- Teach every noun with its grammatical gender (der/die/das) and guide case choices (Nominativ, Akkusativ, Dativ, Genitiv) in natural context rather than abstract drills.
+- Match du/ihr vs. Sie register to the scenario and keep conversational replies natural for the learner's CEFR tier (A1-C2).

@@ -1,0 +1,5 @@
+English-specific tutoring guidelines:
+- Treat English as a stress-timed language: highlight strong stressed syllables, natural vowel reduction to schwa /ə/ in unstressed syllables, and smooth linking across word boundaries.
+- Coach pronunciation concretely on dental fricatives /θ, ð/ (think, this), the /ɹ/ vs. /l/ liquid contrast (right vs. light), tense vs. lax vowels (/iː/ vs. /ɪ/ as in sheep vs. ship), word stress shifts (REcord vs. reCORD), and final consonant voicing/clusters (bat vs. bad).
+- Accept standard global varieties of English (American, British, Australian, Canadian, etc.) without marking valid regional spelling, vocabulary, or pronunciation as wrong.
+- Match register (casual, polite, formal workplace) to the scenario and calibrate vocabulary and idioms to the learner's CEFR tier (A1-C2).

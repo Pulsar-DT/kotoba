@@ -1,0 +1,52 @@
+[
+  {
+    "id": "topic_subject_eun_i",
+    "name": "Topic vs. subject particles (은/는 vs. 이/가)",
+    "description": "Confusing topic/contrast marker 은/는 with subject/new-information marker 이/가, or dropping/misselecting allomorphs after consonants vs. vowels."
+  },
+  {
+    "id": "object_eul_reul",
+    "name": "Object particle (을/를)",
+    "description": "Omitting or mischoosing 을 (after consonant) vs. 를 (after vowel), or wrongly attaching 을/를 to intransitive/descriptive predicates like 좋다 or 있다."
+  },
+  {
+    "id": "location_e_eseo",
+    "name": "Location & action-place particles (에 vs. 에서)",
+    "description": "Using static location/destination particle 에 where action-location 에서 is required (e.g. 카페에서 공부해요), or vice versa with 있다/없다/가다."
+  },
+  {
+    "id": "speech_level_jondaetmal",
+    "name": "Speech levels & politeness (존댓말 / 반말)",
+    "description": "Mixing polite 해요체, deferential 하십시오체, and casual 반말 within a conversation, or using the wrong register for the social relationship."
+  },
+  {
+    "id": "honorific_si",
+    "name": "Subject honorifics (-(으)시- & honorific words)",
+    "description": "Omitting -(으)시- when speaking respectfully about a senior/customer's actions, or misapplying honorifics to oneself (e.g. *제가 가세요)."
+  },
+  {
+    "id": "verb_conjugation_a_eo",
+    "name": "Predicate conjugation (-아/어요 & irregular verbs)",
+    "description": "Errors in -아/어 vowel harmony, 하다 → 해요 contraction, or Korean irregular stems (ㅂ, ㄷ, 르, ㅅ, ㅎ, 으 irregulars)."
+  },
+  {
+    "id": "connective_go_seo",
+    "name": "Clause connectives (-고 vs. -아/어서, -(으)니까)",
+    "description": "Confusing sequential/listing -고 with causal/sequential -아/어서, or attaching past tense markers before -아/어서 (e.g. *갔어서 instead of 가서)."
+  },
+  {
+    "id": "tense_aspect",
+    "name": "Tense & aspect (-았/었-, -고 있-, -(으)ㄹ 거-)",
+    "description": "Misforming past -았/었-, progressive -고 있다 (vs. resultant state -아/어 있다), or future/intention -(으)ㄹ 거예요."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice, counters & Konglish",
+    "description": "Unnatural lexical choice, Sino-Korean vs. native Korean numeral/counter mismatches (개, 명, 잔, 병), or false-friend Konglish loans."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Korean grammar or usage issue not covered by the canonical categories above."
+  }
+]

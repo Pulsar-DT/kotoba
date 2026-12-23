@@ -1,0 +1,12 @@
+[
+  {"id": "v001", "word": "こんにちは", "reading": "こんにちは", "romaji": "konnichiwa", "meaning": "hello", "level": "N5", "example": "こんにちは、田中さん。", "example_reading": "こんにちは、たなかさん。"},
+  {"id": "v002", "word": "ありがとう", "reading": "ありがとう", "romaji": "arigatou", "meaning": "thank you", "level": "N5", "example": "ありがとうございます。", "example_reading": "ありがとうございます。"},
+  {"id": "v003", "word": "すみません", "reading": "すみません", "romaji": "sumimasen", "meaning": "excuse me / sorry", "level": "N5", "example": "すみません、駅はどこですか。", "example_reading": "すみません、えきはどこですか。"},
+  {"id": "v004", "word": "はい", "reading": "はい", "romaji": "hai", "meaning": "yes", "level": "N5", "example": "はい、そうです。", "example_reading": "はい、そうです。"},
+  {"id": "v005", "word": "いいえ", "reading": "いいえ", "romaji": "iie", "meaning": "no", "level": "N5", "example": "いいえ、ちがいます。", "example_reading": "いいえ、ちがいます。"},
+  {"id": "v006", "word": "水", "reading": "みず", "romaji": "mizu", "meaning": "water", "level": "N5", "example": "水をください。", "example_reading": "みずをください。"},
+  {"id": "v007", "word": "食べ物", "reading": "たべもの", "romaji": "tabemono", "meaning": "food", "level": "N5", "example": "食べ物を買います。", "example_reading": "たべものをかいます。"},
+  {"id": "v008", "word": "駅", "reading": "えき", "romaji": "eki", "meaning": "station", "level": "N5", "example": "駅はここから遠いです。", "example_reading": "えきはここからとおいです。"},
+  {"id": "v009", "word": "時間", "reading": "じかん", "romaji": "jikan", "meaning": "time", "level": "N5", "example": "時間がありません。", "example_reading": "じかんがありません。"},
+  {"id": "v010", "word": "お金", "reading": "おかね", "romaji": "okane", "meaning": "money", "level": "N5", "example": "お金が足りません。", "example_reading": "おかねがたりません。"}
+]

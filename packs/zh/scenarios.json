@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "在奶茶店",
+    "en": "Ordering at a milk tea shop",
+    "level": "HSK1",
+    "register": "casual",
+    "tutor_role": "milk tea shop clerk",
+    "learner_role": "customer",
+    "goal": "order a medium pearl milk tea with half sugar and less ice, and ask the price",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "逛夜市",
+    "en": "Exploring a night market",
+    "level": "HSK2",
+    "register": "casual",
+    "tutor_role": "street food vendor",
+    "learner_role": "visitor",
+    "goal": "ask what snacks are spicy, order two portions of dumplings or skewers, and pay by QR code",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "坐高铁",
+    "en": "Taking the high-speed train",
+    "level": "HSK2",
+    "register": "polite",
+    "tutor_role": "station staff member",
+    "learner_role": "traveler",
+    "goal": "buy or confirm a second-class ticket to Shanghai, ask for the boarding gate, and check departure time",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "酒店办理入住",
+    "en": "Checking into a hotel",
+    "level": "HSK3",
+    "register": "polite",
+    "tutor_role": "hotel front desk receptionist",
+    "learner_role": "guest",
+    "goal": "confirm a reservation for two nights, ask whether breakfast is included, and request a quiet room on a higher floor",
+    "adult": false
+  }
+]

@@ -1,0 +1,5 @@
+Spanish-specific tutoring guidelines:
+- Treat Spanish as a syllable-timed language with five pure, tense vowels (a, e, i, o, u); coach learners away from English diphthongs and unstressed schwa.
+- Coach pronunciation concretely on tap /ɾ/ vs. trill /r/ (pero vs. perro), lexical stress (papa vs. papá, hablo vs. habló), palatal ñ (/ɲ/), unaspirated p/t/k, and soft intervocalic b/d/g.
+- Respect regional variation (Latin American seseo/ustedes/voseo and Peninsular distinción/vosotros); never mark a valid regional form as wrong.
+- Match tú vs. usted register to the scenario and keep conversational replies natural for the learner's CEFR tier (A1-C2).

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "es001",
+    "word": "tiempo",
+    "reading": "tiempo",
+    "ipa": "/ˈtjempo/",
+    "meaning": "time, weather",
+    "level": "A1",
+    "example": "No tengo mucho tiempo hoy.",
+    "example_reading": "No tengo mucho tiempo hoy."
+  },
+  {
+    "id": "es002",
+    "word": "persona",
+    "reading": "persona",
+    "ipa": "/peɾˈsona/",
+    "meaning": "person",
+    "level": "A1",
+    "example": "Es una persona muy amable.",
+    "example_reading": "Es una persona muy amable."
+  },
+  {
+    "id": "es003",
+    "word": "día",
+    "reading": "día",
+    "ipa": "/ˈdi.a/",
+    "meaning": "day",
+    "level": "A1",
+    "example": "Hoy hace un buen día.",
+    "example_reading": "Hoy hace un buen día."
+  },
+  {
+    "id": "es004",
+    "word": "agua",
+    "reading": "agua",
+    "ipa": "/ˈaɣwa/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "Quiero un vaso de agua, por favor.",
+    "example_reading": "Quiero un vaso de agua, por favor."
+  },
+  {
+    "id": "es005",
+    "word": "casa",
+    "reading": "casa",
+    "ipa": "/ˈkasa/",
+    "meaning": "house, home",
+    "level": "A1",
+    "example": "Mi casa está cerca del parque.",
+    "example_reading": "Mi casa está cerca del parque."
+  },
+  {
+    "id": "es006",
+    "word": "trabajo",
+    "reading": "trabajo",
+    "ipa": "/tɾaˈβaxo/",
+    "meaning": "work, job",
+    "level": "A1",
+    "example": "Voy al trabajo en metro.",
+    "example_reading": "Voy al trabajo en metro."
+  },
+  {
+    "id": "es007",
+    "word": "amigo",
+    "reading": "amigo",
+    "ipa": "/aˈmiɣo/",
+    "meaning": "friend",
+    "level": "A1",
+    "example": "Mi amigo vive en Madrid.",
+    "example_reading": "Mi amigo vive en Madrid."
+  },
+  {
+    "id": "es008",
+    "word": "ir",
+    "reading": "ir",
+    "ipa": "/iɾ/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "Mañana vamos a ir al mercado.",
+    "example_reading": "Mañana vamos a ir al mercado."
+  },
+  {
+    "id": "es009",
+    "word": "hacer",
+    "reading": "hacer",
+    "ipa": "/aˈseɾ/",
+    "meaning": "to do, to make",
+    "level": "A1",
+    "example": "¿Qué quieres hacer esta tarde?",
+    "example_reading": "¿Qué quieres hacer esta tarde?"
+  },
+  {
+    "id": "es010",
+    "word": "tener",
+    "reading": "tener",
+    "ipa": "/teˈneɾ/",
+    "meaning": "to have",
+    "level": "A1",
+    "example": "Tengo una pregunta sencilla.",
+    "example_reading": "Tengo una pregunta sencilla."
+  },
+  {
+    "id": "es011",
+    "word": "hablar",
+    "reading": "hablar",
+    "ipa": "/aˈβlaɾ/",
+    "meaning": "to speak, to talk",
+    "level": "A1",
+    "example": "Hablo un poco de español.",
+    "example_reading": "Hablo un poco de español."
+  },
+  {
+    "id": "es012",
+    "word": "comer",
+    "reading": "comer",
+    "ipa": "/koˈmeɾ/",
+    "meaning": "to eat",
+    "level": "A1",
+    "example": "Vamos a comer a las dos.",
+    "example_reading": "Vamos a comer a las dos."
+  },
+  {
+    "id": "es013",
+    "word": "bueno",
+    "reading": "bueno",
+    "ipa": "/ˈbweno/",
+    "meaning": "good",
+    "level": "A1",
+    "example": "Este café es muy bueno.",
+    "example_reading": "Este café es muy bueno."
+  },
+  {
+    "id": "es014",
+    "word": "nuevo",
+    "reading": "nuevo",
+    "ipa": "/ˈnweβo/",
+    "meaning": "new",
+    "level": "A1",
+    "example": "Compré un libro nuevo ayer.",
+    "example_reading": "Compré un libro nuevo ayer."
+  },
+  {
+    "id": "es015",
+    "word": "querer",
+    "reading": "querer",
+    "ipa": "/keˈɾeɾ/",
+    "meaning": "to want, to love",
+    "level": "A1",
+    "example": "Quiero aprender más palabras.",
+    "example_reading": "Quiero aprender más palabras."
+  }
+]

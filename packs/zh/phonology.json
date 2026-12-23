@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "lexical_tones": {
+      "name": "Four lexical tones & neutral tone (Chao contours)",
+      "description": "Phonemic pitch contours distinguishing words: Tone 1 high level (˥ / 55), Tone 2 rising (˧˥ / 35), Tone 3 low dipping (˨˩˦ / 214), and Tone 4 sharp falling (˥˩ / 51), plus tone sandhi.",
+      "prosodic_markers": ["˥", "˧˥", "˨˩˦", "˥˩", "˧", "˨", "˩"]
+    },
+    "aspirated_stops": {
+      "name": "Aspirated vs. unaspirated stops & affricates",
+      "description": "Phonemic burst of air separating unaspirated b/d/g/z/zh/j (/p, t, k, ts, tʂ, tɕ/) from strongly aspirated p/t/k/c/ch/q (/pʰ, tʰ, kʰ, tsʰ, tʂʰ, tɕʰ/).",
+      "prosodic_markers": ["ʰ"]
+    },
+    "retroflex_alveolar": {
+      "name": "Retroflex (zh, ch, sh, r) vs. alveolar (z, c, s)",
+      "description": "Place-of-articulation contrast between flat-tongue alveolar sibilants /ts, tsʰ, s/ (四 sì) and curled-back retroflexes /tʂ, tʂʰ, ʂ, ʐ/ (十 shí).",
+      "prosodic_markers": ["tʂ", "tʂʰ", "ʂ", "ʐ", "ts", "tsʰ", "s"]
+    },
+    "palatal_initials": {
+      "name": "Alveolo-palatal initials (j, q, x)",
+      "description": "Tongue-blade palatals /tɕ, tɕʰ, ɕ/ produced with the tongue tip tucked behind the lower teeth, distinct from English /dʒ, tʃ, ʃ/ and Mandarin retroflexes.",
+      "prosodic_markers": ["tɕ", "tɕʰ", "ɕ"]
+    },
+    "rounded_u_umlaut": {
+      "name": "High front rounded vowel ü (/y/) vs. u (/u/)",
+      "description": "Contrast between back rounded /u/ and front rounded /y/ (written ü, or u after j/q/x/y, as in 去 qù and 鱼 yú).",
+      "prosodic_markers": ["y", "u"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "tone1_flat",
+      "contrast": "lexical_tones",
+      "name": "Tone 1 high-level contour (˥ / 55)",
+      "severity_default": "high",
+      "description": "Tone 1 drifted downward or dipped instead of staying high and steady.",
+      "ipa_targets": ["˥"],
+      "ipa_confusions": [
+        {"expected": "˥", "observed": "˥˩"},
+        {"expected": "˥", "observed": "˧˥"},
+        {"expected": "˥", "observed": "˨˩˦"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Start near the top of your comfortable speaking range and hold a smooth, level note like humming at the doctor—no drop at the end."
+    },
+    {
+      "id": "tone2_rising",
+      "contrast": "lexical_tones",
+      "name": "Tone 2 rising contour (˧˥ / 35)",
+      "severity_default": "high",
+      "description": "Tone 2 dipped too low (sounding like Tone 3) or stayed flat (sounding like Tone 1).",
+      "ipa_targets": ["˧˥"],
+      "ipa_confusions": [
+        {"expected": "˧˥", "observed": "˨˩˦"},
+        {"expected": "˧˥", "observed": "˥"},
+        {"expected": "˧˥", "observed": "˥˩"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Begin right in the middle of your voice and glide briskly upward, like asking a surprised 'Huh?' or 'What?'."
+    },
+    {
+      "id": "tone3_dipping",
+      "contrast": "lexical_tones",
+      "name": "Tone 3 low/dipping contour (˨˩˦ / 214)",
+      "severity_default": "high",
+      "description": "Tone 3 failed to drop to the bottom of the pitch range or rose prematurely like Tone 2.",
+      "ipa_targets": ["˨˩˦"],
+      "ipa_confusions": [
+        {"expected": "˨˩˦", "observed": "˧˥"},
+        {"expected": "˨˩˦", "observed": "˥˩"},
+        {"expected": "˨˩˦", "observed": "˥"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Drop your pitch down to the very bottom of your range (even a touch of gentle vocal fry); in connected speech before another syllable, stay low (half-3rd tone) without scooping back up."
+    },
+    {
+      "id": "tone4_falling",
+      "contrast": "lexical_tones",
+      "name": "Tone 4 sharp falling contour (˥˩ / 51)",
+      "severity_default": "high",
+      "description": "Tone 4 started too low or fell too gently, blurring into Tone 1 or Tone 3.",
+      "ipa_targets": ["˥˩"],
+      "ipa_confusions": [
+        {"expected": "˥˩", "observed": "˥"},
+        {"expected": "˥˩", "observed": "˨˩˦"},
+        {"expected": "˥˩", "observed": "˧˥"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Start high and drop crisply and quickly to the bottom—like a firm, decisive 'No!'."
+    },
+    {
+      "id": "tone_sandhi",
+      "contrast": "lexical_tones",
+      "name": "Tone sandhi (3+3 → 2+3, 一 yī / 不 bù)",
+      "severity_default": "medium",
+      "description": "Required tone sandhi was missed on consecutive Tone 3 syllables (e.g. 你好 níhǎo) or on 一 / 不 before Tone 4.",
+      "ipa_targets": ["˧˥", "˨˩˦", "˥˩"],
+      "ipa_confusions": [
+        {"expected": "˧˥", "observed": "˨˩˦"},
+        {"expected": "˧˥", "observed": "˥˩"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "When two Tone 3 syllables meet (你好, 水饺), raise the first one cleanly to Tone 2; before Tone 4, flip 不 (bú) and 一 (yí) to Tone 2."
+    },
+    {
+      "id": "aspiration_contrast",
+      "contrast": "aspirated_stops",
+      "name": "Aspirated vs. unaspirated initials (p/t/k/ch/q vs. b/d/g/zh/j)",
+      "severity_default": "high",
+      "description": "An aspirated initial lacked a strong burst of air, or an unaspirated initial was over-aspirated or voiced.",
+      "ipa_targets": ["pʰ", "tʰ", "kʰ", "tʂʰ", "tɕʰ", "tsʰ"],
+      "ipa_confusions": [
+        {"expected": "pʰ", "observed": "p"},
+        {"expected": "tʰ", "observed": "t"},
+        {"expected": "kʰ", "observed": "k"},
+        {"expected": "tʂʰ", "observed": "tʂ"},
+        {"expected": "tɕʰ", "observed": "tɕ"},
+        {"expected": "tsʰ", "observed": "ts"}
+      ],
+      "rules": {},
+      "articulation_cue": "Hold a fingertip near your lips: p/t/k/c/ch/q should deliver a clear, strong puff of air, while b/d/g/z/zh/j release cleanly with zero puff."
+    },
+    {
+      "id": "retroflex_zh_ch_sh",
+      "contrast": "retroflex_alveolar",
+      "name": "Retroflex initials (zh, ch, sh, r)",
+      "severity_default": "high",
+      "description": "Retroflex /tʂ, tʂʰ, ʂ/ merged with flat alveolar /ts, tsʰ, s/ or palatal /tɕ, tɕʰ, ɕ/.",
+      "ipa_targets": ["tʂ", "tʂʰ", "ʂ", "ʐ"],
+      "ipa_confusions": [
+        {"expected": "ʂ", "observed": "s"},
+        {"expected": "ʂ", "observed": "ɕ"},
+        {"expected": "tʂ", "observed": "ts"},
+        {"expected": "tʂʰ", "observed": "tsʰ"},
+        {"expected": "tʂʰ", "observed": "tɕʰ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Curl the tongue tip gently back toward the hard palate behind the alveolar ridge without rounding your lips too much (keep 四 sì flat against the teeth vs. 十 shí curled back)."
+    },
+    {
+      "id": "palatal_j_q_x",
+      "contrast": "palatal_initials",
+      "name": "Palatal initials (j, q, x)",
+      "severity_default": "medium",
+      "description": "Palatal /tɕ, tɕʰ, ɕ/ was pronounced with lip-rounding like English /dʒ, tʃ, ʃ/ or retracted to retroflex /tʂ, tʂʰ, ʂ/.",
+      "ipa_targets": ["tɕ", "tɕʰ", "ɕ"],
+      "ipa_confusions": [
+        {"expected": "tɕ", "observed": "tʂ"},
+        {"expected": "tɕʰ", "observed": "tʂʰ"},
+        {"expected": "ɕ", "observed": "ʂ"},
+        {"expected": "ɕ", "observed": "ʃ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Tuck the tip of your tongue down behind your lower front teeth and raise the flat blade toward the roof of your mouth while smiling slightly (no protruding English 'sh' lips)."
+    },
+    {
+      "id": "u_umlaut_v",
+      "contrast": "rounded_u_umlaut",
+      "name": "Front rounded vowel ü (/y/)",
+      "severity_default": "high",
+      "description": "Front rounded /y/ (ü, or u after j/q/x/y) drifted back to /u/ or unrounded to /i/.",
+      "ipa_targets": ["y"],
+      "ipa_confusions": [
+        {"expected": "y", "observed": "u"},
+        {"expected": "y", "observed": "i"}
+      ],
+      "rules": {},
+      "articulation_cue": "Say a clear, high 'ee' (/i/) and freeze your tongue in place while tightly rounding your lips into a small 'oo' circle."
+    }
+  ]
+}

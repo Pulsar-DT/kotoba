@@ -1,0 +1,5 @@
+Italian-specific tutoring guidelines:
+- Treat Italian as a syllable-timed language with seven pure vowels (/a, e, ɛ, i, o, ɔ, u/); coach learners away from English diphthongs and unstressed schwa, especially on final inflectional vowels (-a, -e, -i, -o).
+- Coach pronunciation concretely on consonant gemination (pala vs. palla, fato vs. fatto, nono vs. nonno), alveolar tap vs. trilled rr (caro vs. carro), palatal gn (/ɲː/) and gl (/ʎː/), open vs. closed e/o (pesca vs. pèsca), and unaspirated p/t/k.
+- Accept natural regional variation in open/closed mid vowels and intervocalic s voicing without marking valid regional pronunciation as wrong.
+- Match informal tu vs. formal Lei register to the scenario, and keep grammar coaching focused on articles (il/lo/la), articulated prepositions, essere/avere auxiliaries, and CEFR tier (A1-C2).

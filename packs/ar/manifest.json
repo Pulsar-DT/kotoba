@@ -1,0 +1,23 @@
+{
+  "code": "ar",
+  "native_name": "العربية",
+  "english_name": "Arabic",
+  "script": "arabic",
+  "rtl": true,
+  "whisper_lang": "ar",
+  "tts_lang_code": "ar",
+  "tts_voices": [
+    "ar_default"
+  ],
+  "tiers": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "default_tier": "A1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

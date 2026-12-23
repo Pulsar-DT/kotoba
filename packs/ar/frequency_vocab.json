@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ar001",
+    "word": "مرحبا",
+    "reading": "مَرْحَبًا",
+    "ipa": "/marħaban/",
+    "meaning": "hello",
+    "level": "A1",
+    "example": "مرحبا، كيف حالك اليوم؟",
+    "example_reading": "مَرْحَبًا، كَيْفَ حَالُكَ الْيَوْمَ؟"
+  },
+  {
+    "id": "ar002",
+    "word": "شكرا",
+    "reading": "شُكْرًا",
+    "ipa": "/ʃukran/",
+    "meaning": "thank you",
+    "level": "A1",
+    "example": "شكرا جزيلا على مساعدتك.",
+    "example_reading": "شُكْرًا جَزِيلًا عَلَى مُسَاعَدَتِكَ."
+  },
+  {
+    "id": "ar003",
+    "word": "من فضلك",
+    "reading": "مِنْ فَضْلِكَ",
+    "ipa": "/min fadˤlika/",
+    "meaning": "please",
+    "level": "A1",
+    "example": "من فضلك، أين المحطة؟",
+    "example_reading": "مِنْ فَضْلِكَ، أَيْنَ الْمَحَطَّةُ؟"
+  },
+  {
+    "id": "ar004",
+    "word": "نعم",
+    "reading": "نَعَمْ",
+    "ipa": "/naʕam/",
+    "meaning": "yes",
+    "level": "A1",
+    "example": "نعم، أفهم هذا جيدا.",
+    "example_reading": "نَعَمْ، أَفْهَمُ هٰذَا جَيِّدًا."
+  },
+  {
+    "id": "ar005",
+    "word": "لا",
+    "reading": "لَا",
+    "ipa": "/laː/",
+    "meaning": "no; not",
+    "level": "A1",
+    "example": "لا، شكرا، لا أريد القهوة.",
+    "example_reading": "لَا، شُكْرًا، لَا أُرِيدُ الْقَهْوَةَ."
+  },
+  {
+    "id": "ar006",
+    "word": "أنا",
+    "reading": "أَنَا",
+    "ipa": "/ʔanaː/",
+    "meaning": "I",
+    "level": "A1",
+    "example": "أنا طالب في الجامعة.",
+    "example_reading": "أَنَا طَالِبٌ فِي الْجَامِعَةِ."
+  },
+  {
+    "id": "ar007",
+    "word": "أنت",
+    "reading": "أَنْتَ",
+    "ipa": "/ʔanta/",
+    "meaning": "you (masculine singular)",
+    "level": "A1",
+    "example": "هل أنت من هنا؟",
+    "example_reading": "هَلْ أَنْتَ مِنْ هُنَا؟"
+  },
+  {
+    "id": "ar008",
+    "word": "جيد",
+    "reading": "جَيِّدٌ",
+    "ipa": "/dʒajjidun/",
+    "meaning": "good",
+    "level": "A1",
+    "example": "الطقس جيد اليوم.",
+    "example_reading": "الطَّقْسُ جَيِّدٌ الْيَوْمَ."
+  },
+  {
+    "id": "ar009",
+    "word": "ذهب",
+    "reading": "ذَهَبَ",
+    "ipa": "/ðahaba/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "أذهب إلى السوق صباحا.",
+    "example_reading": "أَذْهَبُ إِلَى السُّوقِ صَبَاحًا."
+  },
+  {
+    "id": "ar010",
+    "word": "أكل",
+    "reading": "أَكَلَ",
+    "ipa": "/ʔakala/",
+    "meaning": "to eat",
+    "level": "A1",
+    "example": "نأكل الطعام معا.",
+    "example_reading": "نَأْكُلُ الطَّعَامَ مَعًا."
+  },
+  {
+    "id": "ar011",
+    "word": "شرب",
+    "reading": "شَرِبَ",
+    "ipa": "/ʃariba/",
+    "meaning": "to drink",
+    "level": "A1",
+    "example": "أشرب الشاي كل يوم.",
+    "example_reading": "أَشْرَبُ الشَّايَ كُلَّ يَوْمٍ."
+  },
+  {
+    "id": "ar012",
+    "word": "ماء",
+    "reading": "مَاءٌ",
+    "ipa": "/maːʔun/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "أريد كوبا من الماء.",
+    "example_reading": "أُرِيدُ كُوبًا مِنَ الْمَاءِ."
+  },
+  {
+    "id": "ar013",
+    "word": "بيت",
+    "reading": "بَيْتٌ",
+    "ipa": "/bajt/",
+    "meaning": "house; home",
+    "level": "A1",
+    "example": "بيتي قريب من المدرسة.",
+    "example_reading": "بَيْتِي قَرِيبٌ مِنَ الْمَدْرَسَةِ."
+  },
+  {
+    "id": "ar014",
+    "word": "ما",
+    "reading": "مَا",
+    "ipa": "/maː/",
+    "meaning": "what",
+    "level": "A1",
+    "example": "ما اسمك؟",
+    "example_reading": "مَا اسْمُكَ؟"
+  },
+  {
+    "id": "ar015",
+    "word": "أين",
+    "reading": "أَيْنَ",
+    "ipa": "/ʔajna/",
+    "meaning": "where",
+    "level": "A1",
+    "example": "أين يسكن صديقك؟",
+    "example_reading": "أَيْنَ يَسْكُنُ صَدِيقُكَ؟"
+  }
+]

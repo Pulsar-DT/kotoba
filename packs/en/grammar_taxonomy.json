@@ -1,0 +1,52 @@
+[
+  {
+    "id": "articles_a_the",
+    "name": "Articles (a / an / the / zero article)",
+    "description": "Omitting or confusing indefinite articles (a/an), the definite article (the), and zero article with plural or uncountable nouns."
+  },
+  {
+    "id": "prepositions",
+    "name": "Prepositions (in / on / at / for / to)",
+    "description": "Mixing up spatial, temporal, or verb-governed prepositions (e.g. 'in Monday' instead of 'on Monday', 'arrive to' instead of 'arrive at/in')."
+  },
+  {
+    "id": "verb_tense",
+    "name": "Verb tense & aspect",
+    "description": "Confusing simple past, present perfect, progressive, or future forms (e.g. 'I am living here since 2020' instead of 'I have lived here since 2020')."
+  },
+  {
+    "id": "subject_verb_agreement",
+    "name": "Subject-verb agreement",
+    "description": "Missing third-person singular -s or mismatching singular/plural subjects and verbs (e.g. 'She go' instead of 'She goes')."
+  },
+  {
+    "id": "phrasal_verbs",
+    "name": "Phrasal verbs & particle placement",
+    "description": "Choosing the wrong adverbial particle or misplacing pronouns with separable phrasal verbs (e.g. 'turn off it' instead of 'turn it off')."
+  },
+  {
+    "id": "conditionals",
+    "name": "Conditionals (zero / first / second / third)",
+    "description": "Mismatched verb tenses across if-clauses and main clauses (e.g. 'If I would have time, I will go')."
+  },
+  {
+    "id": "count_noncount",
+    "name": "Countable vs. uncountable nouns & plural -s",
+    "description": "Pluralizing uncountable nouns ('informations', 'advices') or omitting plural -s and quantifiers (much/many, fewer/less)."
+  },
+  {
+    "id": "word_order",
+    "name": "Word order & question formation",
+    "description": "Missing do-support in questions/negatives, misplacing adverbs, or using incorrect auxiliary inversion in embedded questions."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & collocations",
+    "description": "Unnatural lexical collocations (e.g. 'do a mistake' instead of 'make a mistake') or L1 false friends."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete English grammar or usage issue not covered by the canonical categories above."
+  }
+]

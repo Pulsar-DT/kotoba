@@ -1,0 +1,53 @@
+{
+  "source_lang": "en",
+  "target_lang": "ja",
+  "title": "English -> Japanese L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_ja_lr_flap",
+      "category": "pronunciation",
+      "title": "English l/r transfer onto ら行 (/ɾ/)",
+      "l1_habit": "Pronouncing らりるれろ as English bunched /ɹ/ (with lip rounding) or lateral /l/.",
+      "l2_target": "Single light alveolar flap /ɾ/ with unrounded lips.",
+      "coaching_cue": "Think of the quick 'tt' in American English 'butter' or 'water'—one light tap behind the upper teeth.",
+      "examples": ["らーめん (ramen)", "ありがとう (arigatou)", "りょこう (ryokou)"]
+    },
+    {
+      "id": "en_ja_katakana_vowels",
+      "category": "pronunciation",
+      "title": "Katakana English vowels & stress",
+      "l1_habit": "Reverting to English stress-timed rhythm, diphthongs (/oʊ, eɪ/), and consonant clusters on loanwords.",
+      "l2_target": "Mora-timed pure vowels and katakana epenthetic vowels.",
+      "coaching_cue": "Read each katakana symbol as an equal beat with pure Japanese vowels (e.g. コーヒー is ko-o-hi-i, 4 even moras).",
+      "examples": ["コーヒー (koohii)", "ホテル (hoteru)", "コンピューター (konpyuutaa)"]
+    },
+    {
+      "id": "en_ja_overuse_watashi",
+      "category": "grammar",
+      "title": "Overusing 私 (watashi) as an overt subject",
+      "l1_habit": "Repeating 'I' in every sentence because English requires an explicit grammatical subject.",
+      "l2_target": "Drop 私 once the topic is established in context.",
+      "coaching_cue": "In Japanese, omit 私 whenever it is obvious you are talking about yourself; keep it only for contrast or introductions.",
+      "examples": ["(私は)学生です → 学生です", "(私は)コーヒーが好きです → コーヒーが好きです"]
+    },
+    {
+      "id": "en_ja_wa_vs_ga",
+      "category": "grammar",
+      "title": "Topic は vs. subject が",
+      "l1_habit": "Treating は and が interchangeably as English subject markers.",
+      "l2_target": "Use は for known topic/contrast and が for new information, exhaustive focus, and stative objects (好き, 分かる, ある).",
+      "coaching_cue": "Ask whether you are setting the stage ('As for X...') with は or spotlighting who/what ('It is X that...') with が.",
+      "examples": ["猫が好きです (not 猫を好きです)", "誰が来ましたか (question words take が)"]
+    },
+    {
+      "id": "en_ja_sov_order",
+      "category": "grammar",
+      "title": "Verb-final (SOV) & head-final modifier order",
+      "l1_habit": "Placing verbs before objects (SVO) or relative clauses after the noun.",
+      "l2_target": "Place modifiers before nouns and always finish clauses with the main predicate/verb.",
+      "coaching_cue": "Build the scene first (time, place, object + particle) and land on the verb at the very end.",
+      "examples": ["昨日買った本 (the book I bought yesterday)", "カフェでコーヒーを飲みます"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Japanese) watch-outs: watch for English /ɹ/ or /l/ on ら行, English-accented katakana vowels, overusing 私 when context is clear, confusing topic は with subject が, and SVO word order instead of verb-final SOV."
+}

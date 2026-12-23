@@ -1,0 +1,41 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Informal (Tú / Vos)",
+      "when": "Friends, family, peers, and relaxed everyday exchanges.",
+      "markers": [
+        "pronoun tú (or vos) with 2nd-person singular verb forms",
+        "possessive tu / tus",
+        "colloquial greetings (hola, ¿qué tal?)",
+        "direct imperatives (dime, ven, mira)",
+        "first-name address"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite Everyday (Usted / Cortés)",
+      "when": "Unfamiliar adults, service staff, elders, and respectful everyday interaction.",
+      "markers": [
+        "pronoun usted with 3rd-person singular verb forms",
+        "por favor / muchas gracias / disculpe",
+        "conditional softeners (¿Podría...?, Quisiera...)",
+        "possessive su / sus",
+        "courteous greetings (buenos días, buenas tardes)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Professional (Usted formal)",
+      "when": "Business meetings, official letters, legal/academic settings, and public speeches.",
+      "markers": [
+        "consistent usted / ustedes agreement",
+        "formal verbs (agradecer, solicitar, informar)",
+        "honorific titles (señor, señora, doctor)",
+        "set polite formulas (le agradecería que..., con mucho gusto)",
+        "avoidance of slang or regional fillers"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Familiar (на «ты»)",
+      "when": "Speaking with close friends, family members, children, and peers in informal contexts",
+      "markers": [
+        "ты (ty) singular pronoun with 2nd-person singular verbs (-ешь/-ишь)",
+        "Привет (Privét) / Пока (Poká) greetings",
+        "colloquial expressions like ладно (ládno), давай (daváy), прикольно (prikólʹno)"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Standard Respectful (на «вы»)",
+      "when": "Default for strangers, service staff, older people, teachers, and professional acquaintances",
+      "markers": [
+        "вы (vy) pronoun with 2nd-person plural verbs (-ете/-ите)",
+        "Здравствуйте (Zdrávstvuyte) / До свидания (Do svidániya)",
+        "polite framing with пожалуйста (pozháluysta), извините (izviníte), будьте добры (búdʹte dobrý)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Official & Business (Официально-деловой)",
+      "when": "Business negotiations, official documents, academic presentations, and addressing senior officials",
+      "markers": [
+        "addressing by first name + patronymic (Иван Петрович)",
+        "Уважаемый(-ая) / С уважением / Благодарю вас",
+        "conditional polite formulas (Не могли бы вы..., Разрешите...)"
+      ]
+    }
+  ]
+}

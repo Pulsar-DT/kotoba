@@ -1,0 +1,52 @@
+[
+  {
+    "id": "definite_article_sun_moon",
+    "name": "Definite article الـ & sun/moon letters",
+    "description": "Omitting or misplacing the definite prefix الـ, failing to assimilate the ل before sun letters (الشّمس /ash-shams/), or over-assimilating before moon letters (القمر /al-qamar/)."
+  },
+  {
+    "id": "gender_agreement",
+    "name": "Gender & number agreement",
+    "description": "Mismatch between noun gender/number and adjectives, demonstratives, or verbs—especially forgetting that non-human plurals take feminine singular agreement."
+  },
+  {
+    "id": "idafa_construct",
+    "name": "Iḍāfa (الإضافة) genitive construct",
+    "description": "Adding the definite article الـ to the first noun of an iḍāfa, inserting an unnecessary preposition, or pronouncing tāʾ marbūṭa without /t/ in the construct head."
+  },
+  {
+    "id": "verb_forms_measures",
+    "name": "Verb forms (الأوزان) & root derivation",
+    "description": "Confusing derived verb patterns (Form I–X, e.g. دَرَسَ vs. دَرَّسَ vs. اِسْتَخْدَمَ), wrong imperfect prefixes, or mismatched active/passive participles."
+  },
+  {
+    "id": "broken_plurals",
+    "name": "Broken plurals (جمع التكسير)",
+    "description": "Over-regularizing sound plural suffixes (-ūn/-īn/-āt) onto nouns that require internal broken plural templates (e.g. كتاب → كتب, مدينة → مدن)."
+  },
+  {
+    "id": "nominal_vs_verbal_sentence",
+    "name": "Nominal vs. verbal sentence (الجملة الاسمية والفعلية)",
+    "description": "Inserting an overt present-tense copula (يكون) in verbless nominal sentences (الجو جميل), or misordering verb-subject agreement in VSO vs. SVO clauses."
+  },
+  {
+    "id": "dual_number",
+    "name": "Dual number (المثنّى)",
+    "description": "Using the plural instead of dedicated dual morphology (-ān / -ayn for nouns and adjectives, -ā for verbs) when referring to exactly two items or people."
+  },
+  {
+    "id": "msa_vs_dialect_register",
+    "name": "MSA (الفصحى) vs. dialect register",
+    "description": "Mixing formal Modern Standard Arabic grammar/lexicon inconsistently with spoken regional forms (Egyptian, Levantine, Gulf, Maghrebi) for the chosen setting."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & collocations",
+    "description": "Unnatural word choice, literal calques from another language, or confusing root-related words with distinct meanings."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Arabic grammar or usage issue not covered by the canonical categories above."
+  }
+]

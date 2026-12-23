@@ -1,0 +1,128 @@
+[
+  {
+    "id": "ar_sayf_sayf_emphatic",
+    "contrast": "emphatic_pharyngealized",
+    "pattern": "emphatic_vs_plain",
+    "a": {
+      "text": "سيف",
+      "reading": "sayf",
+      "ipa": "sajf",
+      "meaning": "sword"
+    },
+    "b": {
+      "text": "صيف",
+      "reading": "ṣayf",
+      "ipa": "sˤɑjf",
+      "meaning": "summer"
+    },
+    "note": "Plain س /s/ keeps the vowel bright; emphatic ص /sˤ/ retracts the tongue root and darkens the following vowel."
+  },
+  {
+    "id": "ar_tin_tin_emphatic",
+    "contrast": "emphatic_pharyngealized",
+    "pattern": "emphatic_vs_plain",
+    "a": {
+      "text": "تين",
+      "reading": "tīn",
+      "ipa": "tiːn",
+      "meaning": "figs"
+    },
+    "b": {
+      "text": "طين",
+      "reading": "ṭīn",
+      "ipa": "tˤiːn",
+      "meaning": "clay / mud"
+    },
+    "note": "Contrast front plain ت /t/ in tīn with pharyngealized ط /tˤ/ in ṭīn."
+  },
+  {
+    "id": "ar_kalb_qalb",
+    "contrast": "uvular_qaf",
+    "pattern": "uvular_qaf_vs_kaf",
+    "a": {
+      "text": "كلب",
+      "reading": "kalb",
+      "ipa": "kalb",
+      "meaning": "dog"
+    },
+    "b": {
+      "text": "قلب",
+      "reading": "qalb",
+      "ipa": "qɑlb",
+      "meaning": "heart"
+    },
+    "note": "Articulate ك /k/ at the soft palate for kalb, and pull back to the uvula for ق /q/ in qalb (with a darker /ɑ/ vowel)."
+  },
+  {
+    "id": "ar_hal_khal",
+    "contrast": "pharyngeal_ain_ha",
+    "pattern": "pharyngeal_ha",
+    "a": {
+      "text": "حال",
+      "reading": "ḥāl",
+      "ipa": "ħaːl",
+      "meaning": "state / condition"
+    },
+    "b": {
+      "text": "خال",
+      "reading": "khāl",
+      "ipa": "xaːl",
+      "meaning": "maternal uncle"
+    },
+    "note": "ح /ħ/ is a smooth, deep pharyngeal breath; خ /x/ creates audible friction against the uvula/soft palate."
+  },
+  {
+    "id": "ar_alam_alam",
+    "contrast": "pharyngeal_ain_ha",
+    "pattern": "pharyngeal_ain",
+    "a": {
+      "text": "علم",
+      "reading": "ʿalam",
+      "ipa": "ʕalam",
+      "meaning": "flag (also ʿilm: knowledge)"
+    },
+    "b": {
+      "text": "ألم",
+      "reading": "ʾalam",
+      "ipa": "ʔalam",
+      "meaning": "pain"
+    },
+    "note": "ع /ʕ/ squeezes the pharynx while voicing continuously; hamza أ /ʔ/ is a clean glottal stop."
+  },
+  {
+    "id": "ar_kataba_katib",
+    "contrast": "vowel_length",
+    "pattern": "vowel_length_contrast",
+    "a": {
+      "text": "كتب",
+      "reading": "ka-ta-ba",
+      "ipa": "ˈkataba",
+      "meaning": "he wrote"
+    },
+    "b": {
+      "text": "كاتب",
+      "reading": "kā-tib",
+      "ipa": "ˈkaːtib",
+      "meaning": "writer"
+    },
+    "note": "Hold the first /aː/ in kātib for two full beats while keeping every short vowel in kataba crisp."
+  },
+  {
+    "id": "ar_darasa_darrasa",
+    "contrast": "gemination_shadda",
+    "pattern": "gemination_shadda",
+    "a": {
+      "text": "درس",
+      "reading": "da-ra-sa",
+      "ipa": "ˈdarasa",
+      "meaning": "he studied"
+    },
+    "b": {
+      "text": "درّس",
+      "reading": "dar-ra-sa",
+      "ipa": "ˈdarːasa",
+      "meaning": "he taught"
+    },
+    "note": "Doubling the ر with shadda (dar-ra-sa) shifts the verb from Form I 'studied' to Form II 'taught'."
+  }
+]

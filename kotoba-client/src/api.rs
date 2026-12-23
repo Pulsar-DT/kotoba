@@ -1,0 +1,234 @@
+//! Blocking HTTP helpers with optional Bearer token authentication.
+//!
+//! All calls are intended to run on a background executor thread.
+
+use std::time::Duration;
+
+use base64::Engine as _;
+use serde_json::{Value, json};
+
+use crate::models::{PacksResponse, TtsConfig};
+
+fn agent(secs: u64) -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(4))
+        .timeout_read(Duration::from_secs(secs))
+        .timeout_write(Duration::from_secs(10))
+        .build()
+}
+
+fn apply_auth(req: ureq::Request, api_token: Option<&str>) -> ureq::Request {
+    match api_token.map(str::trim).filter(|t| !t.is_empty()) {
+        Some(token) => req.set("Authorization", &format!("Bearer {token}")),
+        None => req,
+    }
+}
+
+fn describe(err: ureq::Error) -> String {
+    match err {
+        ureq::Error::Status(code, resp) => {
+            let body = resp.into_string().unwrap_or_default();
+            let detail = serde_json::from_str::<Value>(&body)
+                .ok()
+                .and_then(|v| {
+                    v.get("detail").and_then(|d| {
+                        d.as_str()
+                            .map(str::to_owned)
+                            .or_else(|| d.get("message").and_then(|m| m.as_str()).map(str::to_owned))
+                    })
+                })
+                .unwrap_or_else(|| body.chars().take(180).collect());
+            if code == 401 {
+                "Unauthorized — check your API Bearer Token in Settings.".to_owned()
+            } else if code == 503 {
+                "Kotoba's brain isn't reachable yet. Check the server in Settings.".to_owned()
+            } else {
+                format!("Server error {code}: {detail}")
+            }
+        }
+        ureq::Error::Transport(t) => format!("Can't reach the Kotoba server: {t}"),
+    }
+}
+
+pub fn get_json(url: &str, api_token: Option<&str>, timeout_secs: u64) -> Result<Value, String> {
+    let req = apply_auth(agent(timeout_secs).get(url), api_token);
+    match req.call() {
+        Ok(resp) => resp
+            .into_json::<Value>()
+            .map_err(|e| format!("Bad response from server: {e}")),
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn post_json(
+    url: &str,
+    body: &Value,
+    api_token: Option<&str>,
+    timeout_secs: u64,
+) -> Result<Value, String> {
+    let req = apply_auth(
+        agent(timeout_secs)
+            .post(url)
+            .set("Content-Type", "application/json"),
+        api_token,
+    );
+    match req.send_json(body.clone()) {
+        Ok(resp) => resp
+            .into_json::<Value>()
+            .map_err(|e| format!("Bad response from server: {e}")),
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn put_json(
+    url: &str,
+    body: &Value,
+    api_token: Option<&str>,
+    timeout_secs: u64,
+) -> Result<Value, String> {
+    let req = apply_auth(
+        agent(timeout_secs)
+            .put(url)
+            .set("Content-Type", "application/json"),
+        api_token,
+    );
+    match req.send_json(body.clone()) {
+        Ok(resp) => resp
+            .into_json::<Value>()
+            .map_err(|e| format!("Bad response from server: {e}")),
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn delete_json(url: &str, api_token: Option<&str>, timeout_secs: u64) -> Result<Value, String> {
+    let req = apply_auth(agent(timeout_secs).delete(url), api_token);
+    match req.call() {
+        Ok(resp) => resp
+            .into_json::<Value>()
+            .map_err(|e| format!("Bad response from server: {e}")),
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn post_bytes(
+    url: &str,
+    body: &Value,
+    api_token: Option<&str>,
+    timeout_secs: u64,
+) -> Result<Vec<u8>, String> {
+    let req = apply_auth(
+        agent(timeout_secs)
+            .post(url)
+            .set("Content-Type", "application/json"),
+        api_token,
+    );
+    match req.send_json(body.clone()) {
+        Ok(resp) => {
+            let mut out = Vec::new();
+            std::io::Read::read_to_end(&mut resp.into_reader(), &mut out)
+                .map_err(|e| format!("Could not read audio: {e}"))?;
+            Ok(out)
+        }
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn encode_b64(bytes: &[u8]) -> String {
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+pub fn decode_b64(text: &str) -> Option<Vec<u8>> {
+    base64::engine::general_purpose::STANDARD.decode(text).ok()
+}
+
+/// Thin HTTP client wrapping `(base_url, api_token)`.
+#[derive(Debug, Clone)]
+pub struct KotobaClient {
+    base_url: String,
+    api_token: Option<String>,
+}
+
+impl KotobaClient {
+    pub fn new(base_url: impl Into<String>, api_token: Option<String>) -> Self {
+        let base_url = base_url.into().trim().trim_end_matches('/').to_owned();
+        let api_token = api_token
+            .map(|t| t.trim().to_owned())
+            .filter(|t| !t.is_empty());
+        Self { base_url, api_token }
+    }
+
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    pub fn token(&self) -> Option<&str> {
+        self.api_token.as_deref()
+    }
+
+    pub fn url(&self, path: &str) -> String {
+        if path.starts_with('/') {
+            format!("{}{}", self.base_url, path)
+        } else {
+            format!("{}/{}", self.base_url, path)
+        }
+    }
+
+    pub fn get_json(&self, path: &str, timeout_secs: u64) -> Result<Value, String> {
+        get_json(&self.url(path), self.token(), timeout_secs)
+    }
+
+    pub fn post_json(&self, path: &str, body: &Value, timeout_secs: u64) -> Result<Value, String> {
+        post_json(&self.url(path), body, self.token(), timeout_secs)
+    }
+
+    pub fn put_json(&self, path: &str, body: &Value, timeout_secs: u64) -> Result<Value, String> {
+        put_json(&self.url(path), body, self.token(), timeout_secs)
+    }
+
+    pub fn delete_json(&self, path: &str, timeout_secs: u64) -> Result<Value, String> {
+        delete_json(&self.url(path), self.token(), timeout_secs)
+    }
+
+    pub fn post_bytes(&self, path: &str, body: &Value, timeout_secs: u64) -> Result<Vec<u8>, String> {
+        post_bytes(&self.url(path), body, self.token(), timeout_secs)
+    }
+
+    pub fn get_packs(&self) -> Result<PacksResponse, String> {
+        let v = self.get_json("/api/packs", 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad packs payload: {e}"))
+    }
+
+    pub fn set_pair(&self, source_lang: &str, target_lang: &str) -> Result<Value, String> {
+        let body = json!({
+            "source_lang": source_lang,
+            "target_lang": target_lang,
+        });
+        self.post_json("/api/progress/pair", &body, 10)
+    }
+
+    pub fn get_tts_config(&self) -> Result<TtsConfig, String> {
+        let v = self.get_json("/api/config/tts", 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad TTS config payload: {e}"))
+    }
+
+    pub fn update_tts_config(
+        &self,
+        backend: &str,
+        base_url: &str,
+        model: &str,
+        voice: &str,
+        api_key: Option<&str>,
+    ) -> Result<TtsConfig, String> {
+        let mut body = json!({
+            "backend": backend,
+            "base_url": base_url,
+            "model": model,
+            "voice": voice,
+        });
+        if let Some(k) = api_key {
+            body["api_key"] = json!(k);
+        }
+        let v = self.put_json("/api/config/tts", &body, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad TTS config payload: {e}"))
+    }
+}

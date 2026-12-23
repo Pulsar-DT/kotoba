@@ -1,0 +1,35 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Colloquial (العامية / أسلوب ودي)",
+      "when": "Speaking with close friends, family, peers, or in relaxed everyday regional conversation",
+      "markers": [
+        "أهلا (ahlan) / يلا (yalla) / تمام (tamām)",
+        "dropped final case endings (sukūn at pause) and conversational contractions",
+        "direct singular pronouns أنتَ/أنتِ without honorific titles"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Everyday Respectful (أسلوب مهذب)",
+      "when": "Default for speaking with strangers, service staff, elders, teachers, and professional contacts",
+      "markers": [
+        "السلام عليكم (as-salāmu ʿalaykum) / مرحبا (marḥaban)",
+        "من فضلك (min faḍlika) / لو سمحت (law samaḥt) / شكرا جزيلا (shukran jazīlan)",
+        "respectful address terms like أستاذ (ustādh) or سيدي (sayyidī)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Classical & Official (الفصحى الرسمية)",
+      "when": "News broadcasts, official correspondence, academic settings, speeches, and formal business",
+      "markers": [
+        "حضرة / سعادة / معالي honorific titles",
+        "full Modern Standard Arabic syntax with case endings (iʿrāb) in careful speech",
+        "formal expressions (أرجو التفضل بـ..., يسرّني أن..., مع خالص الشكر)"
+      ]
+    }
+  ]
+}

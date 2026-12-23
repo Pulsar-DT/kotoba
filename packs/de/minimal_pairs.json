@@ -1,0 +1,128 @@
+[
+  {
+    "id": "de_staat_stadt",
+    "contrast": "vowel_length",
+    "pattern": "vowel_length_contrast",
+    "a": {
+      "text": "Staat",
+      "reading": "Staat (langes a)",
+      "ipa": "ʃtaːt",
+      "meaning": "state / nation"
+    },
+    "b": {
+      "text": "Stadt",
+      "reading": "Stadt (kurzes a)",
+      "ipa": "ʃtat",
+      "meaning": "city / town"
+    },
+    "note": "Hold the long /aː/ in Staat roughly twice as long as the crisp, short /a/ in Stadt."
+  },
+  {
+    "id": "de_huete_huette",
+    "contrast": "vowel_length",
+    "pattern": "vowel_length_contrast",
+    "a": {
+      "text": "Hüte",
+      "reading": "Hü-te (langes ü)",
+      "ipa": "ˈhyːtə",
+      "meaning": "hats"
+    },
+    "b": {
+      "text": "Hütte",
+      "reading": "Hüt-te (kurzes ü)",
+      "ipa": "ˈhʏtə",
+      "meaning": "hut / cabin"
+    },
+    "note": "Hüte uses a long, tense /yː/ in an open syllable, while Hütte uses a short, lax /ʏ/ before double tt."
+  },
+  {
+    "id": "de_biete_bitte",
+    "contrast": "vowel_length",
+    "pattern": "vowel_length_contrast",
+    "a": {
+      "text": "biete",
+      "reading": "bie-te (langes i)",
+      "ipa": "ˈbiːtə",
+      "meaning": "I offer"
+    },
+    "b": {
+      "text": "bitte",
+      "reading": "bit-te (kurzes i)",
+      "ipa": "ˈbɪtə",
+      "meaning": "please / I ask"
+    },
+    "note": "Distinguish long tense /iː/ in biete (written ie) from short lax /ɪ/ in bitte (before double tt)."
+  },
+  {
+    "id": "de_muessen_missen",
+    "contrast": "front_rounded_umlauts",
+    "pattern": "umlaut_ue_oe",
+    "a": {
+      "text": "müssen",
+      "reading": "müs-sen (gerundetes ü)",
+      "ipa": "ˈmʏsn̩",
+      "meaning": "must / have to"
+    },
+    "b": {
+      "text": "missen",
+      "reading": "mis-sen (ungerundetes i)",
+      "ipa": "ˈmɪsn̩",
+      "meaning": "to miss / do without"
+    },
+    "note": "Both share the same tongue height; lip rounding alone separates front rounded /ʏ/ in müssen from unrounded /ɪ/ in missen."
+  },
+  {
+    "id": "de_schoen_schon",
+    "contrast": "front_rounded_umlauts",
+    "pattern": "umlaut_ue_oe",
+    "a": {
+      "text": "schön",
+      "reading": "schön (langes ö)",
+      "ipa": "ʃøːn",
+      "meaning": "beautiful / nice"
+    },
+    "b": {
+      "text": "schon",
+      "reading": "schon (langes o)",
+      "ipa": "ʃoːn",
+      "meaning": "already"
+    },
+    "note": "Bring the tongue forward as for /eː/ while keeping lips rounded for schön /øː/, versus back rounded /oː/ in schon."
+  },
+  {
+    "id": "de_ich_ach",
+    "contrast": "ich_ach_fricatives",
+    "pattern": "ich_laut_palatal",
+    "a": {
+      "text": "ich",
+      "reading": "ich (Ich-Laut)",
+      "ipa": "ɪç",
+      "meaning": "I"
+    },
+    "b": {
+      "text": "ach",
+      "reading": "ach (Ach-Laut)",
+      "ipa": "ax",
+      "meaning": "oh / alas"
+    },
+    "note": "Front vowel /ɪ/ triggers the forward palatal Ich-Laut /ç/ in ich, while back vowel /a/ triggers the back velar Ach-Laut /x/ in ach."
+  },
+  {
+    "id": "de_rad_rat",
+    "contrast": "final_devoicing",
+    "pattern": "final_obstruent_devoicing",
+    "a": {
+      "text": "Rad",
+      "reading": "Rad (Auslautverhärtung -> /t/)",
+      "ipa": "ʁaːt",
+      "meaning": "wheel / bicycle"
+    },
+    "b": {
+      "text": "Rat",
+      "reading": "Rat (stimmloses /t/)",
+      "ipa": "ʁaːt",
+      "meaning": "advice / council"
+    },
+    "note": "Final obstruent devoicing (Auslautverhärtung) makes Rad and Rat identical /ʁaːt/ in the singular; the underlying /d/ vs /t/ reappears in plurals Räder /ˈʁɛːdɐ/ vs Räte /ˈʁɛːtə/."
+  }
+]

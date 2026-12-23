@@ -1,0 +1,52 @@
+[
+  {
+    "id": "gender_agreement",
+    "name": "Grammatical gender & number agreement",
+    "description": "Mismatch between masculine/feminine and singular/plural forms across articles, nouns, adjectives, and past participles."
+  },
+  {
+    "id": "articles_partitive",
+    "name": "Definite, indefinite & partitive articles (du / de la / des)",
+    "description": "Omitting required articles or confusing partitive du/de la/de l'/des with definite le/la/les or negative de/d'."
+  },
+  {
+    "id": "passe_compose_imparfait",
+    "name": "Passé composé vs. imparfait",
+    "description": "Confusing completed past actions (passé composé, including avoir vs. être auxiliary choice) with ongoing, habitual, or descriptive past states (imparfait)."
+  },
+  {
+    "id": "subjunctive",
+    "name": "Subjunctive mood (subjonctif)",
+    "description": "Using indicative instead of subjonctif after expressions of necessity, desire, emotion, or doubt (il faut que, je veux que, bien que)."
+  },
+  {
+    "id": "pronoun_placement",
+    "name": "Object & adverbial pronouns (le/la/les, lui/leur, y, en)",
+    "description": "Misplacing clitic pronouns before the verb/infinitive or confusing direct, indirect, and y/en pronouns."
+  },
+  {
+    "id": "tu_vous_register",
+    "name": "Tu vs. vous register",
+    "description": "Using informal 'tu' with strangers/service staff or switching inconsistently between tu and vous verb forms."
+  },
+  {
+    "id": "negation_ne_pas",
+    "name": "Negation (ne…pas / plus / jamais / rien)",
+    "description": "Misplacing negation brackets around conjugated verbs or infinitives, or forgetting to reduce partitive/indefinite articles to 'de' after negation."
+  },
+  {
+    "id": "prepositions_a_de",
+    "name": "Prepositions (à / de / en / dans / chez)",
+    "description": "Choosing the wrong verb-governed preposition (à vs. de before infinitives) or mixing up geographical prepositions (en France, au Japon, à Paris)."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & false friends (faux amis)",
+    "description": "Unnatural lexical choice or English-French false cognates (e.g. actuellement, assister, attendre, librairie)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete French grammar or usage issue not covered by the canonical categories above."
+  }
+]

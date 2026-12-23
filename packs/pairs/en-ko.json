@@ -1,0 +1,62 @@
+{
+  "source_lang": "en",
+  "target_lang": "ko",
+  "title": "English -> Korean L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_ko_three_way_stops",
+      "category": "pronunciation",
+      "title": "Three-way stops (lenis/tense/aspirated) vs. English voiced/voiceless",
+      "l1_habit": "Mapping Korean lenis ㄱ/ㄷ/ㅂ/ㅈ onto English voiced /g, d, b, dʒ/ and collapsing tense ㄲ/ㄸ/ㅃ/ㅉ with either lenis or aspirated stops.",
+      "l2_target": "Contrast gentle, slightly breathy lenis stops (불, 달, 자다), tight unaspirated tense stops (뿔, 딸, 짜다), and strongly aspirated stops (풀, 탈, 차다).",
+      "coaching_cue": "Use a tissue test for ㅋ/ㅌ/ㅍ/ㅊ (big puff), hold a tense throat closure with zero puff for ㄲ/ㄸ/ㅃ/ㅉ, and keep initial ㄱ/ㄷ/ㅂ/ㅈ relaxed with lower pitch.",
+      "examples": ["불 / 뿔 / 풀", "달 / 딸 / 탈", "자다 / 짜다 / 차다"]
+    },
+    {
+      "id": "en_ko_unreleased_batchim",
+      "category": "pronunciation",
+      "title": "Releasing batchim stops & adding trailing vowels",
+      "l1_habit": "Audibly popping final p/t/k with an English puff of air or inserting an extra 'uh' (/ə/) syllable after batchim consonants.",
+      "l2_target": "Hold syllable-final obstruents as silent unreleased stops [p̚, t̚, k̚] before pauses/consonants, and link them smoothly onto following vowels (연음).",
+      "coaching_cue": "Close your lips or tongue on final ㄱ/ㄷ/ㅂ and stop the sound cleanly without opening again—save the release only when the next syllable starts with ㅇ (e.g. 먹어요 → [머거요]).",
+      "examples": ["밥 [pap̚]", "꽃 [k͈ot̚]", "한국말 [한궁말] (nasalization)"]
+    },
+    {
+      "id": "en_ko_vowels_eo_eu",
+      "category": "pronunciation",
+      "title": "Unrounded 어 (/ʌ/) & 으 (/ɯ/) vs. rounded 오/우 & glides",
+      "l1_habit": "Rounding 어 toward 'oh', pronouncing 오 as an English /oʊ/ glide, and rounding 으 into 'oo' (/u/).",
+      "l2_target": "Keep 어 (/ʌ/) and 으 (/ɯ/) completely unrounded and crisp, and keep 오 (/o/) and 우 (/u/) pure monophthongs without off-glides.",
+      "coaching_cue": "Spread your lips flat for 으 (그 vs. 구) and keep your jaw relaxed and unrounded for 어 (어머니 vs. 오머니).",
+      "examples": ["어머니 /ʌmʌni/", "그 /kɯ/ vs. 구 /ku/", "오 /o/ (not oʊ)"]
+    },
+    {
+      "id": "en_ko_rieul_flap_lateral",
+      "category": "pronunciation",
+      "title": "English /ɹ/ transfer onto Korean ㄹ ([ɾ] / [l])",
+      "l1_habit": "Curling the tongue back into English bunched /ɹ/ for ㄹ in all positions.",
+      "l2_target": "Tap lightly once between vowels [ɾ] (라면, 이리) and hold a clear alveolar lateral [l] in syllable coda or ㄹㄹ (일, 물, 몰라).",
+      "coaching_cue": "Never curl your tongue back or round your lips: use the quick 'tt' tap of American 'water' between vowels, and press the tip smoothly to the ridge at the end of a syllable.",
+      "examples": ["일 [il] vs. 일이 [iɾi]", "라면 [ɾamjʌn]", "물 [mul]"]
+    },
+    {
+      "id": "en_ko_particles_and_omission",
+      "category": "grammar",
+      "title": "Topic 은/는 vs. subject 이/가, 에 vs. 에서, & overt pronouns",
+      "l1_habit": "Translating 'I/you' into every sentence, mixing up topic 은/는 and subject 이/가, and using 에 for both static location and action places.",
+      "l2_target": "Omit understood subjects (저/나), distinguish topic/contrast 은/는 from subject/focus 이/가, and use 에서 for places where an action occurs.",
+      "coaching_cue": "Ask whether you are simply existing/going somewhere (에: 집에 있어요/가요) or doing an activity there (에서: 카페에서 커피를 마셔요), and drop 저 once the listener knows you mean yourself.",
+      "examples": ["카페에서 일해요 (not 카페에 일해요)", "저는 학생이에요 / 날씨가 좋아요"]
+    },
+    {
+      "id": "en_ko_sov_and_speech_levels",
+      "category": "grammar",
+      "title": "Verb-final SOV order & speech-level consistency (존댓말)",
+      "l1_habit": "Keeping English SVO word order ('I drink coffee at a café') or shifting erratically between 해요체, 하십시오체, and casual 반말.",
+      "l2_target": "Place time, place, and object particles before the sentence-final predicate, and maintain one appropriate speech level and honorific -(으)시- throughout.",
+      "coaching_cue": "Put the verb/adjective last with its polite ending (-아/어요 or -(스)ㅂ니다), and never attach honorific -(으)시- to your own actions.",
+      "examples": ["오늘 카페에서 친구를 만나요", "선생님께서 오세요 (honorific) vs. 제가 가요"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Korean) watch-outs: watch for English voicing/aspiration distorting the three-way stop contrast (ㄱ/ㄲ/ㅋ, ㄷ/ㄸ/ㅌ, ㅂ/ㅃ/ㅍ, ㅈ/ㅉ/ㅊ), popped final batchim stops or trailing schwas, rounded 어/으 or English /ɹ/ on ㄹ, 은/는 vs. 이/가 and 에 vs. 에서 confusions, overt 저/나 pronouns, and SVO word order or speech-level mixing."
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "pt_pao_pau",
+    "contrast": "nasal_vowels_diphthongs",
+    "pattern": "nasal_diphthong_ao",
+    "a": {
+      "text": "pão",
+      "reading": "pão",
+      "ipa": "ˈpɐ̃w̃",
+      "meaning": "bread"
+    },
+    "b": {
+      "text": "pau",
+      "reading": "pau",
+      "ipa": "ˈpaw",
+      "meaning": "stick / wood"
+    },
+    "note": "Keep nasal resonance through the entire glide in pão /ˈpɐ̃w̃/ versus a completely oral /ˈpaw/ in pau."
+  },
+  {
+    "id": "pt_avo_avo",
+    "contrast": "open_closed_e_o",
+    "pattern": "open_closed_e_o",
+    "a": {
+      "text": "avô",
+      "reading": "a-VÔ",
+      "ipa": "aˈvo",
+      "meaning": "grandfather"
+    },
+    "b": {
+      "text": "avó",
+      "reading": "a-VÓ",
+      "ipa": "aˈvɔ",
+      "meaning": "grandmother"
+    },
+    "note": "Closed /o/ with rounded, higher tongue position for avô; open /ɔ/ with a lower jaw for avó."
+  },
+  {
+    "id": "pt_caro_carro",
+    "contrast": "r_tap_guttural",
+    "pattern": "r_initial_double",
+    "a": {
+      "text": "caro",
+      "reading": "ca-ro",
+      "ipa": "ˈkaɾu",
+      "meaning": "expensive"
+    },
+    "b": {
+      "text": "carro",
+      "reading": "car-ro",
+      "ipa": "ˈkaʁu",
+      "meaning": "car"
+    },
+    "note": "Single r in caro is a quick alveolar tap /ɾ/; double rr in carro is a strong guttural/glottal fricative /ʁ/ (or /h/ in many Brazilian varieties)."
+  },
+  {
+    "id": "pt_mae_mais",
+    "contrast": "nasal_vowels_diphthongs",
+    "pattern": "nasal_vowel_oral",
+    "a": {
+      "text": "mãe",
+      "reading": "mãe",
+      "ipa": "ˈmɐ̃j̃",
+      "meaning": "mother"
+    },
+    "b": {
+      "text": "mais",
+      "reading": "mais",
+      "ipa": "ˈmajs",
+      "meaning": "more"
+    },
+    "note": "Nasalize the entire diphthong in mãe /ˈmɐ̃j̃/ without adding an /s/ or flattening to an oral vowel like mais /ˈmajs/."
+  },
+  {
+    "id": "pt_sede_sede",
+    "contrast": "open_closed_e_o",
+    "pattern": "open_closed_e_o",
+    "a": {
+      "text": "sede",
+      "reading": "SE-de (closed ê)",
+      "ipa": "ˈsedʒi",
+      "meaning": "thirst"
+    },
+    "b": {
+      "text": "séde",
+      "reading": "SÉ-de (open é)",
+      "ipa": "ˈsɛdʒi",
+      "meaning": "headquarters (traditional spelling for open vowel)"
+    },
+    "note": "Both words are spelled 'sede' in modern orthography, but vowel height alone separates closed /e/ ('thirst') from open /ɛ/ ('headquarters')."
+  },
+  {
+    "id": "pt_mal_mau",
+    "contrast": null,
+    "pattern": "final_l_vocalization",
+    "a": {
+      "text": "mal",
+      "reading": "mal",
+      "ipa": "ˈmaw",
+      "meaning": "badly / evil (adverb/noun)"
+    },
+    "b": {
+      "text": "mau",
+      "reading": "mau",
+      "ipa": "ˈmaw",
+      "meaning": "bad (adjective)"
+    },
+    "note": "Homophones /ˈmaw/ in most of Brazil due to final l-vocalization; contrasted as dark /ˈmaɫ/ vs. /ˈmaw/ in European Portuguese."
+  },
+  {
+    "id": "pt_ninho_nino",
+    "contrast": "palatal_lh_nh",
+    "pattern": "palatal_lh_nh",
+    "a": {
+      "text": "ninho",
+      "reading": "ni-nho",
+      "ipa": "ˈniɲu",
+      "meaning": "nest"
+    },
+    "b": {
+      "text": "nino",
+      "reading": "ni-no",
+      "ipa": "ˈninu",
+      "meaning": "I lull (from ninar)"
+    },
+    "note": "Contrast the palatal nasal nh /ɲ/ in ninho against the plain alveolar /n/ in nino."
+  }
+]

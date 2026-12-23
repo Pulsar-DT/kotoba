@@ -1,0 +1,52 @@
+[
+  {
+    "id": "case_genitive",
+    "name": "Genitive case (родительный падеж)",
+    "description": "Errors with genitive endings or usage after negation (нет + gen.), quantity/numbers (2/3/4 vs 5+), possession, or prepositions (у, из, до, без, для, от)."
+  },
+  {
+    "id": "case_dative_instrumental",
+    "name": "Dative & instrumental cases (дательный / творительный)",
+    "description": "Confusing dative (indirect object, age, impersonal 'мне надо/нравится', к/по) and instrumental (means, accompaniment с, professions/states after быть/стать, за/под/над)."
+  },
+  {
+    "id": "case_accusative_prepositional",
+    "name": "Accusative & prepositional cases (винительный / предложный)",
+    "description": "Mixing up directional motion (в/на + accusative) vs static location (в/на + prepositional), or omitting animate masculine/plural accusative endings."
+  },
+  {
+    "id": "verb_aspect_perf_imperf",
+    "name": "Verbal aspect (совершенный / несовершенный вид)",
+    "description": "Confusing imperfective (ongoing, habitual, process, future 'буду + inf.') and perfective (single completed result, future simple) verb pairs."
+  },
+  {
+    "id": "verbs_of_motion",
+    "name": "Verbs of motion (глаголы движения)",
+    "description": "Mixing unidirectional vs multidirectional pairs (идти/ходить, ехать/ездить), foot vs vehicle choice, or directional prefixes (при-, у-, вы-, за-, пере-)."
+  },
+  {
+    "id": "gender_agreement",
+    "name": "Gender, number & animacy agreement",
+    "description": "Mismatching masculine/feminine/neuter or plural endings across nouns, adjectives, possessives, demonstratives, and past-tense verbs (-л/-ла/-ло/-ли)."
+  },
+  {
+    "id": "ty_vy_register",
+    "name": "Ты vs. вы register",
+    "description": "Using informal ты with strangers/service staff/elders or mismatching 2nd-person singular and plural verb/pronoun forms."
+  },
+  {
+    "id": "word_order_emphasis",
+    "name": "Word order & information focus",
+    "description": "Unnatural English-like SVO ordering when Russian theme-rheme focus, impersonal dative constructions, or intonation-based yes/no questions (ИК-3) are expected."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & false friends",
+    "description": "Unnatural lexical choice, calques from English, or false cognates (e.g. магазин ≠ magazine, фамилия ≠ family, актуальный ≠ actual)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Russian grammar or usage issue not covered by the canonical categories above."
+  }
+]

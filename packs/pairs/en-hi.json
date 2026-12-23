@@ -1,0 +1,53 @@
+{
+  "source_lang": "en",
+  "target_lang": "hi",
+  "title": "English -> Hindi L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_hi_stop_aspiration",
+      "category": "pronunciation",
+      "title": "Four-way stop aspiration & breathy voice",
+      "l1_habit": "Aspirating initial English /p, t, k/ where Hindi requires unaspirated stops, pronouncing फ as /f/, and flattening breathy voiced stops (/bʱ, d̪ʱ, ɖʱ, ɡʱ/) to plain /b, d, g/.",
+      "l2_target": "Clear four-way contrast between unaspirated (प, त, ट, क), aspirated (फ, थ, ठ, ख), plain voiced (ब, द, ड, ग), and breathy voiced (भ, ध, ढ, घ) stops.",
+      "coaching_cue": "Compare the 'p' in 'spin' (unaspirated प) with 'pin' (aspirated फ with both lips closing), and let voiced भ/ध/घ release a warm breathy sigh into the vowel.",
+      "examples": ["पल /pəl/ vs. फल /pʰəl/", "काल /kaːl/ vs. खाल /kʰaːl/", "दान /d̪aːn/ vs. धान /d̪ʱaːn/"]
+    },
+    {
+      "id": "en_hi_dental_retroflex",
+      "category": "pronunciation",
+      "title": "Dental vs. retroflex stops & retroflex flap",
+      "l1_habit": "Replacing both Hindi dental (त/द) and retroflex (ट/ड) stops with English alveolar /t, d/, and substituting English /ɹ/ or /d/ for the retroflex flap ड़ (/ɽ/).",
+      "l2_target": "Touch the upper teeth for dentals /t̪, d̪/, curl the tongue back for retroflexes /ʈ, ɖ/, and flick the curled tongue forward for /ɽ/.",
+      "coaching_cue": "Anchor त/द firmly on the back of your upper teeth; curl the tongue tip back behind the ridge for ट/ड, and snap it forward once for ड़ in बड़ा.",
+      "examples": ["ताल /t̪aːl/ vs. टाल /ʈaːl/", "बड़ा /bəɽaː/ vs. बरा /bəɾaː/"]
+    },
+    {
+      "id": "en_hi_vowel_length_nasal",
+      "category": "pronunciation",
+      "title": "Phonemic vowel length & vowel nasalization",
+      "l1_habit": "Replacing short/long vowel pairs with English stress-timed reductions, diphthongizing pure long vowels, or dropping vowel nasalization on हैं/मैं/हूँ.",
+      "l2_target": "Consistent short-vs-long duration and quality (दिन vs. दीन) and simultaneous oral-nasal resonance on nasalized vowels without inserting /n/.",
+      "coaching_cue": "Keep long vowels steady without an off-glide, and hold nasalization cleanly on plural हैं /ɦɛ̃ː/ so it stays distinct from singular है /ɦɛː/.",
+      "examples": ["दिन /d̪ɪn/ vs. दीन /d̪iːn/", "है /ɦɛː/ vs. हैं /ɦɛ̃ː/"]
+    },
+    {
+      "id": "en_hi_sov_postpositions",
+      "category": "grammar",
+      "title": "SOV word order, postpositions & oblique case",
+      "l1_habit": "Using English Subject-Verb-Object order and prepositions, or keeping nouns in the direct form before Hindi postpositions.",
+      "l2_target": "Place the conjugated verb at the end of the clause, put postpositions after the noun, and shift masculine -आ/plural nouns to the oblique case before postpositions.",
+      "coaching_cue": "Think 'in the room' -> 'कमरे में' (kamre mẽ, not *कमरा में) and place the action verb at the very end: 'मैं बाज़ार जा रहा हूँ।'",
+      "examples": ["कमरे में (in the room, not *कमरा में)", "बच्चों को (to the children)", "मुझे एक कप चाय चाहिए।"]
+    },
+    {
+      "id": "en_hi_ergative_dative_gender",
+      "category": "grammar",
+      "title": "Ergative ने, dative को subjects & gender agreement",
+      "l1_habit": "Omitting ने in past transitive sentences, using nominative मैं instead of मुझे for sensations/needs, and defaulting to masculine verb/adjective endings.",
+      "l2_target": "Mark transitive perfective agents with ने (agreeing the verb with the unmarked object), use को-subjects for desires/feelings, and match gender/number across adjectives and verbs.",
+      "coaching_cue": "For completed transitive actions use 'मैंने किताब पढ़ी' (verb matches feminine किताब); for needs/likes use dative मुझे ('मुझे चाय पसंद है').",
+      "examples": ["मैंने रोटी खाई। (feminine agreement with रोटी)", "मुझे भूख लगी है। (dative subject)", "यह अच्छी किताब है।"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Hindi) watch-outs: coach unaspirated vs. aspirated and breathy stops (प/फ, द/ध), dental vs. retroflex stops and ड़ flap, short vs. long vowels and nasalized हैं, SOV order with postpositions + oblique case, and ergative ने / dative को / gender agreement."
+}

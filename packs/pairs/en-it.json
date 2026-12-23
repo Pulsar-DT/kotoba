@@ -1,0 +1,62 @@
+{
+  "source_lang": "en",
+  "target_lang": "it",
+  "title": "English -> Italian L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_it_gemination",
+      "category": "pronunciation",
+      "title": "Single vs. doubled consonants (geminates)",
+      "l1_habit": "Pronouncing double consonants (pp, tt, cc, ll, nn, ss, rr) as single short consonants because English spelling doubles letters without lengthening sound.",
+      "l2_target": "Distinctly hold/lengthen geminate consonants (palla, fatto, nonno, carro) while keeping single consonants short (pala, fato, nono, caro).",
+      "coaching_cue": "Freeze on double stops (fatto, caffè) for a beat before releasing, and sustain continuants (palla, nonno, cassa) smoothly.",
+      "examples": ["pala vs. palla", "fato vs. fatto", "nono vs. nonno"]
+    },
+    {
+      "id": "en_it_pure_vowels",
+      "category": "pronunciation",
+      "title": "Pure vowels vs. English diphthongs & final schwa",
+      "l1_habit": "Turning stressed /e, o/ into glides ('ay', 'oh-w') and collapsing final unstressed -a/-e/-i/-o into schwa /ə/.",
+      "l2_target": "Pure, unchanging monophthongs /a, ɛ, e, i, ɔ, o, u/ in every syllable so grammatical endings stay audible.",
+      "coaching_cue": "Keep your lips and jaw still through each vowel and pronounce the final letter crisply because Italian final vowels carry gender and number.",
+      "examples": ["no /nɔ/ (not noʊ)", "bene /ˈbɛne/ (not ˈbeɪnə)", "caffè /kafˈfɛ/"]
+    },
+    {
+      "id": "en_it_rolled_r_and_stops",
+      "category": "pronunciation",
+      "title": "Rolled r/rr and unaspirated p, t, k",
+      "l1_habit": "Using English bunched /ɹ/ for r/rr and aspirating initial p, t, k with a heavy puff of air.",
+      "l2_target": "Light alveolar tap /ɾ/ (caro) or trilled /rr/ (carro) plus crisp unaspirated /p, t, k/.",
+      "coaching_cue": "Uncurl the tongue tip to tap lightly behind the upper teeth for r, and soften the breath puff on p/t/k like the 'p' in 'spin'.",
+      "examples": ["caro vs. carro", "treno /ˈtrɛno/", "pasta /ˈpasta/"]
+    },
+    {
+      "id": "en_it_articles_prepositions",
+      "category": "grammar",
+      "title": "Special articles (lo/gli/uno) & articulated prepositions",
+      "l1_habit": "Overgeneralizing il/i before s+consonant, z, gn, or vowels, and leaving prepositions uncontracted (e.g. 'in il' instead of 'nel').",
+      "l2_target": "Use lo/gli/uno before z, gn, ps, s+consonant (lo zucchero, gli spaghetti, uno zaino), l' before vowels, and obligatory contractions (del, al, dal, nel, sul).",
+      "coaching_cue": "Combine preposition + article into one word every time: di+il→del, a+il→al, in+il→nel, su+la→sulla.",
+      "examples": ["lo studente / gli studenti", "al bar", "nel centro"]
+    },
+    {
+      "id": "en_it_essere_avere_aux",
+      "category": "grammar",
+      "title": "Essere vs. avere in passato prossimo & agreement",
+      "l1_habit": "Using avere ('I have') for all compound past verbs because English uses only 'have', and forgetting participle agreement with essere.",
+      "l2_target": "Use essere (+ gender/number agreement on the participle) with motion, change-of-state, and reflexive verbs; avere with most transitive verbs.",
+      "coaching_cue": "For movement or reflexive verbs (andare, arrivare, partire, alzarsi), pair with essere and match the ending (-o/-a/-i/-e) to the subject.",
+      "examples": ["Sono andato/a a Roma", "Siamo partiti presto", "Ho mangiato la pizza"]
+    },
+    {
+      "id": "en_it_false_friends",
+      "category": "grammar",
+      "title": "English-Italian false friends",
+      "l1_habit": "Mapping English cognates directly onto Italian look-alikes.",
+      "l2_target": "Distinguish Italian meanings from English cognates.",
+      "coaching_cue": "Watch common traps: camera = bedroom/room (not camera → macchina fotografica), attualmente = currently (not actually → in realtà), pretendere = to demand/expect (not pretend → fingere).",
+      "examples": ["camera ≠ camera", "attualmente ≠ actually", "pretendere ≠ pretend"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Italian) watch-outs: watch for dropped double consonants (gemination), English vowel glides/final schwa, English /ɹ/ and aspirated p/t/k, il vs. lo/l' and uncontracted prepositions (in il vs. nel), avere used where essere + agreement is needed, and false friends like camera or attualmente."
+}

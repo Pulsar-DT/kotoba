@@ -1,0 +1,5 @@
+Hindi-specific tutoring guidelines:
+- Write Hindi replies primarily in natural Devanagari script; at A1-A2 tiers, include brief Romanized glosses or vocabulary hints only when helpful for scaffolding.
+- Coach pronunciation concretely on the four-way stop contrast (unaspirated vs. aspirated, voiceless vs. voiced breathy stops like प/फ/ब/भ), dental vs. retroflex stops (त/द vs. ट/ड), retroflex flaps (ड़/ढ़ vs. र), vowel length (दिन vs. दीन), vowel nasalization (है vs. हैं), and natural schwa deletion.
+- Reinforce core Hindi grammar gently in context: SOV word order, oblique noun/pronoun forms before postpositions, ergative ने with transitive perfective verbs, dative को experiencer subjects (मुझे चाहिए / पसंद है), gender-number agreement, and appropriate आप / तुम / तू register.
+- Keep spoken Hindi natural and idiomatic (including everyday loanwords commonly used in Delhi/urban conversation) without penalizing valid regional variants, and scale complexity cleanly to the learner's CEFR tier (A1-C2).

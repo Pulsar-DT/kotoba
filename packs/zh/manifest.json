@@ -1,0 +1,24 @@
+{
+  "code": "zh",
+  "native_name": "中文",
+  "english_name": "Mandarin Chinese",
+  "script": "hanzi",
+  "rtl": false,
+  "whisper_lang": "zh",
+  "tts_lang_code": "z",
+  "tts_voices": [
+    "zf_xiaobei",
+    "zm_yunxi"
+  ],
+  "tiers": [
+    "HSK1",
+    "HSK2",
+    "HSK3",
+    "HSK4",
+    "HSK5",
+    "HSK6"
+  ],
+  "default_tier": "HSK1",
+  "annotator": "pypinyin",
+  "dictionary": "cc_cedict"
+}

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "fr001",
+    "word": "temps",
+    "reading": "temps",
+    "ipa": "/tɑ̃/",
+    "meaning": "time, weather",
+    "level": "A1",
+    "example": "Je n'ai pas le temps aujourd'hui.",
+    "example_reading": "Je n'ai pas le temps aujourd'hui."
+  },
+  {
+    "id": "fr002",
+    "word": "personne",
+    "reading": "personne",
+    "ipa": "/pɛʁsɔn/",
+    "meaning": "person",
+    "level": "A1",
+    "example": "C'est une personne très gentille.",
+    "example_reading": "C'est une personne très gentille."
+  },
+  {
+    "id": "fr003",
+    "word": "jour",
+    "reading": "jour",
+    "ipa": "/ʒuʁ/",
+    "meaning": "day",
+    "level": "A1",
+    "example": "Il fait beau ce jour-là.",
+    "example_reading": "Il fait beau ce jour-là."
+  },
+  {
+    "id": "fr004",
+    "word": "eau",
+    "reading": "eau",
+    "ipa": "/o/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "Je voudrais un verre d'eau, s'il vous plaît.",
+    "example_reading": "Je voudrais un verre d'eau, s'il vous plaît."
+  },
+  {
+    "id": "fr005",
+    "word": "maison",
+    "reading": "maison",
+    "ipa": "/mɛzɔ̃/",
+    "meaning": "house, home",
+    "level": "A1",
+    "example": "Notre maison est près de la gare.",
+    "example_reading": "Notre maison est près de la gare."
+  },
+  {
+    "id": "fr006",
+    "word": "travail",
+    "reading": "travail",
+    "ipa": "/tʁavaj/",
+    "meaning": "work, job",
+    "level": "A1",
+    "example": "Je vais au travail en train.",
+    "example_reading": "Je vais au travail en train."
+  },
+  {
+    "id": "fr007",
+    "word": "ami",
+    "reading": "ami",
+    "ipa": "/ami/",
+    "meaning": "friend",
+    "level": "A1",
+    "example": "Mon ami habite à Lyon.",
+    "example_reading": "Mon ami habite à Lyon."
+  },
+  {
+    "id": "fr008",
+    "word": "aller",
+    "reading": "aller",
+    "ipa": "/ale/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "Nous allons au marché ce matin.",
+    "example_reading": "Nous allons au marché ce matin."
+  },
+  {
+    "id": "fr009",
+    "word": "faire",
+    "reading": "faire",
+    "ipa": "/fɛʁ/",
+    "meaning": "to do, to make",
+    "level": "A1",
+    "example": "Qu'est-ce que tu veux faire ce soir ?",
+    "example_reading": "Qu'est-ce que tu veux faire ce soir ?"
+  },
+  {
+    "id": "fr010",
+    "word": "avoir",
+    "reading": "avoir",
+    "ipa": "/avwaʁ/",
+    "meaning": "to have",
+    "level": "A1",
+    "example": "J'ai une petite question.",
+    "example_reading": "J'ai une petite question."
+  },
+  {
+    "id": "fr011",
+    "word": "parler",
+    "reading": "parler",
+    "ipa": "/paʁle/",
+    "meaning": "to speak, to talk",
+    "level": "A1",
+    "example": "Je parle un peu français.",
+    "example_reading": "Je parle un peu français."
+  },
+  {
+    "id": "fr012",
+    "word": "manger",
+    "reading": "manger",
+    "ipa": "/mɑ̃ʒe/",
+    "meaning": "to eat",
+    "level": "A1",
+    "example": "On va manger à midi.",
+    "example_reading": "On va manger à midi."
+  },
+  {
+    "id": "fr013",
+    "word": "bon",
+    "reading": "bon",
+    "ipa": "/bɔ̃/",
+    "meaning": "good",
+    "level": "A1",
+    "example": "Ce pain est vraiment bon.",
+    "example_reading": "Ce pain est vraiment bon."
+  },
+  {
+    "id": "fr014",
+    "word": "nouveau",
+    "reading": "nouveau",
+    "ipa": "/nuvo/",
+    "meaning": "new",
+    "level": "A1",
+    "example": "Elle lit un nouveau livre.",
+    "example_reading": "Elle lit un nouveau livre."
+  },
+  {
+    "id": "fr015",
+    "word": "vouloir",
+    "reading": "vouloir",
+    "ipa": "/vulwaʁ/",
+    "meaning": "to want",
+    "level": "A1",
+    "example": "Je veux apprendre chaque jour.",
+    "example_reading": "Je veux apprendre chaque jour."
+  }
+]

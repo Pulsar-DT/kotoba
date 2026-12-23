@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ja001",
+    "word": "私",
+    "reading": "わたし",
+    "ipa": "/ɰataɕi/",
+    "meaning": "I, me",
+    "level": "N5",
+    "example": "私は学生です。",
+    "example_reading": "わたしはがくせいです。"
+  },
+  {
+    "id": "ja002",
+    "word": "人",
+    "reading": "ひと",
+    "ipa": "/çito/",
+    "meaning": "person",
+    "level": "N5",
+    "example": "あの人は先生です。",
+    "example_reading": "あのひとはせんせいです。"
+  },
+  {
+    "id": "ja003",
+    "word": "水",
+    "reading": "みず",
+    "ipa": "/midzɯ/",
+    "meaning": "water",
+    "level": "N5",
+    "example": "水を飲みます。",
+    "example_reading": "みずをのみます。"
+  },
+  {
+    "id": "ja004",
+    "word": "本",
+    "reading": "ほん",
+    "ipa": "/hoɴ/",
+    "meaning": "book",
+    "level": "N5",
+    "example": "毎日、本を読みます。",
+    "example_reading": "まいにち、ほんをよみます。"
+  },
+  {
+    "id": "ja005",
+    "word": "今日",
+    "reading": "きょう",
+    "ipa": "/kʲoː/",
+    "meaning": "today",
+    "level": "N5",
+    "example": "今日はいい天気ですね。",
+    "example_reading": "きょうはいいてんきですね。"
+  },
+  {
+    "id": "ja006",
+    "word": "時間",
+    "reading": "じかん",
+    "ipa": "/dʑikaɴ/",
+    "meaning": "time, hour",
+    "level": "N5",
+    "example": "今は時間がありません。",
+    "example_reading": "いまはじかんがありません。"
+  },
+  {
+    "id": "ja007",
+    "word": "行く",
+    "reading": "いく",
+    "ipa": "/ikɯ/",
+    "meaning": "to go",
+    "level": "N5",
+    "example": "明日、学校へ行きます。",
+    "example_reading": "あした、がっこうへいきます。"
+  },
+  {
+    "id": "ja008",
+    "word": "来る",
+    "reading": "くる",
+    "ipa": "/kɯɾɯ/",
+    "meaning": "to come",
+    "level": "N5",
+    "example": "友だちが家に来ます。",
+    "example_reading": "ともだちがいえにきます。"
+  },
+  {
+    "id": "ja009",
+    "word": "食べる",
+    "reading": "たべる",
+    "ipa": "/tabeɾɯ/",
+    "meaning": "to eat",
+    "level": "N5",
+    "example": "朝ごはんを食べました。",
+    "example_reading": "あさごはんをたべました。"
+  },
+  {
+    "id": "ja010",
+    "word": "見る",
+    "reading": "みる",
+    "ipa": "/miɾɯ/",
+    "meaning": "to see, to watch",
+    "level": "N5",
+    "example": "夜に映画を見ます。",
+    "example_reading": "よるにえいがをみます。"
+  },
+  {
+    "id": "ja011",
+    "word": "聞く",
+    "reading": "きく",
+    "ipa": "/kikɯ/",
+    "meaning": "to listen, to ask",
+    "level": "N5",
+    "example": "よく音楽を聞きます。",
+    "example_reading": "よくおんがくをききます。"
+  },
+  {
+    "id": "ja012",
+    "word": "話す",
+    "reading": "はなす",
+    "ipa": "/hanasɯ/",
+    "meaning": "to speak, to talk",
+    "level": "N5",
+    "example": "日本語を少し話します。",
+    "example_reading": "にほんごをすこしはなします。"
+  },
+  {
+    "id": "ja013",
+    "word": "大きい",
+    "reading": "おおきい",
+    "ipa": "/oːkiː/",
+    "meaning": "big, large",
+    "level": "N5",
+    "example": "大きい犬がいます。",
+    "example_reading": "おおきいいぬがいます。"
+  },
+  {
+    "id": "ja014",
+    "word": "新しい",
+    "reading": "あたらしい",
+    "ipa": "/ataɾaɕiː/",
+    "meaning": "new",
+    "level": "N5",
+    "example": "新しい靴を買いました。",
+    "example_reading": "あたらしいくつをかいました。"
+  },
+  {
+    "id": "ja015",
+    "word": "好き",
+    "reading": "すき",
+    "ipa": "/sɯki/",
+    "meaning": "liked, favorite",
+    "level": "N5",
+    "example": "私は日本の料理が好きです。",
+    "example_reading": "わたしはにほんのりょうりがすきです。"
+  }
+]

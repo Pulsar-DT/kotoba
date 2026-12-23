@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "في المقهى",
+    "en": "Ordering at a café",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "barista",
+    "learner_role": "customer",
+    "goal": "order Arabic coffee or mint tea with a pastry and ask for the bill",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "في السوق",
+    "en": "Shopping at the souq",
+    "level": "A1",
+    "register": "casual",
+    "tutor_role": "market vendor",
+    "learner_role": "shopper",
+    "goal": "ask the price of fresh fruit or spices, negotiate politely, and buy half a kilo",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "في التاكسي",
+    "en": "Taking a taxi",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "taxi driver",
+    "learner_role": "passenger",
+    "goal": "state your destination, confirm the fare or meter, and ask to stop near a landmark",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "في المطعم",
+    "en": "Dining at a restaurant",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "waiter",
+    "learner_role": "diner",
+    "goal": "ask about daily dishes and ingredients, order a full meal, and request the check",
+    "adult": false
+  }
+]

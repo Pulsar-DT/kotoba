@@ -1,0 +1,41 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Plain / Casual (タメ口)",
+      "when": "Close friends, family members, peers of the same age, or inner monologue.",
+      "markers": [
+        "dictionary verb endings (-る/-う)",
+        "plain past (-た/-だ)",
+        "copula だ / omitted copula",
+        "sentence-final particles よ, ね, な, かな",
+        "contracted forms (～てる, ～ちゃう, ～ない)"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite (丁寧語 / です・ます)",
+      "when": "Default everyday conversation with acquaintances, coworkers, strangers, and service staff.",
+      "markers": [
+        "-ます / -ません / -ました verb endings",
+        "です / ではありません copula",
+        "polite prefixes お- / ご- on common nouns",
+        "～てください requests",
+        "～でしょうか soft questions"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Honorific / Humble (敬語・改まり)",
+      "when": "Business clients, superiors, ceremonies, announcements, and formal customer service.",
+      "markers": [
+        "sonkeigo (いらっしゃる, おっしゃる, ご覧になる)",
+        "kenjougo (申す, いたす, 参る, 伺う)",
+        "～でございます copula",
+        "～ていただけますでしょうか requests",
+        "ございます / 存じます"
+      ]
+    }
+  ]
+}

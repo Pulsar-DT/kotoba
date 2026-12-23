@@ -1,0 +1,128 @@
+[
+  {
+    "id": "en_ship_sheep",
+    "contrast": "vowel_tense_lax",
+    "pattern": "vowel_tense_lax_i",
+    "a": {
+      "text": "ship",
+      "reading": "shɪp",
+      "ipa": "ʃɪp",
+      "meaning": "large boat"
+    },
+    "b": {
+      "text": "sheep",
+      "reading": "shiːp",
+      "ipa": "ʃiːp",
+      "meaning": "woolly farm animal"
+    },
+    "note": "Relax the tongue and keep /ɪ/ short in 'ship'; tense and lengthen /iː/ in 'sheep'."
+  },
+  {
+    "id": "en_bit_beat",
+    "contrast": "vowel_tense_lax",
+    "pattern": "vowel_tense_lax_i",
+    "a": {
+      "text": "bit",
+      "reading": "bɪt",
+      "ipa": "bɪt",
+      "meaning": "small piece / past of bite"
+    },
+    "b": {
+      "text": "beat",
+      "reading": "biːt",
+      "ipa": "biːt",
+      "meaning": "rhythm / to strike or win"
+    },
+    "note": "Contrast short, relaxed /ɪ/ in 'bit' with higher, longer /iː/ in 'beat'."
+  },
+  {
+    "id": "en_light_right",
+    "contrast": "r_l_liquid",
+    "pattern": "r_l_liquid",
+    "a": {
+      "text": "light",
+      "reading": "laɪt",
+      "ipa": "laɪt",
+      "meaning": "illumination / not heavy"
+    },
+    "b": {
+      "text": "right",
+      "reading": "raɪt",
+      "ipa": "ɹaɪt",
+      "meaning": "correct / opposite of left"
+    },
+    "note": "Touch the alveolar ridge with the tongue tip for /l/ in 'light'; curl or bunch the tongue back without touching for /ɹ/ in 'right'."
+  },
+  {
+    "id": "en_think_sink",
+    "contrast": "th_dental",
+    "pattern": "th_dental_voiceless",
+    "a": {
+      "text": "think",
+      "reading": "θɪŋk",
+      "ipa": "θɪŋk",
+      "meaning": "to use the mind / believe"
+    },
+    "b": {
+      "text": "sink",
+      "reading": "sɪŋk",
+      "ipa": "sɪŋk",
+      "meaning": "basin / to go under water"
+    },
+    "note": "Place the tongue tip lightly between the teeth for /θ/ in 'think'; keep the tongue behind the teeth for /s/ in 'sink'."
+  },
+  {
+    "id": "en_bat_bad",
+    "contrast": "final_consonants",
+    "pattern": "final_consonant_voicing",
+    "a": {
+      "text": "bat",
+      "reading": "bæt",
+      "ipa": "bæt",
+      "meaning": "flying mammal / sports club"
+    },
+    "b": {
+      "text": "bad",
+      "reading": "bæd",
+      "ipa": "bæd",
+      "meaning": "not good"
+    },
+    "note": "Clip the vowel short before voiceless /t/ in 'bat'; lengthen /æ/ before voiced /d/ in 'bad'."
+  },
+  {
+    "id": "en_live_leave",
+    "contrast": "vowel_tense_lax",
+    "pattern": "vowel_tense_lax_i",
+    "a": {
+      "text": "live",
+      "reading": "lɪv",
+      "ipa": "lɪv",
+      "meaning": "to reside / be alive"
+    },
+    "b": {
+      "text": "leave",
+      "reading": "liːv",
+      "ipa": "liːv",
+      "meaning": "to depart / go away"
+    },
+    "note": "Keep 'live' (verb) relaxed and brief with /ɪ/; stretch 'leave' with tense /iː/."
+  },
+  {
+    "id": "en_record_n_record_v",
+    "contrast": "word_stress",
+    "pattern": "word_stress_shift",
+    "a": {
+      "text": "record (n)",
+      "reading": "RE-cord",
+      "ipa": "ˈɹɛkərd",
+      "meaning": "a documented account or vinyl disc"
+    },
+    "b": {
+      "text": "record (v)",
+      "reading": "re-CORD",
+      "ipa": "ɹɪˈkɔːrd",
+      "meaning": "to capture audio, video, or data"
+    },
+    "note": "Stress the first syllable for the noun (RE-cord) and the second syllable for the verb (re-CORD)."
+  }
+]

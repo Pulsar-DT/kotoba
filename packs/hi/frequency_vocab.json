@@ -1,0 +1,152 @@
+[
+  {
+    "id": "hi001",
+    "word": "नमस्ते",
+    "reading": "namaste",
+    "ipa": "/nəməsteː/",
+    "meaning": "hello; greetings",
+    "level": "A1",
+    "example": "नमस्ते, आप कैसे हैं?",
+    "example_reading": "Namaste, āp kaise haiṁ?"
+  },
+  {
+    "id": "hi002",
+    "word": "धन्यवाद",
+    "reading": "dhanyavād",
+    "ipa": "/d̪ʰənjəʋaːd̪/",
+    "meaning": "thank you",
+    "level": "A1",
+    "example": "आपकी मदद के लिए धन्यवाद।",
+    "example_reading": "Āpkī madad ke lie dhanyavād."
+  },
+  {
+    "id": "hi003",
+    "word": "कृपया",
+    "reading": "kr̥payā",
+    "ipa": "/krɪpəjaː/",
+    "meaning": "please",
+    "level": "A1",
+    "example": "कृपया धीरे बोलिए।",
+    "example_reading": "Kr̥payā dhīre bolie."
+  },
+  {
+    "id": "hi004",
+    "word": "हाँ",
+    "reading": "hāṁ",
+    "ipa": "/ɦɑ̃ː/",
+    "meaning": "yes",
+    "level": "A1",
+    "example": "हाँ, मुझे यह पसंद है।",
+    "example_reading": "Hāṁ, mujhe yah pasand hai."
+  },
+  {
+    "id": "hi005",
+    "word": "नहीं",
+    "reading": "nahīṁ",
+    "ipa": "/nəɦĩː/",
+    "meaning": "no; not",
+    "level": "A1",
+    "example": "नहीं, मुझे चाय नहीं चाहिए।",
+    "example_reading": "Nahīṁ, mujhe cāy nahīṁ cāhie."
+  },
+  {
+    "id": "hi006",
+    "word": "मैं",
+    "reading": "maiṁ",
+    "ipa": "/mɛ̃ː/",
+    "meaning": "I",
+    "level": "A1",
+    "example": "मैं भारत से हूँ।",
+    "example_reading": "Maiṁ Bhārat se hūṁ."
+  },
+  {
+    "id": "hi007",
+    "word": "आप",
+    "reading": "āp",
+    "ipa": "/aːp/",
+    "meaning": "you (polite/formal)",
+    "level": "A1",
+    "example": "आप कहाँ रहते हैं?",
+    "example_reading": "Āp kahāṁ rahte haiṁ?"
+  },
+  {
+    "id": "hi008",
+    "word": "है",
+    "reading": "hai",
+    "ipa": "/ɦɛː/",
+    "meaning": "is",
+    "level": "A1",
+    "example": "यह मेरा घर है।",
+    "example_reading": "Yah merā ghar hai."
+  },
+  {
+    "id": "hi009",
+    "word": "अच्छा",
+    "reading": "acchā",
+    "ipa": "/ətʃtʃʰaː/",
+    "meaning": "good; okay",
+    "level": "A1",
+    "example": "आज मौसम बहुत अच्छा है।",
+    "example_reading": "Āj mausam bahut acchā hai."
+  },
+  {
+    "id": "hi010",
+    "word": "जाना",
+    "reading": "jānā",
+    "ipa": "/dʒaːnaː/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "मुझे बाज़ार जाना है।",
+    "example_reading": "Mujhe bāzār jānā hai."
+  },
+  {
+    "id": "hi011",
+    "word": "आना",
+    "reading": "ānā",
+    "ipa": "/aːnaː/",
+    "meaning": "to come",
+    "level": "A1",
+    "example": "कल मेरे घर आइए।",
+    "example_reading": "Kal mere ghar āie."
+  },
+  {
+    "id": "hi012",
+    "word": "खाना",
+    "reading": "khānā",
+    "ipa": "/kʰaːnaː/",
+    "meaning": "to eat; food",
+    "level": "A1",
+    "example": "आप क्या खाना चाहेंगे?",
+    "example_reading": "Āp kyā khānā cāheṁge?"
+  },
+  {
+    "id": "hi013",
+    "word": "पीना",
+    "reading": "pīnā",
+    "ipa": "/piːnaː/",
+    "meaning": "to drink",
+    "level": "A1",
+    "example": "मैं सुबह पानी पीता हूँ।",
+    "example_reading": "Maiṁ subah pānī pītā hūṁ."
+  },
+  {
+    "id": "hi014",
+    "word": "पानी",
+    "reading": "pānī",
+    "ipa": "/paːniː/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "मुझे एक गिलास पानी दीजिए।",
+    "example_reading": "Mujhe ek gilās pānī dījie."
+  },
+  {
+    "id": "hi015",
+    "word": "क्या",
+    "reading": "kyā",
+    "ipa": "/kjaː/",
+    "meaning": "what",
+    "level": "A1",
+    "example": "आपका नाम क्या है?",
+    "example_reading": "Āpkā nām kyā hai?"
+  }
+]

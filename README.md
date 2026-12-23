@@ -1,10 +1,6 @@
-# Kotoba — a local Japanese tutor
+# Kotoba — Multi-Language AI Tutor
 
-Kotoba is a small local LLM fine-tuned to teach Japanese, plus the speech stack and touch UI needed to actually practise with it:
-
-- **Practice conversations**: 90 roleplay scenarios (JLPT N5–N3) or free chat. The tutor stays in character, replies in short natural Japanese, translates, and corrects your Japanese in a structured card.
-- **Speak & correct**: Whisper transcribes what you said, a Japanese speech model checks every mora, and acoustic checks measure small っ, long vowels and rhythm. You get a score, a per-mora strip, concrete physical hints (how to move your tongue/lips), and an English coaching note.
-- **Runs locally**: llama.cpp (Vulkan), whisper.cpp (Vulkan), Kokoro TTS and wav2vec2 all run on your own hardware. The phone talks to the desktop backend on the LAN or an SSH forward.
+Kotoba is an AI language tutor with a FastAPI speech/tool-calling backend and native Rust clients for Linux desktop/phone (GPUI) and Android (Dioxus Mobile). Japanese is the flagship language with mora-level acoustic analysis and offline JMdict lookup, alongside **12 validated Tier-1 language packs** (`ja`, `en`, `es`, `fr`, `it`, `pt`, `zh`, `ko`, `de`, `hi`, `ru`, `ar`) and **12 pair overlays** under `packs/pairs/` with **multi-pair isolation** so you can study multiple source/target language pairs at once without mixing vocab, weak spots, or notes.
 
 | Welcome | Roleplay corrections | Pronunciation coaching |
 | --- | --- | --- |
@@ -14,117 +10,178 @@ Kotoba is a small local LLM fine-tuned to teach Japanese, plus the speech stack 
 | --- | --- | --- |
 | ![](docs/screens/phone-welcome.png) | ![](docs/screens/phone-scenarios.png) | ![](docs/screens/phone-roleplay.png) |
 
-## Architecture
+## Core Features
+
+- **Native OpenAI tool calling + BYO-LLM**: Runs an agent loop (up to 5 rounds) using native OpenAI `tools` / `tool_calls` scoped to the active mode (no JSON-in-content fallback). Point it at local `llama.cpp`, Ollama, OpenRouter, or OpenAI via env vars or `PUT /api/config/llm`. See [Tool-Calling Spec](docs/tool-calling-spec.md).
+- **Living per-pair tutor notes**: The tutor and learner maintain persistent, pair-isolated notes (`save_pair_note` / `delete_pair_note`) in SQLite alongside tracked error patterns and proficiency tiers.
+- **Practice modes**:
+  - **Chat & Roleplays**: 90 structured roleplay scenarios or free talk, returning in-character replies, translations, structured corrections, and tips.
+  - **Pronunciation**: Pluggable analyzer selected by `KOTOBA_PRON_BACKEND=wav2vec2|prosodic_ipa` (`wav2vec2` for Japanese mora/CTC forced alignment + acoustic checks; `prosodic_ipa` for multi-language phoneme/prosody feedback).
+  - **Reading Aloud (120s)**: Tutor-generated level-appropriate passages with up to 120-second audio capture (`MAX_AUDIO_SECONDS = 120`), segment highlighting, and fluency feedback.
+  - **Bidirectional Live Translator (Sight & Listening Interpreter)**: `en_to_ja` / `ja_to_en` (and pair-adapted) prompts in sight or listening-only mode, graded on accuracy and naturalness (`0–100`) with missing-nuance feedback.
+  - **Vocab SM-2 SRS + offline JMdict**: Spaced-repetition deck with implicit review grading during chat/drills and offline JMdict + `pykakasi` enrichment for Japanese.
+- **Pluggable TTS with language enforcement**: Supports `kokoro`, `qwen3_tts`, `cosyvoice`, `chatterbox`, `piper`, and `openai_compat`, enforcing compatibility between the active backend and target language (`GET/PUT /api/config/tts`). Includes the standalone/sidecar `kotoba-voice` server (`server/voice_server.py`, `Dockerfile.voice`) for **NVIDIA CUDA**, **AMD ROCm**, **Apple Silicon Metal** (`scripts/run-voice-native.sh`), or **CPU**. See [TTS Backends Guide](docs/tts-backends.md).
+
+## Architecture & Clients
 
 ```
-┌────────────────────────────┐        HTTP/JSON        ┌──────────────────────────────────────────────┐
-│ Kotoba GPUI app            │  ───────────────────▶   │ FastAPI backend  :8765                       │
-│ (desktop + Denial phone)   │  ◀───────────────────   │                                              │
-│ denial-look-gpui materials │   JSON + WAV(base64)    │  tutor    llama.cpp :8088  Kotoba-2B Q4_K_M  │
-│ pw-record / pw-play        │                         │  ASR      whisper.cpp :8178 large-v3-turbo   │
-└────────────────────────────┘                         │  pron     wav2vec2-hiragana + acoustics       │
-                                                       │  TTS      Kokoro-82M Japanese voices          │
-                                                       └──────────────────────────────────────────────┘
+┌───────────────────────────────┐        HTTP/JSON        ┌───────────────────────────────────────────────┐
+│ Rust Clients                  │  ───────────────────▶   │ server/ (FastAPI :8765 + SQLite data/kotoba.db)│
+│  • app/ (GPUI desktop/Denial) │  ◀───────────────────   │  • LLM: llama.cpp / Ollama / OpenRouter / OpenAI│
+│  • android/ (Dioxus Mobile)   │   JSON + WAV (base64)   │  • ASR: whisper.cpp (:8178)                   │
+│  shared crate: kotoba-client/ │                         │  • Pron: wav2vec2 | prosodic_ipa              │
+└───────────────────────────────┘                         │  • TTS: in-process Kokoro or kotoba-voice     │
+                                                          └───────────────────────────────────────────────┘
 ```
 
-Everything is local: no cloud APIs, no API keys. On the phone the app is a native Rust/GPUI binary using Denial's `denial-look` glass/island/chip toolkit. (GPUI here targets Linux/Wayland; "mobile" means Denial's Linux phones, not iOS/Android.)
+- **`server/`**: FastAPI backend (`server/main.py`) backed by SQLite (`data/kotoba.db`, overridable via `KOTOBA_DB_PATH`), declarative language packs (`server/packs.py`), tool executor (`server/tools.py`), SM-2 SRS (`server/srs.py`), offline dictionary (`server/dictionary.py`), ASR (`server/asr.py`), pronunciation backends (`server/pron_backend.py`, `server/pronunciation.py`), TTS (`server/tts.py`), and `server/voice_server.py`.
+- **`kotoba-client/`**: Shared, renderer-agnostic Rust HTTP/API client and state/model definitions consumed by both UI shells.
+- **`app/`**: GPUI desktop and Denial Linux/Wayland phone shell (`kotoba-gpui`) using vendored `denial-look` and `denial-look-gpui`. Expects a sibling checkout of Denial's patched GPUI fork at `../gpui-ashare` (see [Cargo.toml](Cargo.toml)).
+- **`android/`**: Pure-Rust Dioxus Mobile Android client (`kotoba-android`) built via `scripts/build-android.sh`.
 
-## Quick start (desktop)
+## Quickstarts
+
+### 1. Local Server
 
 ```sh
-cd ~/kotoba
-scripts/run_server.sh          # backend on :8765; starts llama-server + whisper-server if needed
+scripts/run_server.sh          # FastAPI on :8765; auto-starts local llama-server (:8088) & whisper-server if needed
 ```
 
-Then run the app from this repository (a standalone Cargo workspace):
+Override defaults for BYO-LLM or pronunciation backend as needed:
 
 ```sh
-cd ~/kotoba
+KOTOBA_SPAWN_LLM=0 \
+KOTOBA_LLM_URL=https://api.openai.com/v1 \
+KOTOBA_LLM_MODEL_NAME=gpt-4o-mini \
+KOTOBA_LLM_API_KEY=sk-... \
+KOTOBA_PRON_BACKEND=prosodic_ipa \
+scripts/run_server.sh
+```
+
+A systemd user unit is available in `packaging/kotoba.service`.
+
+### 2. Docker Compose (`docker-compose.yml` & `docker-compose.voice.yml`)
+
+Run the main server (CPU, `--profile gpu` for NVIDIA, `--profile gpu-amd` for ROCm), optionally with local `llama-server` (`--profile local-llm`) and a `kotoba-voice` sidecar (`--profile voice`, `--profile voice-gpu`, or `--profile voice-amd`):
+
+```sh
+# Main server + NVIDIA GPU voice sidecar:
+KOTOBA_LLM_API_KEY=sk-... \
+KOTOBA_TTS_BACKEND=openai_compat \
+KOTOBA_TTS_URL=http://kotoba-voice-gpu:8880/v1 \
+  docker compose --profile voice-gpu up -d --build
+```
+
+Or run `kotoba-voice` standalone on another machine via `docker-compose.voice.yml` (or natively on macOS Apple Silicon for Metal/MPS):
+
+```sh
+# NVIDIA CUDA / AMD ROCm / CPU standalone voice container:
+VOICE_BACKEND=qwen3_tts VOICE_EXTRA=qwen3_tts VOICE_API_KEY=my-secret \
+  docker compose -f docker-compose.voice.yml --profile gpu up -d --build
+# (use --profile gpu-amd for AMD ROCm, or omit --profile for CPU Kokoro/Piper)
+
+# Apple Silicon (Metal / MPS):
+VOICE_BACKEND=qwen3_tts VOICE_DEVICE=mps VOICE_API_KEY=my-secret \
+  ./scripts/run-voice-native.sh
+```
+
+### 3. GPUI Desktop / Denial Phone App
+
+```sh
 cargo run --release -p kotoba-gpui
 ```
 
-The workspace expects a sibling checkout of Denial's patched GPUI fork at `../gpui-ashare` (see `Cargo.toml`); `denial-look` and `denial-look-gpui` are vendored under `vendor/`.
-
-The backend spawns:
-
-| Service | Default | Notes |
-| --- | --- | --- |
-| llama.cpp tutor | `127.0.0.1:8088` | `models/gguf/kotoba-2b-q4_k_m.gguf`, alias `kotoba`, 4k context, Vulkan |
-| whisper.cpp ASR | `127.0.0.1:8178` | `models/whisper/ggml-large-v3-turbo-q5_0.bin`, language `ja` |
-| FastAPI | `0.0.0.0:8765` | serves the app and all endpoints |
-
-A systemd user unit is in `packaging/kotoba.service`:
+To build/install on a Denial phone (aarch64 Linux/Wayland) or push a binary over SSH:
 
 ```sh
-cp packaging/kotoba.service ~/.config/systemd/user/kotoba.service
-systemctl --user daemon-reload
-systemctl --user enable --now kotoba.service
+# On the phone (with ../gpui-ashare present):
+cargo build --release -p kotoba-gpui
+sudo install -Dm755 target/release/kotoba-gpui /usr/lib/kotoba-gpui/kotoba-gpui
+sudo install -Dm644 app/packaging/io.github.coffeecode3d.Kotoba.desktop /usr/share/applications/
+sudo install -Dm644 app/packaging/io.github.coffeecode3d.Kotoba.png /usr/share/icons/hicolor/512x512/apps/
+
+# Or from desktop:
+scripts/install_phone.sh /path/to/kotoba-gpui-aarch64 root@<phone>
 ```
 
-## API
+Settings live in `~/.config/kotoba/settings.json` (set `"server_url": "http://<host-ip>:8765"`, or forward `127.0.0.1:8765` over SSH).
 
-| Endpoint | Body | Returns |
-| --- | --- | --- |
-| `GET /health` | – | component status (LLM/ASR/TTS/pronunciation) |
-| `GET /api/config`, `GET /api/scenarios` | – | voices, levels, 90 scenarios |
-| `POST /api/chat` | `{messages, scenario?, speak, voice, temperature?}` | `{reply, translation, corrections[{you_said,better,why}], tip, reading, romaji, assistant_json, audio_wav_b64, audio_ms}` |
-| `POST /api/correct` | `{text, level?, speak?, voice?}` | same teacher shape |
-| `POST /api/tts` | `{text, voice?, speed?}` | `audio/wav` bytes |
-| `POST /api/speech/chat` | `{audio_b64, messages, scenario?, speak, voice}` | transcript, ASR confidence, pronunciation report, teacher reply (with audio) |
-| `POST /api/pronounce` | `{audio_b64, target, voice?}` | transcript, score, mora strip, issues (with ms measurements), fluency, coach reply |
-| `POST /api/transcribe` | multipart `file` or raw audio | ASR + free-mode pronunciation report |
+### 4. Android Client
 
-Messages from the client are OpenAI-style roles. Assistant history should be the `assistant_json` string returned previously, so the model sees its own JSON format.
+Requires `dx` (`cargo install dioxus-cli`), `ANDROID_HOME`, and `ANDROID_NDK_HOME`:
 
-### The JSON contract
-
-The model always replies with one compact object (enforced by a JSON response format at inference):
-
-```json
-{
-  "reply": "はい、承りました。ホットコーヒーですね。サイズはどれにしますか？",
-  "translation": "Yes, got it. Hot coffee, right? What size would you like?",
-  "corrections": [],
-  "tip": ""
-}
+```sh
+ANDROID_HOME="$HOME/Android/Sdk" \
+ANDROID_NDK_HOME="$HOME/Android/Sdk/ndk/<version>" \
+./scripts/build-android.sh
 ```
 
-- Conversation `reply` = in-character Japanese; explanations/pronunciation coaching `reply` = English.
-- `corrections` only contains real errors. `you_said == better` entries are rejected by both the data builder and server.
-- `reading`/`romaji` are added by the server (pykakasi) for display and are not generated by the model.
+### 5. Language Pack Validation
 
-## Model
+Validate all 12 language packs under `packs/<lang>/` and pair overlays under `packs/pairs/*.json`:
+
+```sh
+python scripts/validate_pack.py
+```
+
+### 6. Synthetic Tool-Calling Dataset Generation
+
+Generate OpenAI chat-template JSONL trajectories across all 5 modes (`chat`, `pronunciation`, `reading`, `translation`, `vocab_review`) executed against a real temporary `KotobaDB`, `JapaneseDictionary`, and `ToolExecutor`:
+
+```sh
+# Offline smoke test (deterministic mock teacher, zero API calls):
+python train/gen_tool_data.py --dry-run --count 10 --out /tmp/kotoba_tool_dryrun.jsonl
+
+# Live teacher generation against an OpenAI-compatible endpoint:
+OPENAI_API_KEY=... python train/gen_tool_data.py \
+  --base-url https://api.openai.com/v1 \
+  --model gpt-4o-mini \
+  --count 200 --concurrency 8 --out data/gen/tool_trajectories.jsonl
+```
+
+## Documentation & Key Endpoints
+
+- **Specs & Guides**:
+  - [Tool-Calling Specification](docs/tool-calling-spec.md) — native OpenAI `tools`/`tool_calls` contract, mode-scoped tool catalog, error taxonomy, and `[Learner Context]` injection.
+  - [TTS Backends Guide](docs/tts-backends.md) — `kotoba-voice` sidecar/standalone setup and backend configuration (`kokoro`, `qwen3_tts`, `cosyvoice`, `chatterbox`, `piper`, `openai_compat`).
+- **Core API Routes** (`server/main.py`):
+  - Health & Config: `GET /health`, `GET /api/config`, `GET /api/packs`, `GET/PUT /api/config/llm`, `GET/PUT /api/config/tts`
+  - Sessions & Chat: `GET/POST /api/sessions`, `POST /api/chat`, `POST /api/correct`, `POST /api/speech/chat`
+  - Pronunciation & Reading: `POST /api/pronounce`, `POST /api/reading/generate`, `POST /api/reading/evaluate`, `POST /api/transcribe`
+  - Live Translator: `POST /api/translate/generate`, `POST /api/translate/evaluate`
+  - Vocab, Dictionary & Progress: `GET/POST /api/vocab`, `GET /api/vocab/due`, `POST /api/vocab/review`, `POST /api/vocab/drill`, `GET /api/dictionary/lookup`, `GET /api/progress`, `POST /api/progress/pair`, `GET/POST /api/progress/notes`, `DELETE /api/progress/notes/{note_id}`, `POST /api/tts`
+
+## Speech & Pronunciation Details
+
+- **ASR**: Whisper (`large-v3-turbo` q5_0 by default) via local `whisper.cpp` server (`:8178`), supporting language-specific transcription configured per pack.
+- **Japanese `wav2vec2` backend (`server/pronunciation.py`)**:
+  1. Runs `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (CTC, 86-token hiragana vocabulary) on the audio.
+  2. Derives target reading via `pykakasi` and splits into mora (`きょ`, `っ`, `ん`, `ー`, …).
+  3. Combines Levenshtein transcript alignment, CTC Viterbi forced alignment, and 10 ms RMS acoustic checks (small `っ` silent closure, long-vowel duration, rhythm CV, speech rate) into a structured analyzer report passed to the coach LLM.
+- **Multilingual `prosodic_ipa` backend (`server/pron_backend.py`)**: Provides cross-language phoneme/prosody alignment for non-Japanese packs when `KOTOBA_PRON_BACKEND=prosodic_ipa`.
+
+## Local 2B Model Training & Evaluation
+
+Kotoba also includes training scripts for a compact local Japanese tutor GGUF (`kotoba-2b-q4_k_m.gguf`) fine-tuned from `huihui-ai/Huihui-Qwen3.5-2B-abliterated`:
 
 | | |
 | --- | --- |
-| Base | `huihui-ai/Huihui-Qwen3.5-2B-abliterated` (Apache-2.0, Qwen3.5-2B fine-tuning base) |
-| Adapter | LoRA r=16, α=32, dropout 0.05, all attention + MLP + gated-delta-net projections (16.8M trainable, 0.89%) |
+| Base | `huihui-ai/Huihui-Qwen3.5-2B-abliterated` (Apache-2.0) |
+| Adapter | LoRA r=16, α=32, dropout 0.05, attention + MLP + gated-delta-net projections (16.8M trainable, 0.89%) |
 | Precision | bf16 base, AdamW, cosine LR 1.5e-4, grad checkpointing, batch 1 × grad accumulation 16, max len 864 |
-| Merged export | `models/kotoba-merged` → f16 GGUF → `Q4_K_M` (phone/default, 1.3 GB) and `Q8_0` (desktop) |
-| Context | 4096 in the server |
+| Merged export | `models/kotoba-merged` → f16 GGUF → `Q4_K_M` (1.3 GB) / `Q8_0` |
 
-### Training data
+### Training data (`train/build_dataset.py`)
 
-Built by `train/build_dataset.py` from four sources:
+2,744 raw examples (2,588 train / 156 grouped eval in `data/eval.jsonl`; 2,497 train / 155 eval kept at max length 864):
 
-| Category | Source | Train / eval | Purpose |
-| --- | --- | --- | --- |
-| `dialogue` | 90 synthetic roleplays × 4 turns, generated by a local Qwen3.8-27B teacher, with rule-injected learner errors | 320 / 40 | in-character conversation, translation, corrections, tips |
-| `correction_gold` | `huytd189/japanese-grammar-correction` (2,036 rows, BSD-3-Clause-Clear) | 1,936 / 100 | broad grammar, particles, keigo, punctuation, register |
-| `meta` | 58 hand-written explanations: 26 core grammar topics + 32 pronunciation, usage and culture entries | 54 / 4 | accurate tutoring voice and consistent coaching style |
-| `pron` | 30 analyzer-report → coaching examples | 26 / 4 | grounded pronunciation feedback |
-| `general_ja` | 260 samples from `CausalLM/GPT-4-Self-Instruct-Japanese` (CC-BY-4.0) | 252 / 8 | keeps general Japanese ability/format from collapsing |
-
-Total: 2,744 examples (2,588 train / 156 eval). After tokenization with max length 864, 2,497 train and 155 eval sequences are kept (long general-Japanese answers are skipped, and the oldest turns of long dialogues are dropped first).
-
-Bulk-generated grammar explanations from the 27B teacher were **not** used as training targets: spot-checking found too many subtle factual mistakes (particle rules, verb groups, pitch accent). They remain in `data/gen/meta/` for reference only; `train/build_dataset.py` reads `data/curated_meta.json` instead.
-
-Held-out splits are grouped (whole dialogues, not turns) and stored in `data/eval.jsonl`.
-
-### Reproduce training
+- `dialogue` (320 / 40): 90 synthetic roleplays × 4 turns with rule-injected learner errors
+- `correction_gold` (1,936 / 100): `huytd189/japanese-grammar-correction` (BSD-3-Clause-Clear)
+- `meta` (54 / 4): 58 hand-written explanations from `data/curated_meta.json`
+- `pron` (26 / 4): 30 analyzer-report → coaching examples (`KOTOBA_PRON_TEMPLATES=1` adds deterministic templates via `train/gen_pron_templates.py`)
+- `general_ja` (252 / 8): `CausalLM/GPT-4-Self-Instruct-Japanese` (CC-BY-4.0)
 
 ```sh
-cd ~/kotoba
 source .venv/bin/activate
 python train/build_dataset.py
 python train/tokenize_data.py --max-len 864
@@ -132,140 +189,40 @@ python train/train_lora.py --epochs 1 --lr 1.5e-4 --grad-accum 16 --save-every 1
 scripts/export_gguf.sh models/kotoba-merged
 ```
 
-The raw dialogue/meta/pron generator is `train/gen_data.py` (resumable; talks to a teacher model at `$TEACHER_URL`, default `http://127.0.0.1:8092/v1`). Training logs are written to `logs/train_log*.jsonl`.
+### Evaluation (`train/eval_model.py --max-eval 40`)
 
-`train/gen_pron_templates.py` can write deterministic analyzer-grounded coaching examples for an optional pron-heavy follow-up pass; set `KOTOBA_PRON_TEMPLATES=1` when running `build_dataset.py` to include them. They were not part of the v1 dataset above.
-
-## Speech and pronunciation
-
-### ASR
-Whisper `large-v3-turbo` q5_0 through a local whisper.cpp server on Vulkan. The transcript is used for chat, for correction, and as one of two inputs to pronunciation scoring.
-
-### Pronunciation analyzer (`server/pronunciation.py`)
-1. `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (CTC, 86-token hiragana vocabulary) runs on the audio.
-2. The target reading comes from pykakasi (kanji → hiragana); mora are split into consonant+vowel units (きょ, っ, ん, ー, …).
-3. **Transcript evidence**: Whisper's kana reading is aligned to the target with Levenshtein alignment. Dropped/changed mora become issues via context-aware classification (ら行, つ, ふ, ん, long vowels, small っ, yōon, generic substitution).
-4. **CTC forced alignment**: Viterbi alignment of the target kana gives posterior-weighted mora centres and a per-mora clarity score. If Whisper heard the target correctly, a CTC blind spot (commonly っ or a long vowel) is not treated as a learner error.
-5. **Acoustic checks**: from 10 ms RMS frames, each small っ is checked for a real silent closure between its neighbours (clipping it below 0.82 base mora is flagged, high below 0.45); long vowels are measured across the neighbouring mora centres and flagged below 82% of two base mora. Rhythm variation (CV of normal mora intervals) and speech rate are reported separately.
-6. The report goes to the LLM as structured analyzer data, and the coach prompt forbids inventing scores not in the report. If the LLM is unavailable the UI falls back to the top analyzer hint.
-
-This is a real signal-based coach, not an exam-grade pronunciation certificate; pitch accent is shown in hints and taught in the meta answers, but automatic pitch-accent scoring is intentionally not claimed.
-
-### TTS
-Kokoro-82M Japanese voices via `kokoro`/`misaki[ja]`: `jf_alpha` (default), `jm_kumo`, `jf_nezumi`, `jf_tebukuro`, `jf_gongitsune`. Audio is cached in memory on the server; the app saves WAVs under `$XDG_RUNTIME_DIR/kotoba/` for `pw-play`.
-
-## Evaluation
-
-Protocol: `train/eval_model.py --max-eval 40` against each GGUF on llama.cpp with the same 40 held-out examples per category plus 10 open-ended probes. `correction_accuracy` is the fraction of held-out gold correction items whose expected error span is contained in a predicted correction.
-
-| Model | JSON valid | Schema complete | Correction accuracy | False positives on correct | Avg chars on 10 open-ended probes |
+| Model | JSON valid | Schema complete | Correction accuracy | False positives on correct | Avg chars (10 open probes) |
 | --- | --- | --- | --- | --- | --- |
 | Base Qwen3.5-2B | 0.990 | 0.865 | 0.028 | 1 | 94 |
 | Step 50 (early) | 0.969 | 0.938 | 0.389 | 2 | 390 |
 | Final (156 steps, Q4_K_M) | 1.000 | 0.990 | 0.500 | 2 | 522 |
 
-Per-category (final, JSON valid / schema complete):
+Training completed 156/156 steps in 60.1 min on an RX 6900 XT (7.2 GB peak VRAM; eval loss 0.5258 → 0.4784 → 0.4629). The 2B model is fast for guided dialogue and formatting analyzer reports, though explanation-heavy tutoring and multi-language tool calling benefit from larger local models (e.g. Gemma 4 26B A4B GGUF with `KOTOBA_LLM_ARGS="--reasoning-budget 0"`) or cloud OpenAI-compatible models.
 
-| Category | n | JSON valid | Schema | Notes |
-| --- | --- | --- | --- | --- |
-| `dialogue` | 40 | 1.000 | 0.975 | stays in character, 0.52 s/call |
-| `correction_gold` | 40 | 1.000 | 1.000 | 50% error-span containment; 2 false positives on already-correct inputs |
-| `pron` | 4 | 1.000 | 1.000 | grounded format learned, but sound advice can still be wrong |
-| `meta` | 4 | 1.000 | 1.000 | format good, factual content unreliable (see limits) |
-| `general_ja` | 8 | 1.000 | 1.000 | general Japanese not collapsed |
-
-Training: 156/156 optimizer steps in 60.1 min on an RX 6900 XT (peak 7.2 GB VRAM, ~22–25 s/step). Eval loss fell 0.5258 (step 50) → 0.4784 (step 100) → 0.4629 (step 150, best). Logs: `logs/eval_base.json`, `logs/eval_early50.json`, `logs/eval_tuned.json`, `logs/train_summary.json`. Early/base runs used a 520-token cap, which truncated some long `general_ja`/`pron` answers; final eval and the server use 768 tokens.
-
-### Honest limits of the 2B
-
-The final 2B has learned the output contract, dialogue voice and correction shape very well — JSON validity is 100%, schema completeness 99%, and it is fast enough for a phone. It is also **at its practical limit** for factual tutoring at this scale:
-
-- Only half of held-out gold error spans are caught, and it still invents 2 corrections on already-correct sentences.
-- Open-ended facts are unreliable: in the probe set it mistranslated common phrases, gave wrong meanings for casual slang, and in pronunciation coaching said the particle を is "silent" (it is pronounced *o*). A 2B trained on ~2.5k examples does not have the capacity or breadth to be trusted as an encyclopedia; it is best used for guided conversation/roleplay and as a formatter over the pronunciation analyzer.
-- A larger desktop model (below) is the right place for explanation-heavy work.
-
-## Desktop model: Gemma 4 26B A4B
-
-For the desktop/server brain the intended upgrade is **Gemma 4 26B A4B** (MoE, 30 layers, 128 experts top-8, 262k context), using the community fine-tune `huihui-ai/Huihui-gemma-4-26B-A4B-it-abliterated` (Apache-2.0).
-
-**Training status: no Gemma fine-tune has been trained.** The 2B model above is the only model trained in this repo. What runs for the desktop 26B option is the pre-quantized community GGUF, used for inference only.
-
-Why 26B was not trained here:
-
-- The bf16 weights are ~52 GB and do not fit on the 16 GB RX 6900 XT for full fine-tuning. QLoRA is also not practical on this box: bitsandbytes 4-bit works on ROCm in this environment, but transformers' Gemma 4 MoE experts are raw parameters rather than `Linear` layers, and Unsloth's guidance is >40 GB for 26B-A4B LoRA (MoE QLoRA not recommended). Training a 26B adapter would need a bigger GPU (or a custom expert-quantized trainer, which this repo does not implement).
-- A pre-quantized GGUF was downloaded separately for inference: `gemma-4-26B-A4B-it-UD-IQ4_XS.gguf` (~13.4 GB) from `groxaxo/Huihui-gemma-4-26B-A4B-it-abliterated-GGUF`. It fits the 16 GB desktop GPU and serves at ~1.5–2 s per reply (thinking disabled).
-- On the same held-out eval: JSON valid 1.0, schema complete 1.0; open-ended answers are far more accurate than the 2B. On `correction_gold` it marked many error-containing sentences as already natural (0/36 expected corrections flagged), so it is much more permissive than the tuned 2B; prompt tuning or a future fine-tune would be needed to make it a strict corrector.
-- The backend is model-agnostic. Stop the 2B service, put the GGUF path in `KOTOBA_LLM_GGUF`, and let the backend spawn it with `--reasoning-budget 0`:
-
-```sh
-systemctl --user stop kotoba.service
-KOTOBA_LLM_GGUF=/path/to/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf \
-KOTOBA_LLM_MODEL_NAME=gemma26 \
-KOTOBA_LLM_ARGS="--reasoning-budget 0" \
-scripts/run_server.sh
-```
-
-Gemma 4's chat template enables a thinking mode by default; `--reasoning-budget 0` (or `chat_template_kwargs: {"enable_thinking": false}` in the request) disables it so replies don't spend the token budget in reasoning and return empty content.
-
-## Phone (Denial, Pixel 7 Pro / Arch Linux ARM)
-
-The app is built for aarch64 and installed like the other denial-look apps:
-
-```sh
-# on the phone, in the kotoba checkout (sibling gpui-ashare next to it)
-cargo build --release -p kotoba-gpui
-sudo install -Dm755 target/release/kotoba-gpui /usr/lib/kotoba-gpui/kotoba-gpui
-sudo install -Dm644 app/packaging/io.github.coffeecode3d.Kotoba.desktop /usr/share/applications/
-sudo install -Dm644 app/packaging/io.github.coffeecode3d.Kotoba.png /usr/share/icons/hicolor/512x512/apps/
-```
-
-Or from the desktop after copying the aarch64 binary:
-
-```sh
-scripts/install_phone.sh /path/to/kotoba-gpui-aarch64 root@<phone>
-```
-
-Settings live in `~/.config/kotoba/settings.json`. On the test network the phone could not reach the desktop's port 8765 directly (UFW allowed only 8000), so the app was pointed at `http://127.0.0.1:8765` and an SSH remote forward was used from the desktop:
-
-```sh
-ssh -f -N -R 127.0.0.1:8765:127.0.0.1:8765 root@<phone>
-```
-
-On a normal LAN where the desktop port is reachable, just set `"server_url": "http://<desktop-ip>:8765"`.
-
-## Repository layout
+## Repository Layout
 
 ```
-~/kotoba
-  app/                       GPUI client crate (`kotoba-gpui`) + app README/screenshots
-  vendor/                    vendored denial-look and denial-look-gpui libraries
-  Cargo.toml, Cargo.lock    standalone Cargo workspace (GPUI from ../gpui-ashare)
-  prompts.py                 shared system prompt + output contract
-  server/                    FastAPI backend, ASR, TTS, LLM client, pronunciation analyzer
-  train/                     data generation, dataset builder, tokenizer, LoRA trainer, eval
-  data/                      curated + generated datasets, scenarios
-  models/                    base HF weights, merged model, GGUF quants, whisper, wav2vec2 (gitignored)
-  tools/                     whisper.cpp, llama.cpp conversion script (gitignored)
-  scripts/                   run_server.sh, export_gguf.sh, install_phone.sh
-  packaging/                 systemd unit, phone settings template
-  docs/screens/              UI screenshots
-  logs/                      training, generation and eval logs (eval JSON is tracked)
+kotoba/
+  app/                       GPUI desktop & Denial Linux phone client (`kotoba-gpui`)
+  android/                   Dioxus Mobile Android client (`kotoba-android`)
+  kotoba-client/             Shared renderer-agnostic Rust client crate
+  vendor/                    Vendored `denial-look` and `denial-look-gpui` crates
+  Cargo.toml                 Workspace for `kotoba-client` and `app` (GPUI from ../gpui-ashare)
+  prompts.py                 Shared system prompt + mode prompt builders
+  server/                    FastAPI backend, tool executor, SQLite DB, SRS, JMdict, ASR, TTS, pron, voice_server
+  packs/                     12 Tier-1 language packs + `pairs/` overlays
+  scripts/                   run_server.sh, run-voice-native.sh, build-android.sh, validate_pack.py, export_gguf.sh, install_phone.sh
+  docker-compose.yml         Main server + local-llm + voice sidecar profiles
+  docker-compose.voice.yml   Standalone `kotoba-voice` hoster (CPU / CUDA / ROCm)
+  train/                     Dataset builders, tool-calling trajectory generator (`gen_tool_data.py`), LoRA trainer, eval
+  data/                      SQLite DB (`kotoba.db`), scenarios, curated/generated datasets
+  docs/                      `tool-calling-spec.md`, `tts-backends.md`, screenshots
+  packaging/                 systemd unit and phone settings template
+  tests/                     Backend and pack test suite
 ```
 
-## Known limitations
+## Licenses & Credits
 
-- 2B models are fast and fit on a phone, but they are not a human teacher: trust the gold correction data and analyzer over an overconfident explanation.
-- The app UI is English-first; Japanese explanations in `reply` are supported by the model but not localized in the UI yet.
-- Chat history and pronunciation history are in-memory in the client (scenarios are saved server-side in `data/scenarios.json`).
-- The phone build talks to the backend over HTTP on the LAN (or an SSH forward). If the desktop is off, the phone app has no offline brain yet.
-- `scripts/run_server.sh` expects the existing llama.cpp binary at `~/llm/llamacpp/llama-b12810/llama-server`; override with `KOTOBA_LLAMA_BIN` if yours lives elsewhere.
-
-## Licenses and credits
-
-- Base model: `Qwen/Qwen3.5-2B`, Apache-2.0; fine-tune base by `huihui-ai`.
-- Correction data: `huytd189/japanese-grammar-correction`; general Japanese instructions: `CausalLM/GPT-4-Self-Instruct-Japanese` (CC-BY-4.0).
-- ASR: whisper.cpp (MIT), Whisper large-v3-turbo (MIT).
-- TTS: Kokoro-82M (Apache-2.0) via `kokoro` and `misaki`.
-- Pronunciation model: `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (Apache-2.0).
-- GPUI: `denialwm/gpui` fork; Denial look libraries: GPL-3.0-or-later.
-- Kotoba app and backend: GPL-3.0-or-later (app links the GPL look libraries).
+- **Kotoba app & backend**: GPL-3.0-or-later
+- **Base & datasets**: `Qwen/Qwen3.5-2B` (Apache-2.0, `huihui-ai` base), `huytd189/japanese-grammar-correction` (BSD-3-Clause-Clear), `CausalLM/GPT-4-Self-Instruct-Japanese` (CC-BY-4.0)
+- **Speech & UI**: `whisper.cpp` & Whisper large-v3-turbo (MIT), Kokoro-82M (Apache-2.0), `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (Apache-2.0), `denialwm/gpui` & Denial look libraries (GPL-3.0-or-later), Dioxus (MIT/Apache-2.0)

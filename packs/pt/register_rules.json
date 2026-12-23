@@ -1,0 +1,41 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Informal (Você / Tu)",
+      "when": "Friends, family, peers, and relaxed everyday speech.",
+      "markers": [
+        "pronoun você (or tu) in casual speech",
+        "oi / tudo bem? / valeu",
+        "a gente instead of nós",
+        "contracted prepositions and spoken reductions (pra, tá)",
+        "direct informal imperatives"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Educado / Cotidiano (Polite Everyday)",
+      "when": "Strangers, service staff, coworkers, and respectful daily interactions.",
+      "markers": [
+        "bom dia / boa tarde / por favor / obrigado(a) / com licença",
+        "softened requests (Você poderia...?, Gostaria de...)",
+        "o senhor / a senhora for elders or service respect",
+        "standard unreduced pronunciation in clear speech",
+        "neutral vocabulary without slang"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Profissional",
+      "when": "Business meetings, official letters, public addresses, and academic settings.",
+      "markers": [
+        "o senhor / a senhora with 3rd-person singular forms",
+        "formal verbs (solicitar, agradecer, informar, dispor)",
+        "honorific titles (Senhor, Senhora, Doutor)",
+        "full pronoun and verb forms (nós, para, está)",
+        "formal closings (Atenciosamente, Cordialmente)"
+      ]
+    }
+  ]
+}

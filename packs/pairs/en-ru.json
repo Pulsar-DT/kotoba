@@ -1,0 +1,62 @@
+{
+  "source_lang": "en",
+  "target_lang": "ru",
+  "title": "English -> Russian L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_ru_palatalization",
+      "category": "pronunciation",
+      "title": "Hard vs. soft (palatalized) consonants",
+      "l1_habit": "Pronouncing soft consonants as hard English consonants or inserting a separate 'y' glide (/C + j/) after the consonant.",
+      "l2_target": "Raise the middle of the tongue toward the hard palate simultaneously with the consonant (/Cʲ/) in pairs like мат/мать and брат/брать.",
+      "coaching_cue": "Smile slightly and press the blade of the tongue flat against the palate right as you articulate the consonant, rather than adding an extra syllable.",
+      "examples": ["мат /mat/ vs. мать /matʲ/", "лук /luk/ vs. люк /lʲuk/", "нет /nʲet/ (not n-yet)"]
+    },
+    {
+      "id": "en_ru_vowel_reduction_yery",
+      "category": "pronunciation",
+      "title": "Akanie vowel reduction & the vowel ы (/ɨ/)",
+      "l1_habit": "Pronouncing every written 'о' as /oʊ/ regardless of stress, and collapsing ы (/ɨ/) into front /i/ ('ee').",
+      "l2_target": "Reduce unstressed 'о'/'а' toward [ɐ]/[ə] while keeping stressed vowels full, and retract the tongue body for ы (/ɨ/).",
+      "coaching_cue": "Only the stressed syllable gets a full 'o' (замóк vs. зáмок); for ы, pull your tongue back like 'oo' while keeping your lips unrounded.",
+      "examples": ["молоко [məlɐˈko]", "замóк /zɐˈmok/ vs. зáмок /ˈzamək/", "был /bɨl/ vs. бил /bʲil/"]
+    },
+    {
+      "id": "en_ru_trill_final_devoicing",
+      "category": "pronunciation",
+      "title": "Trilled р (/r/), final devoicing & unaspirated stops",
+      "l1_habit": "Using English bunched /ɹ/ for р, keeping final voiced consonants voiced (род as [rod]), and aspirating initial п/т/к.",
+      "l2_target": "Tap/trill р (/r/) at the alveolar ridge, devoice final obstruents (б, д, г, в, з, ж -> p, t, k, f, s, ʂ), and drop heavy aspiration on п/т/к.",
+      "coaching_cue": "Uncurl your tongue tip to tap or flutter р, cut vocal-cord buzz cleanly on final consonants (род = [rot]), and release п/т/к with no puff of air.",
+      "examples": ["брат /brat/", "род [rot] (gen. рóда)", "спасибо [spɐˈsʲibə]"]
+    },
+    {
+      "id": "en_ru_cases_and_copula",
+      "category": "grammar",
+      "title": "Case endings, missing present 'to be', & articles",
+      "l1_habit": "Leaving nouns in nominative form after prepositions/verbs, inserting 'есть' for present-tense 'is/are', or searching for articles ('the/a').",
+      "l2_target": "Omit present-tense 'to be' in equational sentences, rely on word order/context instead of articles, and mark nouns with the required case ending.",
+      "coaching_cue": "Say «Я студент» (no verb), use в/на + prepositional for location («в кафе») vs. accusative for destination («в центр»), and use genitive after «нет» («нет времени»).",
+      "examples": ["Он врач (He is a doctor)", "Я в метро (location) vs. Я иду в метро (direction)", "У меня нет билета (genitive)"]
+    },
+    {
+      "id": "en_ru_aspect_and_motion",
+      "category": "grammar",
+      "title": "Verbal aspect & verbs of motion",
+      "l1_habit": "Mapping Russian aspect onto English simple/progressive tenses or using one generic verb for all motion ('go').",
+      "l2_target": "Choose imperfective for ongoing/habitual actions and perfective for single completed results; distinguish foot (идти/ходить) vs. vehicle (ехать/ездить).",
+      "coaching_cue": "Ask 'is this an ongoing process/habit (imperfective: делать, читать) or a finished single result (perfective: сделать, прочитать)?' and specify on foot vs. by transport.",
+      "examples": ["Я читал книгу (was reading/used to read) vs. Я прочитал книгу (finished reading)", "Я иду пешком vs. Я еду на метро"]
+    },
+    {
+      "id": "en_ru_false_friends",
+      "category": "grammar",
+      "title": "English-Russian false friends",
+      "l1_habit": "Assuming internationalisms borrowed into Russian keep their primary modern English meaning.",
+      "l2_target": "Use the authentic Russian equivalents instead of false cognates.",
+      "coaching_cue": "Watch frequent traps: магазин = shop/store (not magazine → журнал), фамилия = surname (not family → семья), актуальный = timely/relevant (not actual → фактический/настоящий).",
+      "examples": ["магазин ≠ magazine", "фамилия ≠ family", "актуальный ≠ actual"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Russian) watch-outs: watch for hard vs. soft consonant flattening or 'C+y' splits, full /o/ instead of akanie reduction, /i/ replacing ы (/ɨ/), English /ɹ/ for trilled р, voiced final obstruents instead of devoicing, nominative nouns after prepositions or 'нет', present-tense 'есть' intrusion, aspect/motion-verb mix-ups, and false friends like магазин or фамилия."
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ser_estar",
+    "name": "Ser vs. estar",
+    "description": "Confusing ser (identity, origin, inherent traits, time) with estar (location, states, progressive actions)."
+  },
+  {
+    "id": "por_para",
+    "name": "Por vs. para",
+    "description": "Mixing up por (cause, exchange, duration, path) and para (destination, recipient, deadline, purpose)."
+  },
+  {
+    "id": "gender_agreement",
+    "name": "Grammatical gender & number agreement",
+    "description": "Mismatch between noun gender/number and its articles, adjectives, or direct object pronouns."
+  },
+  {
+    "id": "subjunctive",
+    "name": "Subjunctive mood (subjuntivo)",
+    "description": "Using indicative instead of subjunctive (or vice versa) in clauses of doubt, desire, emotion, or unfulfilled time."
+  },
+  {
+    "id": "preterite_imperfect",
+    "name": "Preterite vs. imperfect (indefinido / imperfecto)",
+    "description": "Confusing completed past events (pretérito indefinido) with ongoing, habitual, or background past states (imperfecto)."
+  },
+  {
+    "id": "reflexive_verbs",
+    "name": "Reflexive & pronominal verbs",
+    "description": "Omitting, misplacing, or misusing reflexive pronouns (me, te, se, nos) on pronominal verbs like llamarse, irse, or ducharse."
+  },
+  {
+    "id": "tu_usted_register",
+    "name": "Tú / vos vs. usted register",
+    "description": "Mismatch between informal (tú/vos) and formal (usted) verb forms and pronouns for the social setting."
+  },
+  {
+    "id": "word_order",
+    "name": "Word order & pronoun placement",
+    "description": "Misplacing object pronouns, adjectives, or subject-verb inversion in questions and gustar-type constructions."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & false friends",
+    "description": "Unnatural lexical choice or English false cognates (e.g. embarazada, actualmente, asistir)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Spanish grammar or usage issue not covered by the canonical categories above."
+  }
+]

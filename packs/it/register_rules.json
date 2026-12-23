@@ -1,0 +1,41 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Informale (Tu)",
+      "when": "Friends, family, young peers, and relaxed social settings.",
+      "markers": [
+        "pronoun tu with 2nd-person singular verb forms",
+        "possessive tuo / tua / tuoi / tue",
+        "ciao / dimmi / scusa",
+        "colloquial fillers (dai, allora, diciamo)",
+        "direct informal imperatives"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Cortese (Lei)",
+      "when": "Strangers, service staff, elders, and default respectful conversation.",
+      "markers": [
+        "pronoun Lei (3rd-person singular agreement)",
+        "possessive Suo / Sua / Suoi / Sue",
+        "buongiorno / buonasera / per favore / mi scusi",
+        "conditional softeners (Vorrei..., Potrebbe...?)",
+        "polite imperatives (prego, dica)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formale / Istituzionale",
+      "when": "Business negotiations, official correspondence, academia, and public ceremonies.",
+      "markers": [
+        "consistent Lei / Loro formal agreement",
+        "professional titles (Signore, Signora, Dottore, Ingegnere)",
+        "elevated verbs (desiderare, richiedere, ringraziare)",
+        "formal opening/closing phrases (Gentile..., Distinti saluti)",
+        "full avoidance of regional slang"
+      ]
+    }
+  ]
+}

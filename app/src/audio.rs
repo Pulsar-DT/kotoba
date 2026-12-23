@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::api;
+use kotoba_client::api;
 
 fn stamp() -> u128 {
     SystemTime::now()

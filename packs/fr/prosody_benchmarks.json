@@ -1,0 +1,8 @@
+{
+  "timing_class": "syllable-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [3.0, 4.5],
+  "native_rate_per_sec": [5.0, 7.0],
+  "max_natural_pause_ms": 450,
+  "notes": "French groups words into rhythmic phrases (groupes rythmiques) with even syllable timing and primary prominence on the final full syllable, connected via liaison and enchaînement."
+}

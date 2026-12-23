@@ -1,0 +1,152 @@
+[
+  {
+    "id": "zh001",
+    "word": "你好",
+    "reading": "nǐ hǎo",
+    "ipa": "/ni˧˥ xɑʊ̯˨˩˦/",
+    "meaning": "hello",
+    "level": "HSK1",
+    "example": "你好，请问您贵姓？",
+    "example_reading": "Nǐ hǎo, qǐngwèn nín guìxìng?"
+  },
+  {
+    "id": "zh002",
+    "word": "谢谢",
+    "reading": "xièxie",
+    "ipa": "/ɕjɛ˥˩ ɕjɛ/",
+    "meaning": "thank you",
+    "level": "HSK1",
+    "example": "谢谢你的帮助。",
+    "example_reading": "Xièxie nǐ de bāngzhù."
+  },
+  {
+    "id": "zh003",
+    "word": "请",
+    "reading": "qǐng",
+    "ipa": "/tɕʰiŋ˨˩˦/",
+    "meaning": "please; to invite",
+    "level": "HSK1",
+    "example": "请坐，喝杯茶吧。",
+    "example_reading": "Qǐng zuò, hē bēi chá ba."
+  },
+  {
+    "id": "zh004",
+    "word": "对不起",
+    "reading": "duìbuqǐ",
+    "ipa": "/tweɪ̯˥˩ pu tɕʰi˨˩˦/",
+    "meaning": "sorry; excuse me",
+    "level": "HSK1",
+    "example": "对不起，我来晚了。",
+    "example_reading": "Duìbuqǐ, wǒ lái wǎn le."
+  },
+  {
+    "id": "zh005",
+    "word": "我",
+    "reading": "wǒ",
+    "ipa": "/wɔ˨˩˦/",
+    "meaning": "I; me",
+    "level": "HSK1",
+    "example": "我是大学生。",
+    "example_reading": "Wǒ shì dàxuéshēng."
+  },
+  {
+    "id": "zh006",
+    "word": "你",
+    "reading": "nǐ",
+    "ipa": "/ni˨˩˦/",
+    "meaning": "you (singular)",
+    "level": "HSK1",
+    "example": "你今天忙吗？",
+    "example_reading": "Nǐ jīntiān máng ma?"
+  },
+  {
+    "id": "zh007",
+    "word": "是",
+    "reading": "shì",
+    "ipa": "/ʂɻ̩˥˩/",
+    "meaning": "to be; yes",
+    "level": "HSK1",
+    "example": "这是我的中文书。",
+    "example_reading": "Zhè shì wǒ de Zhōngwén shū."
+  },
+  {
+    "id": "zh008",
+    "word": "不",
+    "reading": "bù",
+    "ipa": "/pu˥˩/",
+    "meaning": "not; no",
+    "level": "HSK1",
+    "example": "我今天不喝咖啡。",
+    "example_reading": "Wǒ jīntiān bù hē kāfēi."
+  },
+  {
+    "id": "zh009",
+    "word": "好",
+    "reading": "hǎo",
+    "ipa": "/xɑʊ̯˨˩˦/",
+    "meaning": "good; fine",
+    "level": "HSK1",
+    "example": "今天天气很好。",
+    "example_reading": "Jīntiān tiānqì hěn hǎo."
+  },
+  {
+    "id": "zh010",
+    "word": "吃",
+    "reading": "chī",
+    "ipa": "/tʂʰɻ̩˥˥/",
+    "meaning": "to eat",
+    "level": "HSK1",
+    "example": "你想吃什么菜？",
+    "example_reading": "Nǐ xiǎng chī shénme cài?"
+  },
+  {
+    "id": "zh011",
+    "word": "喝",
+    "reading": "hē",
+    "ipa": "/xɤ˥˥/",
+    "meaning": "to drink",
+    "level": "HSK1",
+    "example": "我喜欢喝热茶。",
+    "example_reading": "Wǒ xǐhuan hē rè chá."
+  },
+  {
+    "id": "zh012",
+    "word": "水",
+    "reading": "shuǐ",
+    "ipa": "/ʂweɪ̯˨˩˦/",
+    "meaning": "water",
+    "level": "HSK1",
+    "example": "请给我一杯水。",
+    "example_reading": "Qǐng gěi wǒ yì bēi shuǐ."
+  },
+  {
+    "id": "zh013",
+    "word": "去",
+    "reading": "qù",
+    "ipa": "/tɕʰy˥˩/",
+    "meaning": "to go",
+    "level": "HSK1",
+    "example": "明天我去北京。",
+    "example_reading": "Míngtiān wǒ qù Běijīng."
+  },
+  {
+    "id": "zh014",
+    "word": "有",
+    "reading": "yǒu",
+    "ipa": "/joʊ̯˨˩˦/",
+    "meaning": "to have; there is",
+    "level": "HSK1",
+    "example": "你现在有时间吗？",
+    "example_reading": "Nǐ xiànzài yǒu shíjiān ma?"
+  },
+  {
+    "id": "zh015",
+    "word": "什么",
+    "reading": "shénme",
+    "ipa": "/ʂən˧˥ mə/",
+    "meaning": "what",
+    "level": "HSK1",
+    "example": "这是什么意思？",
+    "example_reading": "Zhè shì shénme yìsi?"
+  }
+]

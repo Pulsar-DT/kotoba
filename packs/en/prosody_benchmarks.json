@@ -1,0 +1,8 @@
+{
+  "timing_class": "stress-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [2.5, 4.0],
+  "native_rate_per_sec": [4.5, 6.5],
+  "max_natural_pause_ms": 500,
+  "notes": "Stressed syllables occur at roughly regular rhythmic intervals while unstressed function words and syllables compress and reduce toward schwa (/ə/)."
+}

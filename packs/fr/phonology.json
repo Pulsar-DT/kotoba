@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "nasal_vowels": {
+      "name": "Nasal vs. oral vowels (/ɑ̃, ɛ̃, ɔ̃/)",
+      "description": "Phonemic contrast between nasalized vowels (bon, vin, banc) and oral vowels (beau, vais, bas), without pronouncing a trailing /n/ or /m/ consonant.",
+      "prosodic_markers": ["ɑ̃", "ɛ̃", "ɔ̃", "œ̃"]
+    },
+    "front_rounded_vowels": {
+      "name": "Front rounded vowels (/y, ø, œ/) vs. back /u, o/",
+      "description": "Phonemic contrast separating front rounded /y/ (tu, rue, dessus) from back rounded /u/ (tout, roue, dessous).",
+      "prosodic_markers": ["y", "u", "ø", "œ"]
+    },
+    "uvular_r": {
+      "name": "Uvular fricative / approximant r (/ʁ/)",
+      "description": "Standard French back-of-the-throat uvular /ʁ/, distinct from English bunched /ɹ/ and Spanish alveolar tap/trill.",
+      "prosodic_markers": ["ʁ"]
+    },
+    "liaison_enchainement": {
+      "name": "Liaison & enchaînement",
+      "description": "Resyllabification across word boundaries where normally silent final consonants link onto a following vowel (les amis /le.z‿a.mi/, un grand homme).",
+      "prosodic_markers": ["‿", "z", "t", "n"]
+    },
+    "silent_final_consonants": {
+      "name": "Silent final consonants & e caduc (/ə/)",
+      "description": "Word-final orthographic consonants (typically outside C-a-R-e-F-u-L) remain silent, while final consonants before -e are pronounced and unstable schwa /ə/ drops naturally.",
+      "prosodic_markers": ["ə"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "nasal_vowel_oral",
+      "contrast": "nasal_vowels",
+      "name": "Nasal vowel realization (/ɑ̃, ɛ̃, ɔ̃/)",
+      "severity_default": "high",
+      "description": "A nasal vowel was pronounced as an oral vowel or followed by an intrusive English /n/ or /ŋ/ consonant.",
+      "ipa_targets": ["ɑ̃", "ɛ̃", "ɔ̃"],
+      "ipa_confusions": [
+        {"expected": "ɔ̃", "observed": "o"},
+        {"expected": "ɔ̃", "observed": "on"},
+        {"expected": "ɛ̃", "observed": "ɛ"},
+        {"expected": "ɛ̃", "observed": "ɛn"},
+        {"expected": "ɑ̃", "observed": "a"},
+        {"expected": "ɑ̃", "observed": "an"}
+      ],
+      "rules": {},
+      "articulation_cue": "Lower the soft palate so air flows through both mouth and nose throughout the vowel, and keep the tongue tip completely down—never touch the roof of your mouth to make an 'n' at the end."
+    },
+    {
+      "id": "front_rounded_y_u",
+      "contrast": "front_rounded_vowels",
+      "name": "Front rounded u (/y/) vs. ou (/u/)",
+      "severity_default": "high",
+      "description": "French 'u' /y/ (tu, rue, dessus) drifted back to 'ou' /u/ (tout, roue, dessous) or unrounded to /i/.",
+      "ipa_targets": ["y", "u"],
+      "ipa_confusions": [
+        {"expected": "y", "observed": "u"},
+        {"expected": "y", "observed": "ju"},
+        {"expected": "y", "observed": "i"},
+        {"expected": "u", "observed": "y"}
+      ],
+      "rules": {},
+      "articulation_cue": "For French 'u' (/y/), put your tongue forward in the 'ee' (/i/) position and purse your lips tightly as if whistling; for 'ou' (/u/), pull the tongue far back with rounded lips."
+    },
+    {
+      "id": "uvular_r",
+      "contrast": "uvular_r",
+      "name": "French uvular r (/ʁ/)",
+      "severity_default": "medium",
+      "description": "Uvular /ʁ/ was replaced by English bunched /ɹ/ or an alveolar tap /ɾ/.",
+      "ipa_targets": ["ʁ"],
+      "ipa_confusions": [
+        {"expected": "ʁ", "observed": "ɹ"},
+        {"expected": "ʁ", "observed": "ɾ"},
+        {"expected": "ʁ", "observed": "w"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep the tip of your tongue anchored behind your lower front teeth and gently raise the back of your tongue toward the soft palate/uvula for a soft, voiced friction—never curl the tip upward."
+    },
+    {
+      "id": "liaison_dropped",
+      "contrast": "liaison_enchainement",
+      "name": "Obligatory liaison & smooth linking",
+      "severity_default": "medium",
+      "description": "An obligatory liaison consonant (e.g. les_amis, vous_avez, un_ami) was dropped or broken by a glottal stop.",
+      "ipa_targets": ["z", "t", "n"],
+      "ipa_confusions": [
+        {"expected": "z", "observed": "ʔ"},
+        {"expected": "z", "observed": "s"},
+        {"expected": "t", "observed": "ʔ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Link determiners, pronouns, and pre-nominal adjectives smoothly into the next vowel as one syllable: say 'les amis' as 'lé-za-mi' and 'vous avez' as 'vou-za-vé' with no glottal pause."
+    },
+    {
+      "id": "final_consonant_pronounced",
+      "contrast": "silent_final_consonants",
+      "name": "Over-pronounced silent final consonants",
+      "severity_default": "medium",
+      "description": "A silent word-final consonant (e.g. -s, -t, -d, -x, -p in petit, beaucoup, temps) was pronounced.",
+      "ipa_targets": ["t", "s", "d", "p"],
+      "ipa_confusions": [
+        {"expected": "i", "observed": "it"},
+        {"expected": "u", "observed": "up"},
+        {"expected": "ɑ̃", "observed": "ɑ̃s"}
+      ],
+      "rules": {},
+      "articulation_cue": "Leave final -s, -t, -d, -p, -x silent unless followed by a written -e (petit /pəti/ vs. petite /pətit/) or linked by obligatory liaison."
+    },
+    {
+      "id": "e_caduc_schwa",
+      "contrast": "silent_final_consonants",
+      "name": "Unstable e caduc (/ə/) & final-syllable rhythm",
+      "severity_default": "low",
+      "description": "Unstressed final or medial e caduc was over-stressed or pronounced as a full /e/ or /ɛ/.",
+      "ipa_targets": ["ə"],
+      "ipa_confusions": [
+        {"expected": "ə", "observed": "e"},
+        {"expected": "ə", "observed": "ɛ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep syllables even and light with gentle lengthening only on the final pronounced syllable of a phrase; drop silent final -e and soften medial e caduc (e.g. 'je ne sais pas' → 'je n'sais pas')."
+    },
+    {
+      "id": "s_z_voicing",
+      "contrast": null,
+      "name": "Intervocalic ss (/s/) vs. single s (/z/)",
+      "severity_default": "medium",
+      "description": "Voiceless /s/ (ss, as in poisson) and voiced /z/ (single intervocalic s, as in poison) were confused.",
+      "ipa_targets": ["s", "z"],
+      "ipa_confusions": [
+        {"expected": "s", "observed": "z"},
+        {"expected": "z", "observed": "s"}
+      ],
+      "rules": {},
+      "articulation_cue": "Between two vowels, double 'ss' is a crisp, unvoiced hiss /s/ (poisson = fish), while single 's' buzzes with your voice on /z/ (poison = poison)."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Casual / Informal (Duzen)",
+      "when": "Speaking with friends, family, children, students, or colleagues on a first-name basis",
+      "markers": [
+        "du / ihr pronouns and corresponding 2nd-person verb endings (-st, -t)",
+        "Hallo / Tschüss / Hi greetings",
+        "modal particles like mal, halt, eben, doch, and colloquial contractions (hab, ne)"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Polite / Standard Respectful (Siezen)",
+      "when": "Default for speaking with strangers, service staff, doctors, officials, and unfamiliar adults",
+      "markers": [
+        "Sie / Ihnen / Ihr capitalized formal pronouns with 3rd-person plural verb forms",
+        "Guten Tag / Auf Wiedersehen greetings",
+        "polite modal framing (Könnten Sie bitte..., Ich hätte gern...)"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Formal / Business & Official (Gehoben)",
+      "when": "Business correspondence, legal/administrative settings, formal speeches, and academic contexts",
+      "markers": [
+        "Sehr geehrte Damen und Herren / Mit freundlichen Grüßen",
+        "Konjunktiv II requests (Dürfte ich..., Wären Sie so freundlich...)",
+        "nominalized expressions, passive constructions, and avoidance of colloquial contractions"
+      ]
+    }
+  ]
+}

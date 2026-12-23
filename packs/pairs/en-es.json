@@ -1,0 +1,53 @@
+{
+  "source_lang": "en",
+  "target_lang": "es",
+  "title": "English -> Spanish L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_es_pure_vowels",
+      "category": "pronunciation",
+      "title": "Pure vowels vs. English diphthongs & schwa",
+      "l1_habit": "Turning Spanish /o, e/ into glides ('oh-w', 'ay') and reducing unstressed vowels to 'uh' (/ə/).",
+      "l2_target": "Five crisp, unchanging monophthong vowels /a, e, i, o, u/ in both stressed and unstressed syllables.",
+      "coaching_cue": "Keep your mouth position frozen through each vowel and give unstressed syllables their full color (e.g. 'banana' has three identical /a/s).",
+      "examples": ["no /no/ (not noʊ)", "café /kaˈfe/ (not kəˈfeɪ)", "uno /ˈuno/"]
+    },
+    {
+      "id": "en_es_tap_trill_r",
+      "category": "pronunciation",
+      "title": "Tap r (/ɾ/) vs. trill rr (/r/)",
+      "l1_habit": "Substituting English bunched /ɹ/ for both single r and double rr.",
+      "l2_target": "Single alveolar tap /ɾ/ (pero, caro) vs. trilled /r/ (perro, carro, word-initial r).",
+      "coaching_cue": "Uncurl the tongue tip: tap once behind the upper teeth for single r, and relax the tip to flutter in the airstream for rr.",
+      "examples": ["pero vs. perro", "caro vs. carro", "rojo /ˈroxo/"]
+    },
+    {
+      "id": "en_es_ser_estar",
+      "category": "grammar",
+      "title": "Ser vs. estar split of English 'to be'",
+      "l1_habit": "Over-relying on ser (or estar) because English uses a single verb 'to be'.",
+      "l2_target": "Use ser for identity, origin, profession, time, and inherent qualities; estar for location, conditions, and progressive actions.",
+      "coaching_cue": "Location of people/places always takes estar ('¿Dónde está el metro?'), while identity and origin take ser ('Soy estudiante').",
+      "examples": ["Estoy cansado (state) vs. Soy alto (trait)", "El café está en la esquina (location)"]
+    },
+    {
+      "id": "en_es_gender_agreement",
+      "category": "grammar",
+      "title": "Grammatical gender & adjective agreement",
+      "l1_habit": "Defaulting to masculine singular articles/adjectives because English nouns lack grammatical gender.",
+      "l2_target": "Match article, noun, and adjective in both gender and number (el café frío / la leche fría / las frutas frescas).",
+      "coaching_cue": "Learn every new noun with its article (el/la) as one unit, and watch common exceptions like el problema and la mano.",
+      "examples": ["la casa blanca", "el problema difícil", "unas manzanas rojas"]
+    },
+    {
+      "id": "en_es_false_friends",
+      "category": "grammar",
+      "title": "English-Spanish false friends (falsos amigos)",
+      "l1_habit": "Assuming transparent cognates share English meanings.",
+      "l2_target": "Use the true Spanish equivalents instead of false cognates.",
+      "coaching_cue": "Watch classic traps: embarazada = pregnant (not embarrassed → avergonzado), actualmente = currently (not actually → en realidad), asistir = to attend (not assist → ayudar).",
+      "examples": ["embarazada ≠ embarrassed", "actualmente ≠ actually", "éxito ≠ exit"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Spanish) watch-outs: watch for English vowel glides/schwa, English /ɹ/ instead of tap /ɾ/ or trill /r/, ser vs. estar confusion, missing gender/number agreement, and false friends like embarazada or actualmente."
+}

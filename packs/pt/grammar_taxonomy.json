@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ser_estar",
+    "name": "Ser vs. estar",
+    "description": "Confusing ser (identity, origin, profession, time, permanent qualities) with estar (location, temporary states, ongoing progressive actions)."
+  },
+  {
+    "id": "por_para",
+    "name": "Por vs. para",
+    "description": "Mixing up por (cause, exchange, duration, path, agent) and para (destination, recipient, deadline, purpose)."
+  },
+  {
+    "id": "gender_agreement",
+    "name": "Grammatical gender & number agreement",
+    "description": "Mismatch between noun gender/number and articles, adjectives, possessives, or demonstratives (e.g. o/a, um/uma, meu/minha)."
+  },
+  {
+    "id": "contractions_de_em_a",
+    "name": "Preposition + article contractions (de, em, a, por)",
+    "description": "Leaving prepositions uncontracted instead of using mandatory forms like do, da, no, na, ao, à, pelo, pela."
+  },
+  {
+    "id": "preterite_imperfect",
+    "name": "Preterite vs. imperfect (pretérito perfeito / imperfeito)",
+    "description": "Confusing completed past actions (pretérito perfeito) with habitual, ongoing, or background past states (pretérito imperfeito)."
+  },
+  {
+    "id": "personal_infinitive",
+    "name": "Personal infinitive (infinitivo pessoal)",
+    "description": "Missing or misusing inflected infinitive endings (-mos, -em) when the infinitive clause has an explicit or distinct subject (e.g. para nós fazermos, antes de eles saírem)."
+  },
+  {
+    "id": "subjunctive",
+    "name": "Subjunctive mood (present, imperfect & future)",
+    "description": "Using indicative instead of subjunctive in clauses of desire, doubt, emotion, or future conditions (e.g. quero que venha, quando chegar, se pudesse)."
+  },
+  {
+    "id": "voce_tu_register",
+    "name": "Você / tu / o senhor register & verb agreement",
+    "description": "Mixing 2nd-person tu pronouns/verbs (te, teu, fazes) with 3rd-person você/o senhor forms, or choosing an inappropriate politeness level."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & false friends",
+    "description": "Unnatural lexical choice, Spanish interference (portuñol), or English false cognates (e.g. puxar vs. push, pasta vs. pasta, pretender vs. pretend)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Portuguese grammar or usage issue not covered by the canonical categories above."
+  }
+]

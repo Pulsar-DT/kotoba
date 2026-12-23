@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "At the coffee shop",
+    "en": "Ordering at a coffee shop",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "barista",
+    "learner_role": "customer",
+    "goal": "order an iced oat latte and a pastry, ask about sizes, and pay by card",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "Airport check-in",
+    "en": "Checking in at the airport",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "airline check-in agent",
+    "learner_role": "passenger",
+    "goal": "check in one bag, request a window seat, and confirm the boarding gate and time",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "At the doctor's office",
+    "en": "Visiting a doctor",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "primary care doctor",
+    "learner_role": "patient",
+    "goal": "describe a sore throat and fever that started three days ago and ask about rest and medication",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "Job interview",
+    "en": "Interviewing for a role",
+    "level": "B2",
+    "register": "formal",
+    "tutor_role": "hiring manager",
+    "learner_role": "job candidate",
+    "goal": "summarize a recent project, explain how you handled a tight deadline, and ask a question about the team",
+    "adult": false
+  }
+]

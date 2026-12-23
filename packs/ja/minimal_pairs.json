@@ -1,0 +1,182 @@
+[
+  {
+    "id": "ja_obasan_obaasan",
+    "contrast": "vowel_length",
+    "pattern": "long_vowel_short",
+    "a": {
+      "text": "おばさん",
+      "reading": "おばさん",
+      "ipa": "obasaɴ",
+      "meaning": "aunt / middle-aged woman"
+    },
+    "b": {
+      "text": "おばあさん",
+      "reading": "おばあさん",
+      "ipa": "obaːsaɴ",
+      "meaning": "grandmother / elderly woman"
+    },
+    "note": "Hold the 'a' in おばあさん for two full moras."
+  },
+  {
+    "id": "ja_ojisan_ojiisan",
+    "contrast": "vowel_length",
+    "pattern": "long_vowel_short",
+    "a": {
+      "text": "おじさん",
+      "reading": "おじさん",
+      "ipa": "odʑisaɴ",
+      "meaning": "uncle / middle-aged man"
+    },
+    "b": {
+      "text": "おじいさん",
+      "reading": "おじいさん",
+      "ipa": "odʑiːsaɴ",
+      "meaning": "grandfather / elderly man"
+    },
+    "note": "Keep おじさん at 4 moras and stretch じい to 2 moras in おじいさん."
+  },
+  {
+    "id": "ja_koko_koukou",
+    "contrast": "vowel_length",
+    "pattern": "long_vowel_long",
+    "a": {
+      "text": "ここ",
+      "reading": "ここ",
+      "ipa": "koko",
+      "meaning": "here"
+    },
+    "b": {
+      "text": "こうこう",
+      "reading": "こうこう",
+      "ipa": "koːkoː",
+      "meaning": "high school"
+    },
+    "note": "ここ is two crisp short moras; こうこう is four moras with two long /oː/ vowels."
+  },
+  {
+    "id": "ja_kite_kitte",
+    "contrast": "gemination",
+    "pattern": "sokuon_dropped",
+    "a": {
+      "text": "きて",
+      "reading": "きて",
+      "ipa": "kite",
+      "meaning": "come (te-form)"
+    },
+    "b": {
+      "text": "きって",
+      "reading": "きって",
+      "ipa": "kitːe",
+      "meaning": "postage stamp / cut (te-form)"
+    },
+    "note": "Insert a full 1-mora silent stop before 't' in きって."
+  },
+  {
+    "id": "ja_oto_otto",
+    "contrast": "gemination",
+    "pattern": "sokuon_short",
+    "a": {
+      "text": "おと",
+      "reading": "おと",
+      "ipa": "oto",
+      "meaning": "sound"
+    },
+    "b": {
+      "text": "おっと",
+      "reading": "おっと",
+      "ipa": "otːo",
+      "meaning": "husband"
+    },
+    "note": "Hold the /t/ closure for a full beat in おっと."
+  },
+  {
+    "id": "ja_ra_da",
+    "contrast": null,
+    "pattern": "ra_row",
+    "a": {
+      "text": "ら",
+      "reading": "ら",
+      "ipa": "ɾa",
+      "meaning": "mora ra (e.g. らく ease)"
+    },
+    "b": {
+      "text": "だ",
+      "reading": "だ",
+      "ipa": "da",
+      "meaning": "mora da (e.g. だく hug)"
+    },
+    "note": "ら is a light single flap /ɾ/, lighter and briefer than the full stop /d/ in だ."
+  },
+  {
+    "id": "ja_tsu_su",
+    "contrast": null,
+    "pattern": "tsu_sound",
+    "a": {
+      "text": "つ",
+      "reading": "つ",
+      "ipa": "tsɯ",
+      "meaning": "mora tsu (e.g. つき moon)"
+    },
+    "b": {
+      "text": "す",
+      "reading": "す",
+      "ipa": "sɯ",
+      "meaning": "mora su (e.g. すき like)"
+    },
+    "note": "Start つ with a crisp tongue-tip stop before the 's' release."
+  },
+  {
+    "id": "ja_fu_ho",
+    "contrast": null,
+    "pattern": "fu_sound",
+    "a": {
+      "text": "ふ",
+      "reading": "ふ",
+      "ipa": "ɸɯ",
+      "meaning": "mora fu (e.g. ふね boat)"
+    },
+    "b": {
+      "text": "ほ",
+      "reading": "ほ",
+      "ipa": "ho",
+      "meaning": "mora ho (e.g. ほね bone)"
+    },
+    "note": "ふ uses bilabial friction between both lips; ほ is an open glottal /h/."
+  },
+  {
+    "id": "ja_ame_pitch",
+    "contrast": "pitch_accent",
+    "pattern": "pitch_accent",
+    "a": {
+      "text": "雨",
+      "reading": "あめ",
+      "ipa": "a˥ꜜme˩",
+      "meaning": "rain (HL)"
+    },
+    "b": {
+      "text": "飴",
+      "reading": "あめ",
+      "ipa": "a˩me˥",
+      "meaning": "candy (LH)"
+    },
+    "note": "雨 drops in pitch after あ; 飴 rises from あ to め."
+  },
+  {
+    "id": "ja_kani_kani",
+    "contrast": "vowel_length",
+    "pattern": "hatsuon_n",
+    "a": {
+      "text": "かに",
+      "reading": "かに",
+      "ipa": "kani",
+      "meaning": "crab"
+    },
+    "b": {
+      "text": "かんい",
+      "reading": "かんい",
+      "ipa": "kaɴi",
+      "meaning": "simple / simplified"
+    },
+    "note": "Hold ん as a separate nasal mora before い instead of merging it into に."
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "code": "ko",
+  "native_name": "한국어",
+  "english_name": "Korean",
+  "script": "hangul",
+  "rtl": false,
+  "whisper_lang": "ko",
+  "tts_lang_code": "k",
+  "tts_voices": [
+    "Sohee"
+  ],
+  "tiers": [
+    "TOPIK1",
+    "TOPIK2",
+    "TOPIK3",
+    "TOPIK4",
+    "TOPIK5",
+    "TOPIK6"
+  ],
+  "default_tier": "TOPIK1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

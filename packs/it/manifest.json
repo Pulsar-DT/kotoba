@@ -1,0 +1,24 @@
+{
+  "code": "it",
+  "native_name": "Italiano",
+  "english_name": "Italian",
+  "script": "latin",
+  "rtl": false,
+  "whisper_lang": "it",
+  "tts_lang_code": "i",
+  "tts_voices": [
+    "if_sara",
+    "im_nicola"
+  ],
+  "tiers": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "default_tier": "A1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

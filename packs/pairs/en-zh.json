@@ -1,0 +1,53 @@
+{
+  "source_lang": "en",
+  "target_lang": "zh",
+  "title": "English -> Mandarin Chinese L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_zh_lexical_tones",
+      "category": "pronunciation",
+      "title": "Lexical tones vs. English sentence intonation",
+      "l1_habit": "Letting English question rise or statement fall override Mandarin syllable tones, or flattening tones into stress.",
+      "l2_target": "Maintain each syllable's lexical pitch contour (˥ / ˧˥ / ˨˩˦ / ˥˩) and required 3+3 / 一 / 不 tone sandhi regardless of sentence mood.",
+      "coaching_cue": "Think of tone as part of the word's spelling—keep 买 (mǎi, low) and 卖 (mài, sharp fall) distinct even at the end of a question.",
+      "examples": ["妈 mā / 麻 má / 马 mǎ / 骂 mà", "买 mǎi vs. 卖 mài", "睡觉 shuìjiào vs. 水饺 shuǐjiǎo"]
+    },
+    {
+      "id": "en_zh_aspiration_pinyin",
+      "category": "pronunciation",
+      "title": "Aspiration contrast & pinyin spelling traps (b/p, d/t, g/k, j/q/x)",
+      "l1_habit": "Treating pinyin b/d/g as English voiced stops and misreading q/x/zh/c by English letter values.",
+      "l2_target": "Contrast unaspirated voiceless b/d/g/z/zh/j against strongly aspirated p/t/k/c/ch/q, and articulate palatal j/q/x with the tongue tip behind the lower teeth.",
+      "coaching_cue": "Test p/t/k/ch/q with a crisp puff of air against your fingertips; keep b/d/g/zh/j puff-free and unaspirated.",
+      "examples": ["知道 zhīdào vs. 迟到 chídào", "去 qù /tɕʰy˥˩/ vs. 吃 chī /tʂʰɻ̩˥/"]
+    },
+    {
+      "id": "en_zh_measure_words",
+      "category": "grammar",
+      "title": "Mandatory measure words (量词) with numbers & demonstratives",
+      "l1_habit": "Placing numbers or 'this/that' directly before nouns like English ('two coffees', 'this book') or defaulting every noun to 个.",
+      "l2_target": "Insert an appropriate classifier between number/demonstrative and noun (两杯咖啡, 这本书, 一张票).",
+      "coaching_cue": "Treat number + classifier + noun as an inseparable trio, and remember to use 两 (liǎng) rather than 二 (èr) before measure words.",
+      "examples": ["两杯奶茶 (two cups of milk tea)", "一张高铁票 (one high-speed rail ticket)", "这本词典 (this dictionary)"]
+    },
+    {
+      "id": "en_zh_no_verb_tense",
+      "category": "grammar",
+      "title": "Aspect & time words instead of English verb tense conjugation",
+      "l1_habit": "Overusing 了 as an English past-tense '-ed' ending or translating 'I am going to...' literally with 是.",
+      "l2_target": "Express time frame with time words (昨天, 明天) before the verb and reserve 了/过/着 for aspect and change of state; drop 了 with 没(有).",
+      "coaching_cue": "Mandarin verbs never conjugate for tense: put the time word up front (我昨天去北京了), and in the negative use 没(有) without 了 (我昨天没去).",
+      "examples": ["我昨天吃了饺子 / 我昨天没吃饺子", "我明天去上海 (no 是 needed)"]
+    },
+    {
+      "id": "en_zh_time_place_order",
+      "category": "grammar",
+      "title": "Time-place-verb word order vs. English verb-first order",
+      "l1_habit": "Appending location or time phrases at the end of the sentence ('I drink tea at the shop tomorrow').",
+      "l2_target": "Place time and 在 + location before the main verb (Subject + Time + 在 Place + Verb + Object).",
+      "coaching_cue": "Set the time and stage before the action happens: 我明天在奶茶店喝奶茶.",
+      "examples": ["我在夜市吃小吃 (not 我吃小吃在夜市)", "他下午三点坐高铁"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Mandarin) watch-outs: watch for English intonation overriding lexical tones, pinyin aspiration/retroflex/palatal confusions (zh/ch/sh, j/q/x, ü), missing measure words (and 两 vs. 二), overusing 了 as a simple past tense (especially with 没), and English-style trailing time/location phrases."
+}

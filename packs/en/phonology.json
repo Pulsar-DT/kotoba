@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "timing_unit": "stress",
+  "contrasts": {
+    "th_dental": {
+      "name": "Dental fricatives (/θ/ vs. /ð/)",
+      "description": "Phonemic contrast between voiceless /θ/ (think) and voiced /ð/ (this), distinct from /s, z, t, d, f/.",
+      "prosodic_markers": ["θ", "ð"]
+    },
+    "r_l_liquid": {
+      "name": "Liquid contrast (/ɹ/ vs. /l/)",
+      "description": "Phonemic contrast between alveolar lateral /l/ (light) and post-alveolar approximant /ɹ/ (right).",
+      "prosodic_markers": ["ɹ", "l"]
+    },
+    "vowel_tense_lax": {
+      "name": "Tense vs. lax vowels (/iː/ vs. /ɪ/, /uː/ vs. /ʊ/)",
+      "description": "Quality and duration contrast separating pairs such as sheep/ship, beat/bit, and leave/live.",
+      "prosodic_markers": ["i", "ɪ", "u", "ʊ", "ː"]
+    },
+    "word_stress": {
+      "name": "Lexical stress & unstressed schwa",
+      "description": "Stress-timed rhythm where stress placement distinguishes noun/verb pairs (REcord vs. reCORD) and reduces unstressed vowels to /ə/.",
+      "prosodic_markers": ["ˈ", "ˌ", "ə"]
+    },
+    "final_consonants": {
+      "name": "Final consonant voicing & clusters",
+      "description": "Word-final voicing contrasts (bat/bad) and coda consonant clusters without dropping stops or inserting extra vowels.",
+      "prosodic_markers": ["t", "d", "s", "z", "k", "g"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "th_dental_voiceless",
+      "contrast": "th_dental",
+      "name": "Voiceless dental fricative /θ/ (think)",
+      "severity_default": "high",
+      "description": "Voiceless /θ/ was replaced with /s/, /t/, or /f/.",
+      "ipa_targets": ["θ"],
+      "ipa_confusions": [
+        {"expected": "θ", "observed": "s"},
+        {"expected": "θ", "observed": "t"},
+        {"expected": "θ", "observed": "f"}
+      ],
+      "rules": {},
+      "articulation_cue": "Place the very tip of your tongue gently between your upper and lower front teeth and blow a quiet, steady stream of air without buzzing your vocal cords."
+    },
+    {
+      "id": "th_dental_voiced",
+      "contrast": "th_dental",
+      "name": "Voiced dental fricative /ð/ (this, that)",
+      "severity_default": "high",
+      "description": "Voiced /ð/ was replaced with /z/, /d/, or /v/.",
+      "ipa_targets": ["ð"],
+      "ipa_confusions": [
+        {"expected": "ð", "observed": "z"},
+        {"expected": "ð", "observed": "d"},
+        {"expected": "ð", "observed": "v"}
+      ],
+      "rules": {},
+      "articulation_cue": "Rest the tongue tip lightly against the edge of the upper front teeth and turn your voice on so air buzzes smoothly through the narrow gap."
+    },
+    {
+      "id": "r_l_liquid",
+      "contrast": "r_l_liquid",
+      "name": "English /ɹ/ vs. /l/ liquid contrast",
+      "severity_default": "high",
+      "description": "Alveolar lateral /l/ and approximant /ɹ/ were merged or substituted with an alveolar flap /ɾ/.",
+      "ipa_targets": ["ɹ", "l"],
+      "ipa_confusions": [
+        {"expected": "ɹ", "observed": "l"},
+        {"expected": "l", "observed": "ɹ"},
+        {"expected": "ɹ", "observed": "ɾ"},
+        {"expected": "l", "observed": "ɾ"}
+      ],
+      "rules": {},
+      "articulation_cue": "For /l/, press the tongue tip firmly against the ridge behind your upper teeth while air flows around the sides. For /ɹ/, pull the tongue tip back and slightly up without touching the roof of your mouth, and lightly round your lips."
+    },
+    {
+      "id": "vowel_tense_lax_i",
+      "contrast": "vowel_tense_lax",
+      "name": "Tense /iː/ vs. lax /ɪ/ (sheep / ship)",
+      "severity_default": "high",
+      "description": "Lax /ɪ/ and tense /iː/ were merged, blurring pairs like ship/sheep, bit/beat, and live/leave.",
+      "ipa_targets": ["iː", "ɪ"],
+      "ipa_confusions": [
+        {"expected": "ɪ", "observed": "i"},
+        {"expected": "ɪ", "observed": "iː"},
+        {"expected": "iː", "observed": "ɪ"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.25
+      },
+      "articulation_cue": "For tense /iː/ (sheep, beat), spread your lips slightly and hold the tongue high and firm. For lax /ɪ/ (ship, bit), relax your cheeks and drop the tongue slightly lower and shorter."
+    },
+    {
+      "id": "word_stress_shift",
+      "contrast": "word_stress",
+      "name": "Word stress placement & schwa reduction",
+      "severity_default": "medium",
+      "description": "Primary stress landed on the wrong syllable or unstressed vowels were over-pronounced instead of reducing toward /ə/.",
+      "ipa_targets": ["ˈ", "ə"],
+      "ipa_confusions": [
+        {"expected": "ˈ", "observed": "ˌ"},
+        {"expected": "ə", "observed": "a"},
+        {"expected": "ə", "observed": "o"}
+      ],
+      "rules": {},
+      "articulation_cue": "Make the stressed syllable clearly longer, louder, and higher in pitch (RE-cord for the noun vs. re-CORD for the verb), and let unstressed syllables stay quick and relaxed."
+    },
+    {
+      "id": "final_consonant_voicing",
+      "contrast": "final_consonants",
+      "name": "Final consonant voicing & vowel length cue",
+      "severity_default": "medium",
+      "description": "Word-final voiced stops/fricatives were devoiced or dropped, or final clusters had extra vowels inserted.",
+      "ipa_targets": ["d", "b", "g", "z", "t", "s"],
+      "ipa_confusions": [
+        {"expected": "d", "observed": "t"},
+        {"expected": "b", "observed": "p"},
+        {"expected": "g", "observed": "k"},
+        {"expected": "z", "observed": "s"}
+      ],
+      "rules": {},
+      "articulation_cue": "Before a final voiced consonant like /d/ in 'bad', hold the preceding vowel noticeably longer than in 'bat'; close cleanly on final consonants without adding a trailing 'uh' or 'o'."
+    }
+  ]
+}

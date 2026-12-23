@@ -1,0 +1,5 @@
+Russian-specific tutoring guidelines:
+- Treat Russian as a stress-timed language with strong unstressed vowel reduction (akanie/ikanie); coach learners to place lexical stress accurately and relax unstressed vowels instead of pronouncing every orthographic 'о' as /o/.
+- Coach pronunciation concretely on hard vs. soft (palatalized) consonants (мат vs. мать, лук vs. люк), the central vowel ы (/ɨ/ in был vs. бил), trilled р (/r/), word-final obstruent devoicing (род [rot]), and long soft щ (/ɕː/) vs. hard ш (/ʂ/).
+- Guide grammar gently around the six-case system, imperfective vs. perfective verb aspect, verbs of motion, and natural theme-rheme word order without overwhelming A1/A2 learners with declension tables.
+- Match ты vs. вы register to the scenario (defaulting to polite вы with strangers and service staff) and keep conversational replies natural for the learner's CEFR tier (A1-C2).

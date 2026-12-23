@@ -1,0 +1,128 @@
+[
+  {
+    "id": "it_pala_palla",
+    "contrast": "consonant_gemination",
+    "pattern": "gemination_dropped",
+    "a": {
+      "text": "pala",
+      "reading": "pa-la",
+      "ipa": "ˈpala",
+      "meaning": "shovel"
+    },
+    "b": {
+      "text": "palla",
+      "reading": "pal-la",
+      "ipa": "ˈpalla",
+      "meaning": "ball"
+    },
+    "note": "Keep /l/ brief in pala and sustain the tongue-tip contact twice as long for double ll in palla."
+  },
+  {
+    "id": "it_fato_fatto",
+    "contrast": "consonant_gemination",
+    "pattern": "gemination_dropped",
+    "a": {
+      "text": "fato",
+      "reading": "fa-to",
+      "ipa": "ˈfato",
+      "meaning": "fate / destiny"
+    },
+    "b": {
+      "text": "fatto",
+      "reading": "fat-to",
+      "ipa": "ˈfatto",
+      "meaning": "fact / done"
+    },
+    "note": "Pause silently on the /t/ closure in fatto before releasing—the vowel before tt stays short and crisp."
+  },
+  {
+    "id": "it_caro_carro",
+    "contrast": "rolled_r",
+    "pattern": "trill_rr",
+    "a": {
+      "text": "caro",
+      "reading": "ca-ro",
+      "ipa": "ˈkaɾo",
+      "meaning": "dear / expensive"
+    },
+    "b": {
+      "text": "carro",
+      "reading": "car-ro",
+      "ipa": "ˈkarro",
+      "meaning": "cart / wagon"
+    },
+    "note": "One quick tap for caro; sustain 2-3 tongue-tip vibrations for double rr in carro."
+  },
+  {
+    "id": "it_nono_nonno",
+    "contrast": "consonant_gemination",
+    "pattern": "gemination_dropped",
+    "a": {
+      "text": "nono",
+      "reading": "no-no",
+      "ipa": "ˈnɔno",
+      "meaning": "ninth"
+    },
+    "b": {
+      "text": "nonno",
+      "reading": "non-no",
+      "ipa": "ˈnɔnno",
+      "meaning": "grandfather"
+    },
+    "note": "Hold the nasal hum of double nn in nonno cleanly longer than the single n in nono."
+  },
+  {
+    "id": "it_casa_cassa",
+    "contrast": "consonant_gemination",
+    "pattern": "gemination_dropped",
+    "a": {
+      "text": "casa",
+      "reading": "ca-sa",
+      "ipa": "ˈkaza",
+      "meaning": "house / home"
+    },
+    "b": {
+      "text": "cassa",
+      "reading": "cas-sa",
+      "ipa": "ˈkassa",
+      "meaning": "cash register / crate"
+    },
+    "note": "Double ss in cassa is always voiceless and prolonged /ss/, whereas single intervocalic s in casa is short (often voiced /z/ in northern/standard speech)."
+  },
+  {
+    "id": "it_pesca_pesca",
+    "contrast": "open_closed_vowels",
+    "pattern": "open_closed_e_o",
+    "a": {
+      "text": "pesca",
+      "reading": "pé-sca",
+      "ipa": "ˈpeska",
+      "meaning": "fishing"
+    },
+    "b": {
+      "text": "pèsca",
+      "reading": "pè-sca",
+      "ipa": "ˈpɛska",
+      "meaning": "peach"
+    },
+    "note": "Closed /e/ in pesca ('fishing') keeps the jaw higher; open /ɛ/ in pèsca ('peach') opens slightly wider."
+  },
+  {
+    "id": "it_sogno_sono",
+    "contrast": "palatal_gn_gl",
+    "pattern": "palatal_gn_gl",
+    "a": {
+      "text": "sogno",
+      "reading": "so-gno",
+      "ipa": "ˈsoɲɲo",
+      "meaning": "dream / I dream"
+    },
+    "b": {
+      "text": "sono",
+      "reading": "so-no",
+      "ipa": "ˈsono",
+      "meaning": "I am / they are"
+    },
+    "note": "Press the tongue blade against the palate for geminate /ɲɲ/ in sogno, contrasting with plain alveolar /n/ in sono."
+  }
+]

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "pt001",
+    "word": "tempo",
+    "reading": "tempo",
+    "ipa": "/ˈtẽpu/",
+    "meaning": "time, weather",
+    "level": "A1",
+    "example": "Não tenho muito tempo hoje.",
+    "example_reading": "Não tenho muito tempo hoje."
+  },
+  {
+    "id": "pt002",
+    "word": "pessoa",
+    "reading": "pessoa",
+    "ipa": "/peˈsoɐ/",
+    "meaning": "person",
+    "level": "A1",
+    "example": "Ela é uma pessoa muito simpática.",
+    "example_reading": "Ela é uma pessoa muito simpática."
+  },
+  {
+    "id": "pt003",
+    "word": "dia",
+    "reading": "dia",
+    "ipa": "/ˈdʒiɐ/",
+    "meaning": "day",
+    "level": "A1",
+    "example": "Hoje está um bom dia.",
+    "example_reading": "Hoje está um bom dia."
+  },
+  {
+    "id": "pt004",
+    "word": "água",
+    "reading": "água",
+    "ipa": "/ˈaɡwɐ/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "Quero um copo de água, por favor.",
+    "example_reading": "Quero um copo de água, por favor."
+  },
+  {
+    "id": "pt005",
+    "word": "casa",
+    "reading": "casa",
+    "ipa": "/ˈkazɐ/",
+    "meaning": "house, home",
+    "level": "A1",
+    "example": "A minha casa fica perto do parque.",
+    "example_reading": "A minha casa fica perto do parque."
+  },
+  {
+    "id": "pt006",
+    "word": "trabalho",
+    "reading": "trabalho",
+    "ipa": "/tɾaˈbaʎu/",
+    "meaning": "work, job",
+    "level": "A1",
+    "example": "Vou para o trabalho de ônibus.",
+    "example_reading": "Vou para o trabalho de ônibus."
+  },
+  {
+    "id": "pt007",
+    "word": "amigo",
+    "reading": "amigo",
+    "ipa": "/aˈmiɡu/",
+    "meaning": "friend",
+    "level": "A1",
+    "example": "O meu amigo mora em São Paulo.",
+    "example_reading": "O meu amigo mora em São Paulo."
+  },
+  {
+    "id": "pt008",
+    "word": "ir",
+    "reading": "ir",
+    "ipa": "/iʁ/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "Amanhã vamos ao mercado.",
+    "example_reading": "Amanhã vamos ao mercado."
+  },
+  {
+    "id": "pt009",
+    "word": "fazer",
+    "reading": "fazer",
+    "ipa": "/faˈzeʁ/",
+    "meaning": "to do, to make",
+    "level": "A1",
+    "example": "O que você quer fazer hoje?",
+    "example_reading": "O que você quer fazer hoje?"
+  },
+  {
+    "id": "pt010",
+    "word": "ter",
+    "reading": "ter",
+    "ipa": "/teʁ/",
+    "meaning": "to have",
+    "level": "A1",
+    "example": "Tenho uma pergunta simples.",
+    "example_reading": "Tenho uma pergunta simples."
+  },
+  {
+    "id": "pt011",
+    "word": "falar",
+    "reading": "falar",
+    "ipa": "/faˈlaʁ/",
+    "meaning": "to speak, to talk",
+    "level": "A1",
+    "example": "Eu falo um pouco de português.",
+    "example_reading": "Eu falo um pouco de português."
+  },
+  {
+    "id": "pt012",
+    "word": "comer",
+    "reading": "comer",
+    "ipa": "/koˈmeʁ/",
+    "meaning": "to eat",
+    "level": "A1",
+    "example": "Vamos comer ao meio-dia.",
+    "example_reading": "Vamos comer ao meio-dia."
+  },
+  {
+    "id": "pt013",
+    "word": "bom",
+    "reading": "bom",
+    "ipa": "/bõ/",
+    "meaning": "good",
+    "level": "A1",
+    "example": "Este café está muito bom.",
+    "example_reading": "Este café está muito bom."
+  },
+  {
+    "id": "pt014",
+    "word": "novo",
+    "reading": "novo",
+    "ipa": "/ˈnovu/",
+    "meaning": "new",
+    "level": "A1",
+    "example": "Comprei um livro novo ontem.",
+    "example_reading": "Comprei um livro novo ontem."
+  },
+  {
+    "id": "pt015",
+    "word": "querer",
+    "reading": "querer",
+    "ipa": "/keˈɾeʁ/",
+    "meaning": "to want",
+    "level": "A1",
+    "example": "Quero aprender mais palavras.",
+    "example_reading": "Quero aprender mais palavras."
+  }
+]

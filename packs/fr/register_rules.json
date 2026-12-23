@@ -1,0 +1,41 @@
+{
+  "default_register": "polite",
+  "registers": [
+    {
+      "id": "casual",
+      "label": "Familier (Tutoiement)",
+      "when": "Close friends, family, children, and relaxed peers.",
+      "markers": [
+        "pronoun tu and possessive ton/ta/tes",
+        "pronoun on instead of nous",
+        "dropped ne in negation (j'ai pas, c'est pas)",
+        "salut / ça va / merci bien",
+        "intonation-only questions (Tu viens ?)"
+      ]
+    },
+    {
+      "id": "polite",
+      "label": "Poli / Courant (Vouvoiement)",
+      "when": "Strangers, shopkeepers, colleagues, and default adult conversation.",
+      "markers": [
+        "pronoun vous and possessive votre/vos",
+        "bonjour / s'il vous plaît / excusez-moi",
+        "conditional politeness (Je voudrais..., Pourriez-vous...?)",
+        "full negation with ne... pas",
+        "est-ce que questions"
+      ]
+    },
+    {
+      "id": "formal",
+      "label": "Soutenu / Professionnel",
+      "when": "Official correspondence, presentations, executives, and institutional contexts.",
+      "markers": [
+        "consistent vouvoiement with subject-verb inversion questions",
+        "formal titles (Monsieur, Madame, Docteur)",
+        "elevated verbs (souhaiter, permettre, veuillez)",
+        "careful liaison and unreduced ne... pas",
+        "closing formulas (Je vous prie d'agréer...)"
+      ]
+    }
+  ]
+}

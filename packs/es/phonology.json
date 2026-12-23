@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "rhotic_tap_trill": {
+      "name": "Alveolar tap vs. trill (r / rr)",
+      "description": "Phonemic contrast between a single alveolar tap /ɾ/ (pero) and a multi-contact trill /r/ (perro).",
+      "prosodic_markers": ["r", "ɾ", "ː"]
+    },
+    "lexical_stress": {
+      "name": "Lexical stress",
+      "description": "Stress placement distinguishes words and verb tenses (e.g. papa vs papá, hablo vs habló).",
+      "prosodic_markers": ["ˈ", "˥", "˦", "˧", "˨", "˩"]
+    },
+    "pure_vowels": {
+      "name": "Five pure monophthong vowels",
+      "description": "Spanish /a, e, i, o, u/ remain tense and monophthongal without English off-glides or unstressed schwa reduction.",
+      "prosodic_markers": ["a", "e", "i", "o", "u"]
+    },
+    "palatal_nasal": {
+      "name": "Palatal nasal (ñ vs n)",
+      "description": "Phonemic contrast between alveolar /n/ and palatal /ɲ/ (e.g. mono vs moño, noche vs ñoño).",
+      "prosodic_markers": ["ɲ"]
+    },
+    "sibilant_distincion": {
+      "name": "Sibilant distinción / seseo (s vs z/c)",
+      "description": "Peninsular /s/ vs /θ/ contrast (casa vs caza), merged as /s/ in Latin American seseo.",
+      "prosodic_markers": ["s", "θ"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "trill_rr",
+      "contrast": "rhotic_tap_trill",
+      "name": "Alveolar trill (rr / initial r)",
+      "severity_default": "high",
+      "description": "The trilled /r/ was realized as a single tap /ɾ/ or English approximant /ɹ/.",
+      "ipa_targets": ["r"],
+      "ipa_confusions": [
+        {"expected": "r", "observed": "ɾ"},
+        {"expected": "r", "observed": "ɹ"},
+        {"expected": "r", "observed": "l"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.25
+      },
+      "articulation_cue": "Relax the tongue tip just behind the upper teeth and push a steady stream of air so the tip vibrates 2-3 times without curling back."
+    },
+    {
+      "id": "tap_r",
+      "contrast": "rhotic_tap_trill",
+      "name": "Alveolar tap (single r)",
+      "severity_default": "high",
+      "description": "Intervocalic or cluster single 'r' /ɾ/ was pronounced as an English bunched /ɹ/ or over-trilled /r/.",
+      "ipa_targets": ["ɾ"],
+      "ipa_confusions": [
+        {"expected": "ɾ", "observed": "ɹ"},
+        {"expected": "ɾ", "observed": "r"},
+        {"expected": "ɾ", "observed": "d"}
+      ],
+      "rules": {},
+      "articulation_cue": "Give one quick, light tap of the tongue tip against the alveolar ridge—just like the 'tt' in American English 'butter' or 'water'."
+    },
+    {
+      "id": "lexical_stress",
+      "contrast": "lexical_stress",
+      "name": "Lexical stress placement",
+      "severity_default": "high",
+      "description": "Primary stress fell on the wrong syllable, altering the word or verb tense.",
+      "ipa_targets": ["ˈ", "˥"],
+      "ipa_confusions": [
+        {"expected": "˥", "observed": "˩"},
+        {"expected": "˩", "observed": "˥"}
+      ],
+      "rules": {
+        "tone_bar_sensitive": true
+      },
+      "articulation_cue": "Raise pitch and crispness cleanly on the accented syllable (mark the written tilde á/é/í/ó/ú) without reducing unstressed vowels to 'uh'."
+    },
+    {
+      "id": "vowel_diphthongization",
+      "contrast": "pure_vowels",
+      "name": "Vowel diphthongization or schwa reduction",
+      "severity_default": "medium",
+      "description": "Pure Spanish /e, o, a, u/ drifted into English glides (/eɪ, oʊ/) or unstressed schwa /ə/.",
+      "ipa_targets": ["a", "e", "i", "o", "u"],
+      "ipa_confusions": [
+        {"expected": "o", "observed": "oʊ"},
+        {"expected": "e", "observed": "eɪ"},
+        {"expected": "a", "observed": "ə"},
+        {"expected": "e", "observed": "ə"},
+        {"expected": "o", "observed": "ə"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep your lips and jaw completely still throughout each vowel so 'o' stays pure /o/ (not 'oh-w') and 'e' stays pure /e/ (not 'ay')."
+    },
+    {
+      "id": "palatal_ny",
+      "contrast": "palatal_nasal",
+      "name": "Palatal nasal ñ (/ɲ/)",
+      "severity_default": "medium",
+      "description": "Palatal /ɲ/ was flattened to plain /n/ or split into an awkward two-syllable sequence.",
+      "ipa_targets": ["ɲ"],
+      "ipa_confusions": [
+        {"expected": "ɲ", "observed": "n"},
+        {"expected": "ɲ", "observed": "ŋ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Press the middle/blade of your tongue flat against the hard palate while humming through the nose, releasing smoothly like 'ny' in 'canyon'."
+    },
+    {
+      "id": "sibilant_ceceo_seseo",
+      "contrast": "sibilant_distincion",
+      "name": "Sibilant clarity (s / z / c)",
+      "severity_default": "low",
+      "description": "Inconsistent realization of /s/ vs /θ/ (or English voiced /z/ intrusion).",
+      "ipa_targets": ["s", "θ"],
+      "ipa_confusions": [
+        {"expected": "s", "observed": "z"},
+        {"expected": "θ", "observed": "z"},
+        {"expected": "θ", "observed": "s"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep Spanish 's' and 'z' voiceless (no buzzing English 'z'); choose either consistent seseo (/s/) or Peninsular distinción (/θ/ for z, ce, ci)."
+    },
+    {
+      "id": "aspirated_stops",
+      "contrast": null,
+      "name": "Aspirated voiceless stops (p, t, k)",
+      "severity_default": "low",
+      "description": "Strong English puff of air (aspiration) on initial /p, t, k/.",
+      "ipa_targets": ["p", "t", "k"],
+      "ipa_confusions": [
+        {"expected": "p", "observed": "pʰ"},
+        {"expected": "t", "observed": "tʰ"},
+        {"expected": "k", "observed": "kʰ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Release p, t, and k cleanly with zero puff of air—like the 'p' in English 'spin' rather than 'pin'—and place 't' right against the upper teeth."
+    },
+    {
+      "id": "voiced_stop_lenition",
+      "contrast": null,
+      "name": "Intervocalic b/d/g softening ([β, ð, ɣ])",
+      "severity_default": "low",
+      "description": "Hard English stops or labiodental /v/ used between vowels instead of soft Spanish approximants.",
+      "ipa_targets": ["β", "ð", "ɣ"],
+      "ipa_confusions": [
+        {"expected": "β", "observed": "v"},
+        {"expected": "β", "observed": "b"},
+        {"expected": "ð", "observed": "d"},
+        {"expected": "ɣ", "observed": "g"}
+      ],
+      "rules": {},
+      "articulation_cue": "Between vowels, barely close your lips/tongue on b/v, d, and g; never bite your lower lip for Spanish 'v'."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "measure_words",
+    "name": "Measure words / classifiers (量词)",
+    "description": "Omitting a classifier between a number/demonstrative and a noun, or overusing 个 where a specific classifier (杯, 张, 本, 条, 件) is expected."
+  },
+  {
+    "id": "aspect_le",
+    "name": "Aspect & change-of-state particle 了",
+    "description": "Treating 了 as a simple past tense marker, misplacing verbal 了 vs. sentence-final 了, or keeping 了 in negative 没(有) sentences."
+  },
+  {
+    "id": "aspect_guo_zhe",
+    "name": "Experiential 过 & durative 着",
+    "description": "Confusing experiential 过 (have ever done), durative/resultant state 着, and progressive 在/正在."
+  },
+  {
+    "id": "ba_construction",
+    "name": "把 disposal construction (把字句)",
+    "description": "Using 把 with an indefinite object or a bare verb lacking a resultative complement, directional complement, or 了."
+  },
+  {
+    "id": "bei_passive",
+    "name": "被 passive construction (被字句)",
+    "description": "Overusing passive 被 where Mandarin prefers topic-comment order, or omitting the required result/complement after the verb."
+  },
+  {
+    "id": "word_order_time_place",
+    "name": "Time-manner-place word order (状语语序)",
+    "description": "Placing time or location phrases (在 + place) at the end of the sentence like English instead of before the main verb."
+  },
+  {
+    "id": "de_particles",
+    "name": "Structural particles 的 / 地 / 得",
+    "description": "Confusing attributive 的 (noun modifier), adverbial 地 (before verb), and complement marker 得 (after verb)."
+  },
+  {
+    "id": "shi_de_focus",
+    "name": "是……的 cleft focus construction",
+    "description": "Misusing or omitting 是……的 when emphasizing the time, place, manner, or agent of a completed past event."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & collocations",
+    "description": "Unnatural lexical choice, literal L1 translations, or confusing near-synonyms (e.g. 认识 vs. 知道, 会 vs. 能 vs. 可以)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete Mandarin grammar or usage issue not covered by the canonical categories above."
+  }
+]

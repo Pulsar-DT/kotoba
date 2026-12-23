@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "timing_unit": "syllable",
+  "contrasts": {
+    "emphatic_pharyngealized": {
+      "name": "Emphatic (pharyngealized) vs. plain consonants",
+      "description": "Phonemic contrast between pharyngealized consonants /sˤ, tˤ, dˤ, ðˤ/ (ص، ط، ض، ظ) and their plain counterparts /s, t, d, ð/ (س، ت، د، ذ), accompanied by backing of adjacent vowels.",
+      "prosodic_markers": ["ˤ", "ɑ"]
+    },
+    "pharyngeal_ain_ha": {
+      "name": "Pharyngeal fricatives/approximants (ع / ح)",
+      "description": "Constriction of the pharynx for voiced ع /ʕ/ and voiceless ح /ħ/, contrasted with glottal /ʔ, h/ and velar/uvular /x/.",
+      "prosodic_markers": ["ʕ", "ħ"]
+    },
+    "uvular_qaf": {
+      "name": "Uvular stop ق (/q/) vs. velar ك (/k/)",
+      "description": "Voiceless uvular stop /q/ articulated at the uvula, contrasted with velar /k/ (and dialectal reflexes /ʔ, ɡ/).",
+      "prosodic_markers": ["q", "k"]
+    },
+    "vowel_length": {
+      "name": "Short vs. long vowels (حركات قصيرة وطويلة)",
+      "description": "Phonemic length distinction between short /a, i, u/ and long /aː, iː, uː/ without English schwa reduction or diphthongization.",
+      "prosodic_markers": ["ː"]
+    },
+    "gemination_shadda": {
+      "name": "Consonant gemination (الشدّة)",
+      "description": "Doubled consonant duration (shadda) that changes lexical meaning and verb form (e.g. دَرَسَ vs. دَرَّسَ).",
+      "prosodic_markers": ["ː"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "emphatic_vs_plain",
+      "contrast": "emphatic_pharyngealized",
+      "name": "Emphatic vs. plain consonant (ص/س، ط/ت، ض/د، ظ/ذ)",
+      "severity_default": "high",
+      "description": "A pharyngealized consonant /sˤ, tˤ, dˤ, ðˤ/ was flattened to a plain alveolar/dental consonant without tongue-root retraction.",
+      "ipa_targets": ["sˤ", "tˤ", "dˤ", "ðˤ"],
+      "ipa_confusions": [
+        {"expected": "sˤ", "observed": "s"},
+        {"expected": "tˤ", "observed": "t"},
+        {"expected": "dˤ", "observed": "d"},
+        {"expected": "ðˤ", "observed": "ð"},
+        {"expected": "ðˤ", "observed": "z"}
+      ],
+      "rules": {},
+      "articulation_cue": "Pull the back of your tongue slightly down and back toward the throat while keeping the tip in place, and let the following 'a' sound darker like 'ah' in 'father'."
+    },
+    {
+      "id": "pharyngeal_ain",
+      "contrast": "pharyngeal_ain_ha",
+      "name": "Voiced pharyngeal ع (/ʕ/)",
+      "severity_default": "high",
+      "description": "Voiced pharyngeal /ʕ/ was dropped, replaced by a glottal stop /ʔ/, or pronounced as a plain vowel.",
+      "ipa_targets": ["ʕ"],
+      "ipa_confusions": [
+        {"expected": "ʕ", "observed": "ʔ"},
+        {"expected": "ʕ", "observed": "a"},
+        {"expected": "ʕ", "observed": "ɣ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Gently squeeze the lower throat walls together while voicing—like starting a low 'uh' from deep in the pharynx—without stopping the airflow abruptly as in a glottal stop."
+    },
+    {
+      "id": "pharyngeal_ha",
+      "contrast": "pharyngeal_ain_ha",
+      "name": "Voiceless pharyngeal ح (/ħ/)",
+      "severity_default": "high",
+      "description": "Voiceless pharyngeal /ħ/ was weakened to English glottal /h/ or scraped at the soft palate as /x/ (خ).",
+      "ipa_targets": ["ħ"],
+      "ipa_confusions": [
+        {"expected": "ħ", "observed": "h"},
+        {"expected": "ħ", "observed": "x"},
+        {"expected": "ħ", "observed": "χ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Breathe out sharply as if fogging up a pair of glasses from deep in the throat—tighter and breathier than English 'h', with no uvular rasp like خ (/x/)."
+    },
+    {
+      "id": "uvular_qaf_vs_kaf",
+      "contrast": "uvular_qaf",
+      "name": "Uvular stop ق (/q/) vs. velar ك (/k/)",
+      "severity_default": "high",
+      "description": "Uvular /q/ was fronted to velar /k/ or replaced by /ɡ/ or /ʔ/ in an MSA target.",
+      "ipa_targets": ["q"],
+      "ipa_confusions": [
+        {"expected": "q", "observed": "k"},
+        {"expected": "q", "observed": "ɡ"},
+        {"expected": "q", "observed": "ʔ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Raise the very back root of the tongue to touch the uvula—much farther back than English 'k'—and release cleanly without aspiration."
+    },
+    {
+      "id": "vowel_length_contrast",
+      "contrast": "vowel_length",
+      "name": "Short vs. long vowel duration",
+      "severity_default": "high",
+      "description": "A long vowel /aː, iː, uː/ was shortened, or a short vowel was stretched or reduced to English schwa /ə/.",
+      "ipa_targets": ["aː", "iː", "uː"],
+      "ipa_confusions": [
+        {"expected": "aː", "observed": "a"},
+        {"expected": "iː", "observed": "i"},
+        {"expected": "uː", "observed": "u"},
+        {"expected": "a", "observed": "aː"},
+        {"expected": "i", "observed": "iː"},
+        {"expected": "u", "observed": "uː"},
+        {"expected": "a", "observed": "ə"}
+      ],
+      "rules": {
+        "requires_length_mark": true,
+        "duration_ratio_min": 1.5
+      },
+      "articulation_cue": "Keep short vowels crisp and under one beat without turning them into 'uh', and hold long vowels (ا، ي، و) steadily for roughly twice as long without gliding."
+    },
+    {
+      "id": "gemination_shadda",
+      "contrast": "gemination_shadda",
+      "name": "Consonant gemination (shadda)",
+      "severity_default": "high",
+      "description": "A geminated consonant marked with shadda was pronounced as a single brief consonant.",
+      "ipa_targets": ["ː"],
+      "ipa_confusions": [
+        {"expected": "rː", "observed": "r"},
+        {"expected": "lː", "observed": "l"},
+        {"expected": "mː", "observed": "m"},
+        {"expected": "nː", "observed": "n"},
+        {"expected": "sː", "observed": "s"},
+        {"expected": "tː", "observed": "t"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.5
+      },
+      "articulation_cue": "Hold the closure or friction of the doubled consonant for a clear extra beat before releasing into the next vowel—like holding the 'n' in 'un-natural'."
+    },
+    {
+      "id": "glottal_stop_hamza",
+      "contrast": null,
+      "name": "Glottal stop hamza (ء / أ / إ)",
+      "severity_default": "medium",
+      "description": "Medial or initial hamza /ʔ/ was elided into adjacent vowels or confused with pharyngeal ع /ʕ/.",
+      "ipa_targets": ["ʔ"],
+      "ipa_confusions": [
+        {"expected": "ʔ", "observed": "ʕ"},
+        {"expected": "ʔ", "observed": "h"}
+      ],
+      "rules": {},
+      "articulation_cue": "Make a clean, brief catch at the vocal cords—like the break in the middle of 'uh-oh'—especially before vowels at the start or middle of a word."
+    }
+  ]
+}

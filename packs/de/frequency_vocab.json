@@ -1,0 +1,152 @@
+[
+  {
+    "id": "de001",
+    "word": "hallo",
+    "reading": "hallo",
+    "ipa": "/haˈloː/",
+    "meaning": "hello",
+    "level": "A1",
+    "example": "Hallo, wie geht es dir?",
+    "example_reading": "Hallo, wie geht es dir?"
+  },
+  {
+    "id": "de002",
+    "word": "danke",
+    "reading": "danke",
+    "ipa": "/ˈdaŋkə/",
+    "meaning": "thank you",
+    "level": "A1",
+    "example": "Danke für deine Hilfe!",
+    "example_reading": "Danke für deine Hilfe!"
+  },
+  {
+    "id": "de003",
+    "word": "bitte",
+    "reading": "bitte",
+    "ipa": "/ˈbɪtə/",
+    "meaning": "please; you are welcome",
+    "level": "A1",
+    "example": "Ein Glas Wasser, bitte.",
+    "example_reading": "Ein Glas Wasser, bitte."
+  },
+  {
+    "id": "de004",
+    "word": "ja",
+    "reading": "ja",
+    "ipa": "/jaː/",
+    "meaning": "yes",
+    "level": "A1",
+    "example": "Ja, das stimmt.",
+    "example_reading": "Ja, das stimmt."
+  },
+  {
+    "id": "de005",
+    "word": "nein",
+    "reading": "nein",
+    "ipa": "/naɪ̯n/",
+    "meaning": "no",
+    "level": "A1",
+    "example": "Nein, danke, ich bin satt.",
+    "example_reading": "Nein, danke, ich bin satt."
+  },
+  {
+    "id": "de006",
+    "word": "ich",
+    "reading": "ich",
+    "ipa": "/ɪç/",
+    "meaning": "I",
+    "level": "A1",
+    "example": "Ich wohne in Berlin.",
+    "example_reading": "Ich wohne in Berlin."
+  },
+  {
+    "id": "de007",
+    "word": "sein",
+    "reading": "sein",
+    "ipa": "/zaɪ̯n/",
+    "meaning": "to be",
+    "level": "A1",
+    "example": "Ich bin heute sehr müde.",
+    "example_reading": "Ich bin heute sehr müde."
+  },
+  {
+    "id": "de008",
+    "word": "haben",
+    "reading": "haben",
+    "ipa": "/ˈhaːbn̩/",
+    "meaning": "to have",
+    "level": "A1",
+    "example": "Wir haben heute viel Zeit.",
+    "example_reading": "Wir haben heute viel Zeit."
+  },
+  {
+    "id": "de009",
+    "word": "gehen",
+    "reading": "gehen",
+    "ipa": "/ˈɡeːən/",
+    "meaning": "to go",
+    "level": "A1",
+    "example": "Ich gehe jetzt nach Hause.",
+    "example_reading": "Ich gehe jetzt nach Hause."
+  },
+  {
+    "id": "de010",
+    "word": "kommen",
+    "reading": "kommen",
+    "ipa": "/ˈkɔmən/",
+    "meaning": "to come",
+    "level": "A1",
+    "example": "Woher kommen Sie?",
+    "example_reading": "Woher kommen Sie?"
+  },
+  {
+    "id": "de011",
+    "word": "essen",
+    "reading": "essen",
+    "ipa": "/ˈɛsn̩/",
+    "meaning": "to eat",
+    "level": "A1",
+    "example": "Was möchtest du essen?",
+    "example_reading": "Was möchtest du essen?"
+  },
+  {
+    "id": "de012",
+    "word": "trinken",
+    "reading": "trinken",
+    "ipa": "/ˈtʁɪŋkn̩/",
+    "meaning": "to drink",
+    "level": "A1",
+    "example": "Ich trinke morgens gern Kaffee.",
+    "example_reading": "Ich trinke morgens gern Kaffee."
+  },
+  {
+    "id": "de013",
+    "word": "Wasser",
+    "reading": "Wasser",
+    "ipa": "/ˈvasɐ/",
+    "meaning": "water",
+    "level": "A1",
+    "example": "Kann ich bitte Wasser haben?",
+    "example_reading": "Kann ich bitte Wasser haben?"
+  },
+  {
+    "id": "de014",
+    "word": "gut",
+    "reading": "gut",
+    "ipa": "/ɡuːt/",
+    "meaning": "good; well",
+    "level": "A1",
+    "example": "Danke, mir geht es gut.",
+    "example_reading": "Danke, mir geht es gut."
+  },
+  {
+    "id": "de015",
+    "word": "was",
+    "reading": "was",
+    "ipa": "/vas/",
+    "meaning": "what",
+    "level": "A1",
+    "example": "Was machst du am Wochenende?",
+    "example_reading": "Was machst du am Wochenende?"
+  }
+]

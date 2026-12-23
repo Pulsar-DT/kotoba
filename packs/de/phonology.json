@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "timing_unit": "stress",
+  "contrasts": {
+    "vowel_length": {
+      "name": "Long tense vs. short lax vowels",
+      "description": "Phonemic contrast between long tense vowels (/aː, eː, iː, oː, uː, yː, øː/) and short lax vowels (/a, ɛ, ɪ, ɔ, ʊ, ʏ, œ/), e.g. Staat vs. Stadt and biete vs. bitte.",
+      "prosodic_markers": ["ː", "aː", "eː", "iː", "oː", "uː"]
+    },
+    "front_rounded_umlauts": {
+      "name": "Front rounded umlauts (ü / ö)",
+      "description": "Phonemic contrast between front rounded vowels /yː, ʏ/ (ü) and /øː, œ/ (ö) versus unrounded /iː, ɪ, eː, ɛ/ and back rounded /uː, ʊ, oː, ɔ/.",
+      "prosodic_markers": ["yː", "ʏ", "øː", "œ"]
+    },
+    "ich_ach_fricatives": {
+      "name": "Ich-Laut (/ç/) vs. Ach-Laut (/x/)",
+      "description": "Complementary allophones of <ch>: palatal /ç/ after front vowels and consonants (ich, Milch) vs. velar/uvular /x/ after back vowels (ach, Buch).",
+      "prosodic_markers": ["ç", "x", "χ"]
+    },
+    "final_devoicing": {
+      "name": "Final obstruent devoicing (Auslautverhärtung)",
+      "description": "Neutralization of voiced obstruents /b, d, ɡ, v, z/ to voiceless /p, t, k, f, s/ at the end of syllables and words (e.g. Rad /ʁaːt/ = Rat /ʁaːt/).",
+      "prosodic_markers": ["p", "t", "k", "f", "s"]
+    },
+    "uvular_r": {
+      "name": "Uvular r (/ʁ/) and vocalized -er ([ɐ])",
+      "description": "Standard German uvular fricative/approximant /ʁ/ in syllable onsets and open central vocalization [ɐ] for unstressed -er and postvocalic r, distinct from English retroflex /ɹ/.",
+      "prosodic_markers": ["ʁ", "ʀ", "ɐ"]
+    }
+  },
+  "patterns": [
+    {
+      "id": "vowel_length_contrast",
+      "contrast": "vowel_length",
+      "name": "Long tense vs. short lax vowel contrast",
+      "severity_default": "high",
+      "description": "Long tense vowel was shortened or laxed (or a short lax vowel was lengthened/tensed), blurring minimal pairs like Staat/Stadt or biete/bitte.",
+      "ipa_targets": ["aː", "eː", "iː", "oː", "uː", "ː"],
+      "ipa_confusions": [
+        {"expected": "aː", "observed": "a"},
+        {"expected": "iː", "observed": "ɪ"},
+        {"expected": "eː", "observed": "ɛ"},
+        {"expected": "oː", "observed": "ɔ"},
+        {"expected": "uː", "observed": "ʊ"},
+        {"expected": "ɪ", "observed": "iː"}
+      ],
+      "rules": {
+        "duration_ratio_min": 1.35
+      },
+      "articulation_cue": "Hold long vowels (written with doubled vowels, silent h, ie, or before a single consonant) roughly twice as long and pure; keep short vowels before double consonants crisp and lax."
+    },
+    {
+      "id": "umlaut_ue_oe",
+      "contrast": "front_rounded_umlauts",
+      "name": "Front rounded umlauts ü (/yː, ʏ/) and ö (/øː, œ/)",
+      "severity_default": "high",
+      "description": "Front rounded ü or ö was replaced by back /u, o/, unrounded /i, e/, or an English r-colored vowel.",
+      "ipa_targets": ["yː", "ʏ", "øː", "œ"],
+      "ipa_confusions": [
+        {"expected": "yː", "observed": "uː"},
+        {"expected": "yː", "observed": "iː"},
+        {"expected": "ʏ", "observed": "ɪ"},
+        {"expected": "ʏ", "observed": "ʊ"},
+        {"expected": "øː", "observed": "oː"},
+        {"expected": "øː", "observed": "eː"},
+        {"expected": "œ", "observed": "ɛ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep your tongue forward in the 'ee' (/iː/) or 'eh' (/eː/) position while rounding your lips tightly into a small circle as if whistling."
+    },
+    {
+      "id": "ich_laut_palatal",
+      "contrast": "ich_ach_fricatives",
+      "name": "Palatal Ich-Laut (/ç/)",
+      "severity_default": "high",
+      "description": "Palatal /ç/ after front vowels or consonants (ich, nicht, Mädchen) was pronounced as /ʃ/ ('sh'), /k/, or velar /x/.",
+      "ipa_targets": ["ç"],
+      "ipa_confusions": [
+        {"expected": "ç", "observed": "ʃ"},
+        {"expected": "ç", "observed": "k"},
+        {"expected": "ç", "observed": "x"}
+      ],
+      "rules": {},
+      "articulation_cue": "Press the middle of your tongue close to the hard palate (as in 'y' of 'yes') and blow air gently—like the whispered 'h' at the start of English 'huge'."
+    },
+    {
+      "id": "ach_laut_velar",
+      "contrast": "ich_ach_fricatives",
+      "name": "Velar/uvular Ach-Laut (/x/)",
+      "severity_default": "medium",
+      "description": "Velar /x/ after back vowels a, o, u, au (ach, doch, Buch, auch) was realized as stop /k/, glottal /h/, or palatal /ç/.",
+      "ipa_targets": ["x", "χ"],
+      "ipa_confusions": [
+        {"expected": "x", "observed": "k"},
+        {"expected": "x", "observed": "ç"},
+        {"expected": "x", "observed": "h"}
+      ],
+      "rules": {},
+      "articulation_cue": "Raise the back of your tongue toward the soft palate/uvula after a, o, u, or au and let air scrape continuously without closing into a hard 'k'."
+    },
+    {
+      "id": "final_obstruent_devoicing",
+      "contrast": "final_devoicing",
+      "name": "Final obstruent devoicing (Auslautverhärtung)",
+      "severity_default": "medium",
+      "description": "Word- or syllable-final b, d, g, v, or s remained voiced (/b, d, ɡ, v, z/) instead of devoicing cleanly to /p, t, k, f, s/.",
+      "ipa_targets": ["p", "t", "k", "f", "s"],
+      "ipa_confusions": [
+        {"expected": "t", "observed": "d"},
+        {"expected": "p", "observed": "b"},
+        {"expected": "k", "observed": "ɡ"},
+        {"expected": "s", "observed": "z"}
+      ],
+      "rules": {},
+      "articulation_cue": "Cut off voice vibration at the end of syllables and words: pronounce final b, d, g, s as crisp voiceless p, t, k, s (so Rad sounds just like Rat)."
+    },
+    {
+      "id": "uvular_r",
+      "contrast": "uvular_r",
+      "name": "Uvular r (/ʁ/) & vocalized -er ([ɐ])",
+      "severity_default": "medium",
+      "description": "German prevocalic /ʁ/ or syllable-final vocalized [ɐ] was pronounced with an English bunched/retroflex /ɹ/ or r-colored vowel.",
+      "ipa_targets": ["ʁ", "ɐ"],
+      "ipa_confusions": [
+        {"expected": "ʁ", "observed": "ɹ"},
+        {"expected": "ʁ", "observed": "w"},
+        {"expected": "ɐ", "observed": "ɚ"}
+      ],
+      "rules": {},
+      "articulation_cue": "Keep the tongue tip resting behind your lower teeth: produce gentle throat friction at the uvula before vowels, and relax final -er into an open 'uh'-like [ɐ] with no tongue curl."
+    },
+    {
+      "id": "pf_ts_affricates",
+      "contrast": null,
+      "name": "German affricates pf (/pf/) and z/tz (/ts/)",
+      "severity_default": "medium",
+      "description": "Affricates /pf/ or /ts/ were simplified to plain /f/, /s/, or voiced English /z/.",
+      "ipa_targets": ["pf", "ts"],
+      "ipa_confusions": [
+        {"expected": "pf", "observed": "f"},
+        {"expected": "pf", "observed": "p"},
+        {"expected": "ts", "observed": "s"},
+        {"expected": "ts", "observed": "z"}
+      ],
+      "rules": {},
+      "articulation_cue": "Release both elements together as one crisp beat: press lips for p then blow into f for 'pf' (Pferd, Apfel), and pronounce 'z'/'tz' as 'ts' like the end of 'cats' (Zeit, Katze)."
+    },
+    {
+      "id": "glottal_stop_onset",
+      "contrast": null,
+      "name": "Glottal stop onset ([ʔ]) before initial vowels",
+      "severity_default": "low",
+      "description": "Vowel-initial words or stressed morpheme boundaries were smoothly linked across consonants instead of separated by a clean glottal onset [ʔ].",
+      "ipa_targets": ["ʔ"],
+      "ipa_confusions": [
+        {"expected": "ʔ", "observed": "ɾ"},
+        {"expected": "ʔ", "observed": "j"}
+      ],
+      "rules": {},
+      "articulation_cue": "Start stressed vowel-initial words and prefixes (e.g. ver-arbeiten, be-achten, ein Eis) with a light, crisp catch in the throat instead of running the previous consonant into the vowel."
+    }
+  ]
+}

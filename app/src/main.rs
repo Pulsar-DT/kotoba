@@ -1,395 +1,136 @@
 //! Kotoba — a local Japanese tutor for Denial phones and the desktop.
 //!
-//! The app is a thin, touch-first client for the local Kotoba backend:
-//! roleplay chat with corrections, voice input, pronunciation drills with
-//! mora-level coaching, and spoken teacher replies.
+//! Touch-first GPUI client powered by `kotoba-client`:
+//! - Server-synced multi-session Chat with inline tool badges & auto-executed client actions
+//! - Practice tab: Pronunciation Drill, Reading Aloud, Live Translator
+//! - Vocab tab: searchable SRS deck & spaced-repetition review
+//! - Overlays: Scenarios, Sessions, Progress (weak spots), Settings (Server, Bearer token, BYO-LLM)
 
-mod api;
 mod audio;
+mod overlays;
+mod practice;
+mod vocab;
 
-use std::path::PathBuf;
 use std::process::Child;
 
 use denial_look::mobile::{GESTURE_INSET, GROUP_HEIGHT, ISLAND_GAP};
 use denial_look::{Appearance, INSET, Look, SettingsWatch, motion};
 use denial_look_gpui::input::{Submitted, TextInput};
 use denial_look_gpui::{
-    Icon, backing, chip, color, control_fill, glass_group, icon, island, modal_layer, modal_sheet, solid,
+    Icon, backing, chip, color, control_fill, glass_group, icon, island, modal_layer, solid,
 };
 use gpui::{
-    AnyElement, App, AsyncApp, Context, Div, Entity, FocusHandle, Focusable, Font, FontWeight, Hsla, KeyBinding,
-    Render, ScrollHandle, SharedString, Stateful, Subscription, Task, WeakEntity, Window, WindowBackgroundAppearance,
-    WindowBounds, WindowOptions, actions, div, prelude::*, px, relative, size,
+    AnyElement, App, AsyncApp, Context, Div, Entity, FocusHandle, Focusable, Font, FontWeight,
+    Hsla, KeyBinding, Render, ScrollEvent, ScrollHandle, SharedString, Stateful, Subscription,
+    Task, WeakEntity, Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, actions,
+    div, prelude::*, px, relative, size,
 };
 use gpui_platform::application;
-use serde::{Deserialize, Serialize};
+use kotoba_client::api::{KotobaClient, encode_b64};
+use kotoba_client::content::{JLPT_LEVELS, VOICES, WELCOME_PROMPTS};
+use kotoba_client::helpers::{
+    as_str, compact_teacher_json, display_issue_kind, greeting, mostly_japanese,
+    pron_from_report, session_detail_to_chat_items, teacher_from_value,
+};
+use kotoba_client::models::{
+    ChatItem, ClientAction, LearnerProgress, LlmConfig, Overlay, PackSummary, PracticeSubMode,
+    PronResult, ReadingPassage, Scenario, SessionDetail, SessionSummary, Settings, TabMode,
+    TeacherMsg, TranslationGrade, TranslationPrompt, TtsConfig, VocabCard, VocabCounts,
+    load_history, load_settings, save_history, save_settings,
+};
+use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
 
 actions!(kotoba, [Back]);
 
-const COMPOSER_H: f32 = 72.0;
+pub(crate) const COMPOSER_H: f32 = 72.0;
 
-// ---------------------------------------------------------------------------
-// Data
-// ---------------------------------------------------------------------------
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct Scenario {
-    #[serde(default)]
-    id: usize,
-    #[serde(default)]
-    title_ja: String,
-    #[serde(default)]
-    en: String,
-    #[serde(default)]
-    level: String,
-    #[serde(default)]
-    register: String,
-    #[serde(default)]
-    tutor_role: String,
-    #[serde(default)]
-    learner_role: String,
-    #[serde(default)]
-    goal: String,
-}
-
-impl Scenario {
-    fn to_api(&self) -> Value {
-        json!({
-            "id": self.id,
-            "title_ja": self.title_ja,
-            "en": self.en,
-            "level": self.level,
-            "register": self.register,
-            "tutor_role": self.tutor_role,
-            "learner_role": self.learner_role,
-            "goal": self.goal,
-        })
-    }
-}
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct Correction {
-    #[serde(default)]
-    you_said: String,
-    #[serde(default)]
-    better: String,
-    #[serde(default)]
-    why: String,
-}
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct TeacherMsg {
-    #[serde(default)]
-    reply: String,
-    #[serde(default)]
-    translation: String,
-    #[serde(default)]
-    corrections: Vec<Correction>,
-    #[serde(default)]
-    tip: String,
-    #[serde(default)]
-    reading: String,
-    #[serde(default)]
-    romaji: String,
-    #[serde(default)]
-    assistant_json: String,
-    #[serde(default)]
-    audio_wav_b64: String,
-    #[serde(default)]
-    audio_ms: i64,
-}
-
-#[derive(Clone)]
-enum ChatItem {
-    User(String),
-    UserVoice { text: String, report: Option<PronResult> },
-    Teacher(TeacherMsg),
-    Error(String),
-}
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct PronIssue {
-    #[serde(rename = "type", default)]
-    kind: String,
-    #[serde(default)]
-    severity: String,
-    #[serde(default)]
-    kana: String,
-    #[serde(default)]
-    romaji: String,
-    #[serde(default)]
-    hint: String,
-    #[serde(default)]
-    observed_ms: Option<i64>,
-    #[serde(default)]
-    expected_ms: Option<i64>,
-}
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct PronMora {
-    #[serde(default)]
-    kana: String,
-    #[serde(default)]
-    romaji: String,
-    #[serde(default)]
-    score: Option<i64>,
-    #[serde(default)]
-    kana_score: i64,
-    #[serde(default)]
-    flags: Vec<String>,
-    #[serde(default)]
-    issue: Option<String>,
-}
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct Fluency {
-    #[serde(default)]
-    duration_ms: i64,
-    #[serde(default)]
-    speech_ms: i64,
-    #[serde(default)]
-    mora_per_second: f64,
-    #[serde(default)]
-    pause_count: i64,
-    #[serde(default)]
-    longest_pause_ms: i64,
-    #[serde(default)]
-    base_mora_ms: i64,
-}
-
-#[derive(Clone, Serialize, Deserialize, Default)]
-struct PronResult {
-    #[serde(default)]
-    score: Option<i64>,
-    #[serde(default)]
-    target: Option<String>,
-    #[serde(default)]
-    kana: String,
-    #[serde(default)]
-    heard: String,
-    #[serde(default)]
-    mora: Vec<PronMora>,
-    #[serde(default)]
-    issues: Vec<PronIssue>,
-    #[serde(default)]
-    fluency: Fluency,
-    #[serde(default)]
-    target_reading: String,
-    #[serde(default)]
-    target_romaji: String,
-    #[serde(default)]
-    coach_reply: String,
-    #[serde(default)]
-    coach_tip: String,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RecordTarget {
     Chat,
-    Speak,
+    Pronunciation,
+    Reading,
+    Translator,
 }
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Overlay {
-    Scenarios,
-    Settings,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-struct Settings {
-    #[serde(default = "default_server")]
-    server_url: String,
-    #[serde(default = "default_voice")]
-    voice: String,
-    #[serde(default = "default_true")]
-    autoplay: bool,
-    #[serde(default = "default_level")]
-    level: String,
-}
-
-fn default_server() -> String {
-    std::env::var("KOTOBA_SERVER").unwrap_or_else(|_| "http://127.0.0.1:8765".to_owned())
-}
-fn default_voice() -> String {
-    "jf_alpha".to_owned()
-}
-fn default_true() -> bool {
-    true
-}
-fn default_level() -> String {
-    "N5".to_owned()
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self { server_url: default_server(), voice: default_voice(), autoplay: true, level: default_level() }
-    }
-}
-
-fn settings_path() -> PathBuf {
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("kotoba/settings.json")
-}
-
-fn load_settings() -> Settings {
-    std::fs::read(settings_path())
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
-}
-
-fn save_settings(s: &Settings) {
-    let path = settings_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    if let Ok(json) = serde_json::to_vec_pretty(s) {
-        let _ = std::fs::write(path, json);
-    }
-}
-
-const VOICES: [(&str, &str); 5] = [
-    ("jf_alpha", "Alpha"),
-    ("jm_kumo", "Kumo"),
-    ("jf_nezumi", "Nezumi"),
-    ("jf_tebukuro", "Tebukuro"),
-    ("jf_gongitsune", "Gongitsune"),
-];
-
-const PHRASES: [(&str, &str, &str); 12] = [
-    ("おばあさんはコーヒーを飲みます。", "おばあさんはこーひーをのみます。", "obāsan wa kōhī o nomimasu."),
-    ("がっこうへ行きます。", "がっこうへいきます。", "gakkō e ikimasu."),
-    ("ちょっと待ってください。", "ちょっとまってください。", "chotto matte kudasai."),
-    ("ここは静かです。", "ここはしずかです。", "koko wa shizuka desu."),
-    ("ありがとうございます。", "ありがとうございます。", "arigatō gozaimasu."),
-    ("すみません、水をください。", "すみません、みずをください。", "sumimasen, mizu o kudasai."),
-    ("日本語を勉強しています。", "にほんごをべんきょうしています。", "nihongo o benkyō shite imasu."),
-    ("ゆっくり話してください。", "ゆっくりはなしてください。", "yukkuri hanashite kudasai."),
-    ("一緒に帰りましょう。", "いっしょにかえりましょう。", "issho ni kaerimashō."),
-    ("新幹線で大阪に行きます。", "しんかんせんでおおさかにいきます。", "shinkansen de Ōsaka ni ikimasu."),
-    ("富士山は高いです。", "ふじさんはたかいです。", "Fujisan wa takai desu."),
-    ("音楽を聞くのが好きです。", "おんがくをきくのがすきです。", "ongaku o kiku no ga suki desu."),
-];
-
-const WELCOME_PROMPTS: [&str; 4] = [
-    "Explain は vs が simply.",
-    "Correct my Japanese: 私はコーヒーが飲みたいです。",
-    "Teach me how to order at an izakaya.",
-    "How do I pronounce らりるれろ?",
-];
-
-// ---------------------------------------------------------------------------
-// Model helpers
-// ---------------------------------------------------------------------------
-
-fn as_str(v: &Value, key: &str) -> String {
-    v.get(key).and_then(|x| x.as_str()).unwrap_or("").to_owned()
-}
-
-fn pron_from_report(report: &Value) -> Option<PronResult> {
-    if !report.is_object() {
-        return None;
-    }
-    serde_json::from_value::<PronResult>(report.clone()).ok()
-}
-
-fn teacher_from_value(v: &Value) -> TeacherMsg {
-    let mut msg: TeacherMsg = serde_json::from_value(v.clone()).unwrap_or_default();
-    if msg.assistant_json.is_empty() {
-        msg.assistant_json = compact_teacher_json(&msg);
-    }
-    msg
-}
-
-fn compact_teacher_json(m: &TeacherMsg) -> String {
-    let corrections: Vec<Value> = m
-        .corrections
-        .iter()
-        .map(|c| json!({"you_said": c.you_said, "better": c.better, "why": c.why}))
-        .collect();
-    json!({"reply": m.reply, "translation": m.translation, "corrections": corrections, "tip": m.tip}).to_string()
-}
-
-fn greeting() -> TeacherMsg {
-    let mut msg = TeacherMsg {
-        reply: "こんにちは！今日は何を話しましょうか。".into(),
-        translation: "Hi! What would you like to talk about today?".into(),
-        corrections: vec![],
-        tip: "Type or tap the mic. I'll correct your Japanese as we chat, or pick a roleplay above.".into(),
-        reading: "こんにちは！きょうはなにをはなしましょうか。".into(),
-        romaji: "konnichiwa! kyō wa nani o hanashimashō ka.".into(),
-        ..Default::default()
-    };
-    msg.assistant_json = compact_teacher_json(&msg);
-    msg
-}
-
-fn mostly_japanese(text: &str) -> bool {
-    let jp = text.chars().filter(|c| matches!(*c as u32, 0x3040..=0x30ff | 0x3400..=0x4dbf | 0x4e00..=0x9fff)).count();
-    let latin = text.chars().filter(|c| c.is_ascii_alphabetic()).count();
-    jp >= 2 && latin <= jp
-}
-
-fn display_issue_kind(kind: &str) -> String {
-    match kind {
-        "long_vowel" => "LONG VOWEL".into(),
-        "sokuon" => "SMALL っ".into(),
-        "r_sound" => "ら行".into(),
-        "tsu" => "つ".into(),
-        "fu" => "ふ".into(),
-        "n_sound" => "ん".into(),
-        "mora_timing" => "RHYTHM".into(),
-        "yoon" => "SMALL KANA".into(),
-        "quiet_or_unclear" => "VOLUME".into(),
-        "pace_fast" => "PACE".into(),
-        "pace_slow" => "PACE".into(),
-        other => other.replace('_', " ").to_uppercase(),
-    }
-}
-
-// ---------------------------------------------------------------------------
-// App
-// ---------------------------------------------------------------------------
 
 pub struct Kotoba {
-    look: Look,
-    font: Font,
-    focus_handle: FocusHandle,
-    status_top: f32,
-    viewport: (f32, f32),
+    pub(crate) look: Look,
+    pub(crate) font: Font,
+    pub(crate) focus_handle: FocusHandle,
+    pub(crate) status_top: f32,
+    pub(crate) viewport: (f32, f32),
 
-    settings: Settings,
-    scenarios: Vec<Scenario>,
-    scenario: Option<Scenario>,
-    scenario_level: String,
-    mode: Mode,
-    items: Vec<ChatItem>,
-    pending: Option<&'static str>,
-    input: Entity<TextInput>,
-    settings_input: Entity<TextInput>,
-    settings_error: Option<String>,
+    pub(crate) settings: Settings,
+    pub(crate) scenarios: Vec<Scenario>,
+    pub(crate) scenario: Option<Scenario>,
+    pub(crate) scenario_level: String,
 
-    overlay: Option<Overlay>,
-    scroll: ScrollHandle,
-    sheet_scroll: ScrollHandle,
-    speak_scroll: ScrollHandle,
+    pub(crate) tab: TabMode,
+    pub(crate) practice_sub: PracticeSubMode,
+    pub(crate) overlay: Option<Overlay>,
 
-    recording: Option<audio::Recording>,
-    record_mode: Option<Mode>,
-    player: Option<Child>,
+    // Chat & Sessions
+    pub(crate) sessions: Vec<SessionSummary>,
+    pub(crate) session_id: Option<String>,
+    pub(crate) session_title: String,
+    pub(crate) sessions_loading: bool,
+    pub(crate) sessions_error: Option<String>,
+    pub(crate) items: Vec<ChatItem>,
+    pub(crate) pending: Option<&'static str>,
+    pub(crate) input: Entity<TextInput>,
+    pub(crate) auto_scroll: bool,
 
-    pron_target: String,
-    pron_reading: String,
-    pron_romaji: String,
-    pron_pending: bool,
-    pron_result: Option<PronResult>,
-    speak_error: Option<String>,
-    speak_index: usize,
-    tts_pending: bool,
+    // Practice & Vocab states
+    pub(crate) pron: PronunciationState,
+    pub(crate) pron_custom_input: Entity<TextInput>,
+    pub(crate) reading: ReadingState,
+    pub(crate) reading_custom_input: Entity<TextInput>,
+    pub(crate) translator: TranslatorState,
+    pub(crate) vocab: VocabState,
+    pub(crate) vocab_search_input: Entity<TextInput>,
+
+    // Progress & Settings overlays
+    pub(crate) progress: Option<LearnerProgress>,
+    pub(crate) progress_loading: bool,
+    pub(crate) progress_error: Option<String>,
+
+    pub(crate) settings_url_input: Entity<TextInput>,
+    pub(crate) settings_token_input: Entity<TextInput>,
+    pub(crate) settings_error: Option<String>,
+    pub(crate) settings_status: Option<String>,
+
+    pub(crate) llm_config: LlmConfig,
+    pub(crate) llm_preset: String,
+    pub(crate) llm_url_input: Entity<TextInput>,
+    pub(crate) llm_model_input: Entity<TextInput>,
+    pub(crate) llm_key_input: Entity<TextInput>,
+    pub(crate) llm_saving: bool,
+
+    pub(crate) packs: Vec<PackSummary>,
+    pub(crate) source_lang: String,
+    pub(crate) target_lang: String,
+    pub(crate) pair_saving: bool,
+
+    pub(crate) tts_config: TtsConfig,
+    pub(crate) tts_backend: String,
+    pub(crate) tts_url_input: Entity<TextInput>,
+    pub(crate) tts_model_input: Entity<TextInput>,
+    pub(crate) tts_key_input: Entity<TextInput>,
+    pub(crate) tts_saving: bool,
+
+    pub(crate) scenario_error: Option<String>,
+
+    // Scroll handles
+    pub(crate) scroll: ScrollHandle,
+    pub(crate) sheet_scroll: ScrollHandle,
+    pub(crate) practice_scroll: ScrollHandle,
+    pub(crate) vocab_scroll: ScrollHandle,
+
+    // Audio
+    pub(crate) recording: Option<audio::Recording>,
+    pub(crate) record_target: Option<RecordTarget>,
+    pub(crate) player: Option<Child>,
+    pub(crate) tts_pending: bool,
 
     _settings: Task<()>,
     _subs: Vec<Subscription>,
@@ -405,25 +146,52 @@ impl Kotoba {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let look = Look::load();
         let font = gpui::font(look.font_family(&cx.text_system().all_font_names()));
-        let (status_top, insets) = denial_look_gpui::under_status_bar(window, cx, |this: &mut Self| &mut this.status_top);
+        let (status_top, insets) =
+            denial_look_gpui::under_status_bar(window, cx, |this: &mut Self| &mut this.status_top);
         let settings = load_settings();
-        let (t, r, ro) = PHRASES[0];
 
         let input = cx.new(|cx| {
             let mut input = TextInput::new("Type in Japanese or English…", &look, 2, cx);
             input.set_text_size(16.0, cx);
             input
         });
-        let settings_input = cx.new(|cx| {
+        let pron_custom_input = cx.new(|cx| TextInput::new("Custom Japanese phrase…", &look, 1, cx));
+        let reading_custom_input =
+            cx.new(|cx| TextInput::new("Paste Japanese text to read aloud…", &look, 2, cx));
+        let vocab_search_input = cx.new(|cx| TextInput::new("Search word, reading, or meaning…", &look, 1, cx));
+        let settings_url_input = cx.new(|cx| {
             let mut field = TextInput::new("http://127.0.0.1:8765", &look, 1, cx);
             field.set_text(settings.server_url.clone(), cx);
             field
         });
-        let submitted = cx.subscribe_in(&input, window, |this, _input, _: &Submitted, window, cx| {
+        let settings_token_input = cx.new(|cx| {
+            let mut field = TextInput::new("Optional Bearer token", &look, 1, cx);
+            field.set_text(settings.api_token.clone(), cx);
+            field
+        });
+        let llm_url_input = cx.new(|cx| TextInput::new("http://127.0.0.1:8088/v1", &look, 1, cx));
+        let llm_model_input = cx.new(|cx| TextInput::new("kotoba", &look, 1, cx));
+        let llm_key_input = cx.new(|cx| TextInput::new("Optional LLM API key", &look, 1, cx));
+        let tts_url_input = cx.new(|cx| TextInput::new("TTS URL (optional for local)", &look, 1, cx));
+        let tts_model_input = cx.new(|cx| TextInput::new("TTS model", &look, 1, cx));
+        let tts_key_input = cx.new(|cx| TextInput::new("Optional TTS API key", &look, 1, cx));
+
+        let sub_chat = cx.subscribe_in(&input, window, |this, _, _: &Submitted, window, cx| {
             this.submit_composer(window, cx);
         });
+        let sub_pron =
+            cx.subscribe_in(&pron_custom_input, window, |this, _, _: &Submitted, _window, cx| {
+                this.apply_custom_pron_target(cx);
+            });
+        let sub_vocab =
+            cx.subscribe_in(&vocab_search_input, window, |this, _, _: &Submitted, _window, cx| {
+                this.refresh_vocab(cx);
+            });
+
         let mut subs: Vec<Subscription> = insets.into_iter().collect();
-        subs.push(submitted);
+        subs.push(sub_chat);
+        subs.push(sub_pron);
+        subs.push(sub_vocab);
 
         let mut view = Self {
             look,
@@ -435,31 +203,65 @@ impl Kotoba {
             settings,
             scenarios: Vec::new(),
             scenario: None,
-            mode: Mode::Chat,
-            items: Vec::new(),
+            tab: TabMode::Chat,
+            practice_sub: PracticeSubMode::Pronunciation,
+            overlay: None,
+            sessions: Vec::new(),
+            session_id: None,
+            session_title: "Free chat".to_owned(),
+            sessions_loading: false,
+            sessions_error: None,
+            items: load_history(),
             pending: None,
             input,
-            settings_input,
+            auto_scroll: true,
+            pron: PronunciationState::default(),
+            pron_custom_input,
+            reading: ReadingState::default(),
+            reading_custom_input,
+            translator: TranslatorState::default(),
+            vocab: VocabState::default(),
+            vocab_search_input,
+            progress: None,
+            progress_loading: false,
+            progress_error: None,
+            settings_url_input,
+            settings_token_input,
             settings_error: None,
-            overlay: None,
+            settings_status: None,
+            llm_config: LlmConfig::default(),
+            llm_preset: "local_llama".to_owned(),
+            llm_url_input,
+            llm_model_input,
+            llm_key_input,
+            llm_saving: false,
+            packs: Vec::new(),
+            source_lang: "en".to_owned(),
+            target_lang: "ja".to_owned(),
+            pair_saving: false,
+            tts_config: TtsConfig::default(),
+            tts_backend: "kokoro".to_owned(),
+            tts_url_input,
+            tts_model_input,
+            tts_key_input,
+            tts_saving: false,
+            scenario_error: None,
             scroll: ScrollHandle::new(),
             sheet_scroll: ScrollHandle::new(),
-            speak_scroll: ScrollHandle::new(),
+            practice_scroll: ScrollHandle::new(),
+            vocab_scroll: ScrollHandle::new(),
             recording: None,
-            record_mode: None,
+            record_target: None,
             player: None,
-            pron_target: t.to_owned(),
-            pron_reading: r.to_owned(),
-            pron_romaji: ro.to_owned(),
-            pron_pending: false,
-            pron_result: None,
-            speak_error: None,
-            speak_index: 0,
             tts_pending: false,
             _settings: cx.spawn(async move |this, cx| Self::follow_settings(this, cx).await),
             _subs: subs,
         };
+        view.refresh_packs(cx);
+        view.refresh_tts_config(cx);
         view.refresh_scenarios(cx);
+        view.refresh_sessions(cx);
+        view.refresh_vocab(cx);
         window.focus(&view.focus_handle, cx);
         view
     }
@@ -467,7 +269,13 @@ impl Kotoba {
     async fn follow_settings(this: WeakEntity<Self>, cx: &mut AsyncApp) {
         let mut watch = match SettingsWatch::new() {
             Ok(w) => w,
-            Err(_) => return,
+            Err(e) => {
+                let _ = this.update(cx, |view, cx| {
+                    view.settings_error = Some(format!("Can't watch settings: {e}"));
+                    cx.notify();
+                });
+                return;
+            }
         };
         loop {
             if watch.changed().await.is_err() {
@@ -478,8 +286,19 @@ impl Kotoba {
                 .update(cx, |view, cx| {
                     view.font = gpui::font(look.font_family(&cx.text_system().all_font_names()));
                     view.look = look;
-                    view.input.update(cx, |i, cx| i.restyle(&view.look, cx));
-                    view.settings_input.update(cx, |i, cx| i.restyle(&view.look, cx));
+                    let look_ref = &view.look;
+                    view.input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.pron_custom_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.reading_custom_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.vocab_search_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.settings_url_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.settings_token_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.llm_url_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.llm_model_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.llm_key_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.tts_url_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.tts_model_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.tts_key_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     cx.notify();
                 })
                 .is_err()
@@ -489,68 +308,717 @@ impl Kotoba {
         }
     }
 
-    fn ink(&self) -> Hsla {
+    // --------------------------------------------------------- theme helpers
+
+    pub(crate) fn ink(&self) -> Hsla {
         solid(self.look.palette.foreground)
     }
-    fn secondary(&self) -> Hsla {
+    pub(crate) fn secondary(&self) -> Hsla {
         solid(self.look.palette.secondary)
     }
-    fn accent(&self) -> Hsla {
+    pub(crate) fn accent(&self) -> Hsla {
         solid(self.look.accent)
     }
-    fn on_accent(&self) -> Hsla {
+    pub(crate) fn on_accent(&self) -> Hsla {
         solid(self.look.on_accent)
     }
-    fn accent_text(&self) -> Hsla {
+    pub(crate) fn accent_text(&self) -> Hsla {
         solid(self.look.accent_text)
     }
-    fn error_color(&self) -> Hsla {
+    pub(crate) fn error_color(&self) -> Hsla {
         solid(self.look.palette.error)
     }
-    fn good_color(&self) -> Hsla {
+    pub(crate) fn good_color(&self) -> Hsla {
         match self.look.appearance {
             Appearance::Dark => solid(0x6FD08C),
             Appearance::Light => solid(0x1E7B45),
         }
     }
-    fn warn_color(&self) -> Hsla {
+    pub(crate) fn warn_color(&self) -> Hsla {
         match self.look.appearance {
             Appearance::Dark => solid(0xF0B64A),
             Appearance::Light => solid(0xA56500),
         }
     }
-    fn danger(&self) -> Hsla {
+    pub(crate) fn danger(&self) -> Hsla {
         solid(0xD2453B)
     }
-    fn base_url(&self) -> String {
-        self.settings.server_url.trim().trim_end_matches('/').to_owned()
+
+    pub(crate) fn client(&self) -> KotobaClient {
+        let token = if self.settings.api_token.trim().is_empty() {
+            None
+        } else {
+            Some(self.settings.api_token.clone())
+        };
+        KotobaClient::new(&self.settings.server_url, token)
     }
 
-    /// Left offset of the centered app column on wide windows (0 on phones).
-    fn col_x(&self) -> f32 {
+    pub(crate) fn col_x(&self) -> f32 {
         let w = self.viewport.0;
         ((w - w.min(720.0)) / 2.0).max(0.0)
     }
 
-    // ------------------------------------------------------------ networking
+    pub(crate) fn scroll_if_bottom(&mut self) {
+        if self.auto_scroll {
+            self.scroll.scroll_to_bottom();
+        }
+    }
 
-    fn refresh_scenarios(&mut self, cx: &mut Context<Self>) {
-        let url = format!("{}/api/scenarios", self.base_url());
+    pub(crate) fn score_band(&self, score: i64) -> (Hsla, &'static str) {
+        if score >= 85 {
+            (self.good_color(), "Clear and natural")
+        } else if score >= 70 {
+            (self.warn_color(), "Close — a little polish")
+        } else {
+            (self.error_color(), "Needs another pass")
+        }
+    }
+
+    // -------------------------------------------------------- audio helpers
+
+    pub(crate) fn play_b64(&mut self, b64: &str) -> Result<(), String> {
+        let child = audio::play_b64(b64, self.player.take())?;
+        self.player = Some(child);
+        Ok(())
+    }
+
+    pub(crate) fn play_tts_text(&mut self, text: String, speed: f32, language: &'static str, cx: &mut Context<Self>) {
+        if self.tts_pending || text.trim().is_empty() {
+            return;
+        }
+        self.tts_pending = true;
+        cx.notify();
+        let client = self.client();
+        let voice = self.settings.voice.clone();
+        let payload = json!({
+            "text": text,
+            "voice": voice,
+            "speed": speed,
+            "language": language,
+        });
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { api::get_json(&url, 8) }).await;
-            if let Ok(v) = result {
-                let list: Vec<Scenario> = v
-                    .get("scenarios")
-                    .cloned()
-                    .and_then(|x| serde_json::from_value(x).ok())
-                    .unwrap_or_default();
-                let _ = this.update(cx, |this, cx| {
-                    this.scenarios = list;
-                    cx.notify();
-                });
-            }
+            let result = cx
+                .background_spawn(async move { client.post_bytes("/api/tts", &payload, 90) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.tts_pending = false;
+                match result {
+                    Ok(bytes) => {
+                        if let Err(e) = audio::play_wav(bytes, this.player.take()).map(|c| this.player = Some(c)) {
+                            this.report_active_error(e);
+                        }
+                    }
+                    Err(e) => this.report_active_error(format!("Could not play audio: {e}")),
+                }
+                cx.notify();
+            });
         })
         .detach();
+    }
+
+    fn report_active_error(&mut self, err: String) {
+        match self.tab {
+            TabMode::Chat => {
+                self.items.push(ChatItem::Error(err));
+                self.scroll_if_bottom();
+            }
+            TabMode::Practice => match self.practice_sub {
+                PracticeSubMode::Pronunciation => self.pron.error = Some(err),
+                PracticeSubMode::Reading => self.reading.error = Some(err),
+                PracticeSubMode::Translator => self.translator.error = Some(err),
+            },
+            TabMode::Vocab => self.vocab.error = Some(err),
+        }
+    }
+
+    // --------------------------------------------------- client action exec
+
+    pub(crate) fn execute_actions(&mut self, raw_actions: &[Value], cx: &mut Context<Self>) {
+        let parsed = ClientAction::parse_all(raw_actions);
+        for action in parsed {
+            match &action {
+                ClientAction::StartDrill { drill_type, .. } => match drill_type.as_str() {
+                    "pronunciation" => {
+                        self.pron.apply_action(&action);
+                        self.tab = TabMode::Practice;
+                        self.practice_sub = PracticeSubMode::Pronunciation;
+                    }
+                    "reading" => {
+                        self.reading.apply_action(&action);
+                        self.tab = TabMode::Practice;
+                        self.practice_sub = PracticeSubMode::Reading;
+                    }
+                    "translation" => {
+                        self.translator.apply_action(&action);
+                        self.tab = TabMode::Practice;
+                        self.practice_sub = PracticeSubMode::Translator;
+                    }
+                    "vocab_review" => {
+                        self.vocab.apply_action(&action);
+                        self.tab = TabMode::Vocab;
+                        self.start_vocab_review_from_server(cx);
+                    }
+                    _ => {}
+                },
+                ClientAction::StartScenario { scenario } => {
+                    self.scenario = Some(scenario.clone());
+                    self.session_title = if scenario.title_ja.is_empty() {
+                        scenario.en.clone()
+                    } else {
+                        scenario.title_ja.clone()
+                    };
+                    self.tab = TabMode::Chat;
+                }
+                ClientAction::StartFreeTalk { topic } => {
+                    self.scenario = None;
+                    self.session_title = if topic.is_empty() {
+                        "Free chat".to_owned()
+                    } else {
+                        topic.clone()
+                    };
+                    self.tab = TabMode::Chat;
+                }
+                ClientAction::SetLevel { level } => {
+                    self.settings.level = level.clone();
+                    self.scenario_level = level.clone();
+                    let _ = save_settings(&self.settings);
+                }
+                ClientAction::PlayAudio {
+                    text,
+                    speed,
+                    audio_wav_b64,
+                    ..
+                } => {
+                    if !audio_wav_b64.is_empty() {
+                        let _ = self.play_b64(audio_wav_b64);
+                    } else if !text.is_empty() {
+                        self.play_tts_text(text.clone(), *speed, "ja", cx);
+                    }
+                }
+                ClientAction::AdvanceDrillItem { .. } | ClientAction::RepeatDrillItem { .. } => {
+                    self.pron.apply_action(&action);
+                }
+                ClientAction::SetReadingPassage(_) | ClientAction::HighlightReadingSegment(_) => {
+                    self.reading.apply_action(&action);
+                    self.tab = TabMode::Practice;
+                    self.practice_sub = PracticeSubMode::Reading;
+                }
+                ClientAction::NextTranslationPrompt(_) | ClientAction::GradeTranslation(_) => {
+                    self.translator.apply_action(&action);
+                    self.tab = TabMode::Practice;
+                    self.practice_sub = PracticeSubMode::Translator;
+                }
+                ClientAction::NextVocabCard { .. } => {
+                    self.vocab.apply_action(&action);
+                    self.tab = TabMode::Vocab;
+                }
+                ClientAction::EndDrill { summary } => {
+                    self.tab = TabMode::Chat;
+                    if !summary.is_empty() {
+                        let msg = TeacherMsg {
+                            reply: summary.clone(),
+                            ..Default::default()
+                        };
+                        self.items.push(ChatItem::Teacher(msg));
+                        self.scroll_if_bottom();
+                    }
+                }
+            }
+        }
+    }
+
+    // --------------------------------------------------- networking: core
+
+    pub(crate) fn refresh_scenarios(&mut self, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json("/api/scenarios", 8) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(v) => {
+                        this.scenarios = v
+                            .get("scenarios")
+                            .cloned()
+                            .and_then(|x| serde_json::from_value(x).ok())
+                            .unwrap_or_default();
+                        this.scenario_error = None;
+                    }
+                    Err(e) => this.scenario_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_sessions(&mut self, cx: &mut Context<Self>) {
+        self.sessions_loading = true;
+        self.sessions_error = None;
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json("/api/sessions?limit=40", 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.sessions_loading = false;
+                match result {
+                    Ok(v) => {
+                        this.sessions = v
+                            .get("sessions")
+                            .cloned()
+                            .and_then(|x| serde_json::from_value(x).ok())
+                            .unwrap_or_default();
+                    }
+                    Err(e) => this.sessions_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn load_session(&mut self, sid: String, window: &mut Window, cx: &mut Context<Self>) {
+        if self.pending.is_some() || self.recording.is_some() {
+            return;
+        }
+        self.overlay = None;
+        self.tab = TabMode::Chat;
+        self.pending = Some("Loading session…");
+        window.focus(&self.focus_handle, cx);
+        cx.notify();
+        let client = self.client();
+        let path = format!("/api/sessions/{sid}");
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json(&path, 15) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.pending = None;
+                match result {
+                    Ok(v) => {
+                        if let Ok(detail) = serde_json::from_value::<SessionDetail>(v) {
+                            this.session_id = Some(detail.id.clone());
+                            this.session_title = detail.title.clone();
+                            this.scenario = detail.scenario.clone();
+                            this.items = session_detail_to_chat_items(&detail);
+                            this.auto_scroll = true;
+                            this.scroll_if_bottom();
+                        }
+                    }
+                    Err(e) => this.items.push(ChatItem::Error(e)),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn create_new_session(
+        &mut self,
+        title: String,
+        scenario: Option<Scenario>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.pending.is_some() || self.recording.is_some() {
+            return;
+        }
+        self.overlay = None;
+        self.tab = TabMode::Chat;
+        self.scenario = scenario.clone();
+        self.session_title = title.clone();
+        self.items = if scenario.is_none() {
+            vec![ChatItem::Teacher(greeting())]
+        } else {
+            Vec::new()
+        };
+        window.focus(&self.focus_handle, cx);
+        cx.notify();
+
+        let client = self.client();
+        let payload = json!({
+            "title": title,
+            "mode": "chat",
+            "scenario": scenario.as_ref().map(|s| s.to_api()),
+        });
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.post_json("/api/sessions", &payload, 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Ok(v) = result {
+                    let sid = as_str(&v, "id");
+                    if !sid.is_empty() {
+                        this.session_id = Some(sid);
+                    }
+                    this.refresh_sessions(cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn delete_session(&mut self, sid: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        let path = format!("/api/sessions/{sid}");
+        let sid_clone = sid.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.delete_json(&path, 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(_) => {
+                        this.sessions.retain(|s| s.id != sid_clone);
+                        if this.session_id.as_deref() == Some(sid_clone.as_str()) {
+                            this.session_id = None;
+                            this.scenario = None;
+                            this.session_title = "Free chat".to_owned();
+                            this.items.clear();
+                        }
+                    }
+                    Err(e) => this.sessions_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_progress(&mut self, cx: &mut Context<Self>) {
+        self.progress_loading = true;
+        self.progress_error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json("/api/progress", 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.progress_loading = false;
+                match result {
+                    Ok(v) => match serde_json::from_value::<LearnerProgress>(v) {
+                        Ok(p) => {
+                            if !p.level.is_empty() {
+                                this.settings.level = p.level.clone();
+                            }
+                            this.vocab.counts = p.vocab.clone();
+                            this.progress = Some(p);
+                        }
+                        Err(e) => this.progress_error = Some(format!("Bad progress payload: {e}")),
+                    },
+                    Err(e) => this.progress_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn resolve_error_pattern(&mut self, pattern: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        let path = format!("/api/progress/errors/{pattern}/resolve");
+        let payload = json!({"note": "Resolved by learner"});
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.post_json(&path, &payload, 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(_) => this.refresh_progress(cx),
+                    Err(e) => this.progress_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_llm_config(&mut self, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json("/api/config/llm", 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Ok(v) = result {
+                    if let Ok(cfg) = serde_json::from_value::<LlmConfig>(v) {
+                        this.llm_preset = cfg.preset.clone();
+                        let url = cfg.base_url.clone();
+                        let model = cfg.model.clone();
+                        let key = cfg.api_key.clone();
+                        this.llm_config = cfg;
+                        this.llm_url_input.update(cx, |f, cx| f.set_text(url, cx));
+                        this.llm_model_input.update(cx, |f, cx| f.set_text(model, cx));
+                        this.llm_key_input.update(cx, |f, cx| f.set_text(key, cx));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn save_llm_config(&mut self, cx: &mut Context<Self>) {
+        if self.llm_saving {
+            return;
+        }
+        self.llm_saving = true;
+        self.settings_error = None;
+        self.settings_status = None;
+        cx.notify();
+        let client = self.client();
+        let payload = json!({
+            "preset": self.llm_preset,
+            "base_url": self.llm_url_input.read(cx).text().trim(),
+            "model": self.llm_model_input.read(cx).text().trim(),
+            "api_key": self.llm_key_input.read(cx).text().trim(),
+        });
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.put_json("/api/config/llm", &payload, 15) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.llm_saving = false;
+                match result {
+                    Ok(v) => {
+                        if let Ok(cfg) = serde_json::from_value::<LlmConfig>(v) {
+                            this.llm_config = cfg;
+                        }
+                        this.settings_status = Some("LLM settings saved.".into());
+                    }
+                    Err(e) => this.settings_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn active_pack(&self) -> Option<&PackSummary> {
+        self.packs.iter().find(|p| p.code == self.target_lang)
+    }
+
+    pub(crate) fn active_tiers(&self) -> Vec<String> {
+        if let Some(pack) = self.active_pack() {
+            if !pack.tiers.is_empty() {
+                return pack.tiers.clone();
+            }
+        }
+        JLPT_LEVELS.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    pub(crate) fn active_voices(&self) -> Vec<(String, String)> {
+        if let Some(pack) = self.active_pack() {
+            if !pack.tts_voices.is_empty() {
+                return pack
+                    .tts_voices
+                    .iter()
+                    .map(|v| {
+                        let label = VOICES
+                            .iter()
+                            .find(|(id, _)| *id == v.as_str())
+                            .map(|(_, name)| (*name).to_owned())
+                            .unwrap_or_else(|| v.clone());
+                        (v.clone(), label)
+                    })
+                    .collect();
+            }
+        }
+        VOICES
+            .iter()
+            .map(|(id, name)| ((*id).to_owned(), (*name).to_owned()))
+            .collect()
+    }
+
+    pub(crate) fn refresh_packs(&mut self, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { client.get_packs() }).await;
+            let _ = this.update(cx, |this, cx| {
+                if let Ok(resp) = result {
+                    if !resp.source_lang.is_empty() {
+                        this.source_lang = resp.source_lang;
+                    }
+                    if !resp.target_lang.is_empty() {
+                        this.target_lang = resp.target_lang;
+                    }
+                    this.packs = resp.packs;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn set_language_pair(
+        &mut self,
+        source_lang: String,
+        target_lang: String,
+        cx: &mut Context<Self>,
+    ) {
+        if self.pair_saving {
+            return;
+        }
+        self.pair_saving = true;
+        self.settings_error = None;
+        self.settings_status = None;
+        cx.notify();
+        let client = self.client();
+        let src = source_lang.clone();
+        let tgt = target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.set_pair(&src, &tgt) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.pair_saving = false;
+                match result {
+                    Ok(v) => {
+                        let new_src = as_str(&v, "source_lang");
+                        let new_tgt = as_str(&v, "target_lang");
+                        this.source_lang = if new_src.is_empty() { source_lang } else { new_src };
+                        this.target_lang = if new_tgt.is_empty() { target_lang } else { new_tgt };
+                        let new_level = as_str(&v, "level");
+                        if !new_level.is_empty() {
+                            this.settings.level = new_level.clone();
+                            this.scenario_level = new_level;
+                        }
+                        let new_voice = as_str(&v, "default_voice");
+                        if !new_voice.is_empty() {
+                            this.settings.voice = new_voice;
+                        }
+                        let _ = save_settings(&this.settings);
+                        this.settings_status = Some(format!(
+                            "Language pair set to {} → {}.",
+                            this.source_lang.to_uppercase(),
+                            this.target_lang.to_uppercase()
+                        ));
+                        this.refresh_scenarios(cx);
+                        this.refresh_sessions(cx);
+                        this.refresh_vocab(cx);
+                        this.refresh_progress(cx);
+                    }
+                    Err(e) => this.settings_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_tts_config(&mut self, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_tts_config() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Ok(cfg) = result {
+                    this.tts_backend = if cfg.backend.is_empty() {
+                        "kokoro".to_owned()
+                    } else {
+                        cfg.backend.clone()
+                    };
+                    let url = cfg.base_url.clone();
+                    let model = cfg.model.clone();
+                    let key = cfg.api_key.clone();
+                    this.tts_config = cfg;
+                    this.tts_url_input.update(cx, |f, cx| f.set_text(url, cx));
+                    this.tts_model_input.update(cx, |f, cx| f.set_text(model, cx));
+                    this.tts_key_input.update(cx, |f, cx| f.set_text(key, cx));
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn save_tts_config(&mut self, cx: &mut Context<Self>) {
+        if self.tts_saving {
+            return;
+        }
+        self.tts_saving = true;
+        self.settings_error = None;
+        self.settings_status = None;
+        cx.notify();
+        let client = self.client();
+        let backend = self.tts_backend.clone();
+        let base_url = self.tts_url_input.read(cx).text().trim().to_owned();
+        let model = self.tts_model_input.read(cx).text().trim().to_owned();
+        let voice = if self.tts_config.voice.trim().is_empty() {
+            self.settings.voice.clone()
+        } else {
+            self.tts_config.voice.clone()
+        };
+        let key_raw = self.tts_key_input.read(cx).text().trim().to_owned();
+        let api_key = if key_raw.is_empty() {
+            None
+        } else {
+            Some(key_raw)
+        };
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.update_tts_config(&backend, &base_url, &model, &voice, api_key.as_deref())
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.tts_saving = false;
+                match result {
+                    Ok(cfg) => {
+                        if !cfg.backend.is_empty() {
+                            this.tts_backend = cfg.backend.clone();
+                        }
+                        this.tts_config = cfg;
+                        this.settings_status = Some("TTS settings saved.".into());
+                    }
+                    Err(e) => this.settings_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn level_cycle(&mut self, cx: &mut Context<Self>) {
+        if self.recording.is_some() {
+            return;
+        }
+        let tiers = self.active_tiers();
+        let cur = self.settings.level.trim().to_uppercase();
+        let idx = tiers
+            .iter()
+            .position(|l| l.to_uppercase() == cur)
+            .unwrap_or(0);
+        let next = tiers[(idx + 1) % tiers.len()].clone();
+        self.settings.level = next.clone();
+        self.scenario_level = next.clone();
+        if let Err(e) = save_settings(&self.settings) {
+            self.settings_error = Some(e);
+        }
+        let client = self.client();
+        let payload = json!({"level": next});
+        cx.spawn(async move |_this, cx| {
+            let _ = cx
+                .background_spawn(async move { client.post_json("/api/progress/level", &payload, 8) })
+                .await;
+        })
+        .detach();
+        cx.notify();
+    }
+
+    // --------------------------------------------------- chat networking
+
+    fn persist_history(&self) {
+        let mut items = self.items.clone();
+        if items.len() > 200 {
+            items.drain(..items.len() - 200);
+        }
+        let _ = save_history(&items);
     }
 
     fn history_payload(&self, extra_user: Option<&str>) -> Vec<Value> {
@@ -583,6 +1051,8 @@ impl Kotoba {
         json!({
             "messages": self.history_payload(extra_user),
             "scenario": self.scenario.as_ref().map(|s| s.to_api()),
+            "session_id": self.session_id.as_deref().unwrap_or("default"),
+            "mode": "chat",
             "speak": self.settings.autoplay,
             "voice": self.settings.voice,
             "temperature": 0.55,
@@ -591,45 +1061,57 @@ impl Kotoba {
 
     fn spawn_chat(&mut self, payload: Value, pending_label: &'static str, cx: &mut Context<Self>) {
         self.pending = Some(pending_label);
-        self.scroll.scroll_to_bottom();
+        self.auto_scroll = true;
+        self.scroll_if_bottom();
         cx.notify();
-        let url = format!("{}/api/chat", self.base_url());
+        let client = self.client();
         let autoplay = self.settings.autoplay;
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { api::post_json(&url, &payload, 180) }).await;
+            let result = cx
+                .background_spawn(async move { client.post_json("/api/chat", &payload, 180) })
+                .await;
             let _ = this.update(cx, |this, cx| {
                 this.pending = None;
                 match result {
                     Ok(v) => {
                         let msg = teacher_from_value(&v);
+                        if !msg.session_id.is_empty() {
+                            this.session_id = Some(msg.session_id.clone());
+                        }
                         if autoplay && !msg.audio_wav_b64.is_empty() {
                             if let Err(e) = this.play_b64(&msg.audio_wav_b64) {
                                 this.items.push(ChatItem::Error(e));
                             }
                         }
+                        let raw_actions = msg.actions.clone();
                         this.items.push(ChatItem::Teacher(msg));
+                        this.persist_history();
+                        if !raw_actions.is_empty() {
+                            this.execute_actions(&raw_actions, cx);
+                        }
+                        this.refresh_sessions(cx);
                     }
                     Err(e) => this.items.push(ChatItem::Error(e)),
                 }
-                this.scroll.scroll_to_bottom();
+                this.scroll_if_bottom();
                 cx.notify();
             });
         })
         .detach();
     }
 
-    fn send_text(&mut self, text: String, cx: &mut Context<Self>) {
+    pub(crate) fn send_text(&mut self, text: String, cx: &mut Context<Self>) {
         if text.trim().is_empty() || self.pending.is_some() || self.recording.is_some() {
             return;
         }
-        self.mode = Mode::Chat;
+        self.tab = TabMode::Chat;
         self.items.push(ChatItem::User(text.trim().to_owned()));
         let payload = self.chat_payload(None);
         self.spawn_chat(payload, "Kotoba is thinking…", cx);
     }
 
     fn submit_composer(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.mode != Mode::Chat || self.pending.is_some() || self.recording.is_some() {
+        if self.tab != TabMode::Chat || self.pending.is_some() || self.recording.is_some() {
             return;
         }
         let text = self.input.read(cx).text().trim().to_owned();
@@ -640,54 +1122,63 @@ impl Kotoba {
         self.send_text(text, cx);
     }
 
-    fn choose_scenario(&mut self, scenario: Scenario, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn choose_scenario(
+        &mut self,
+        scenario: Scenario,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.pending.is_some() || self.recording.is_some() {
             return;
         }
         self.overlay = None;
+        self.session_title = if scenario.title_ja.is_empty() {
+            scenario.en.clone()
+        } else {
+            scenario.title_ja.clone()
+        };
         self.scenario = Some(scenario);
-        self.mode = Mode::Chat;
+        self.session_id = None;
+        self.tab = TabMode::Chat;
         self.items.clear();
-        self.pron_result = None;
-        self.speak_error = None;
         window.focus(&self.focus_handle, cx);
-        let payload = self.chat_payload(Some("Let's start the roleplay now. Greet me in character with one short question."));
+        let payload = self.chat_payload(Some(
+            "Let's start the roleplay now. Greet me in character with one short question.",
+        ));
         self.spawn_chat(payload, "Setting the scene…", cx);
     }
 
-    fn start_free_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.pending.is_some() || self.recording.is_some() {
-            return;
-        }
-        self.overlay = None;
-        self.scenario = None;
-        self.mode = Mode::Chat;
-        self.items = vec![ChatItem::Teacher(greeting())];
-        self.pron_result = None;
-        self.speak_error = None;
-        self.scroll.scroll_to_bottom();
-        window.focus(&self.focus_handle, cx);
-        cx.notify();
+    pub(crate) fn start_free_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.create_new_session("Free chat".to_owned(), None, window, cx);
     }
 
     // ------------------------------------------------------------ recording
 
-    fn toggle_recording(&mut self, mode: Mode, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_recording(&mut self, target: RecordTarget, cx: &mut Context<Self>) {
         if self.recording.is_some() {
             self.stop_recording(cx);
             return;
         }
-        if self.pending.is_some() || self.pron_pending {
+        if self.pending.is_some() || self.pron.pending || self.reading.pending || self.translator.pending {
             return;
         }
-        if mode == Mode::Speak {
-            self.speak_error = None;
-            self.pron_result = None;
+        match target {
+            RecordTarget::Pronunciation => {
+                self.pron.error = None;
+                self.pron.result = None;
+            }
+            RecordTarget::Reading => {
+                self.reading.error = None;
+            }
+            RecordTarget::Translator => {
+                self.translator.error = None;
+            }
+            RecordTarget::Chat => {}
         }
         match audio::Recording::start() {
             Ok(rec) => {
                 self.recording = Some(rec);
-                self.record_mode = Some(mode);
+                self.record_target = Some(target);
                 if let Some(mut old) = self.player.take() {
                     let _ = old.kill();
                     let _ = old.wait();
@@ -695,66 +1186,65 @@ impl Kotoba {
                 cx.notify();
             }
             Err(e) => {
-                if mode == Mode::Speak {
-                    self.speak_error = Some(e);
-                } else {
-                    self.items.push(ChatItem::Error(e));
-                    self.scroll.scroll_to_bottom();
-                }
+                self.report_active_error(e);
                 cx.notify();
             }
         }
     }
 
-    fn cancel_recording(&mut self) {
+    pub(crate) fn cancel_recording(&mut self) {
         if let Some(rec) = self.recording.take() {
             drop(rec);
         }
-        self.record_mode = None;
+        self.record_target = None;
     }
 
     fn stop_recording(&mut self, cx: &mut Context<Self>) {
         let Some(rec) = self.recording.take() else {
             return;
         };
-        let mode = self.record_mode.take().unwrap_or(Mode::Chat);
-        match rec.stop() {
-            Err(e) => {
-                if mode == Mode::Speak {
-                    self.speak_error = Some(e);
-                } else {
-                    self.items.push(ChatItem::Error(e));
-                    self.scroll.scroll_to_bottom();
+        let target = self.record_target.take().unwrap_or(RecordTarget::Chat);
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { rec.stop() }).await;
+            let _ = this.update(cx, |this, cx| match result {
+                Err(e) => {
+                    this.report_active_error(e);
+                    cx.notify();
                 }
-                cx.notify();
-            }
-            Ok(bytes) => {
-                let b64 = api::encode_b64(&bytes);
-                if mode == Mode::Speak {
-                    self.send_pronounce(b64, cx);
-                } else {
-                    self.send_voice_chat(b64, cx);
+                Ok(bytes) => {
+                    let b64 = encode_b64(&bytes);
+                    match target {
+                        RecordTarget::Chat => this.send_voice_chat(b64, cx),
+                        RecordTarget::Pronunciation => this.send_pronounce(b64, cx),
+                        RecordTarget::Reading => this.send_reading_eval(b64, cx),
+                        RecordTarget::Translator => this.send_translate_eval(b64, cx),
+                    }
                 }
-            }
-        }
+            });
+        })
+        .detach();
     }
 
     fn send_voice_chat(&mut self, audio_b64: String, cx: &mut Context<Self>) {
         self.pending = Some("Listening and thinking…");
-        self.scroll.scroll_to_bottom();
+        self.scroll_if_bottom();
         cx.notify();
-        let url = format!("{}/api/speech/chat", self.base_url());
+        let client = self.client();
         let payload = json!({
             "audio_b64": audio_b64,
             "messages": self.history_payload(None),
             "scenario": self.scenario.as_ref().map(|s| s.to_api()),
+            "session_id": self.session_id.as_deref().unwrap_or("default"),
+            "mode": "chat",
             "speak": self.settings.autoplay,
             "voice": self.settings.voice,
             "level": self.settings.level,
         });
         let autoplay = self.settings.autoplay;
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { api::post_json(&url, &payload, 180) }).await;
+            let result = cx
+                .background_spawn(async move { client.post_json("/api/speech/chat", &payload, 180) })
+                .await;
             let _ = this.update(cx, |this, cx| {
                 this.pending = None;
                 match result {
@@ -768,12 +1258,19 @@ impl Kotoba {
                                 message
                             }));
                         } else {
+                            let sid = as_str(&v, "session_id");
+                            if !sid.is_empty() {
+                                this.session_id = Some(sid);
+                            }
                             let transcript = as_str(&v, "transcript");
                             let report = v
                                 .get("pronunciation")
                                 .and_then(pron_from_report)
                                 .filter(|r| !r.issues.is_empty());
-                            this.items.push(ChatItem::UserVoice { text: transcript, report });
+                            this.items.push(ChatItem::UserVoice {
+                                text: transcript,
+                                report,
+                            });
                             if let Some(t) = v.get("teacher") {
                                 let msg = teacher_from_value(t);
                                 if autoplay && !msg.audio_wav_b64.is_empty() {
@@ -781,56 +1278,84 @@ impl Kotoba {
                                         this.items.push(ChatItem::Error(e));
                                     }
                                 }
+                                let raw_actions = msg.actions.clone();
                                 this.items.push(ChatItem::Teacher(msg));
+                                this.persist_history();
+                                if !raw_actions.is_empty() {
+                                    this.execute_actions(&raw_actions, cx);
+                                }
                             }
+                            this.refresh_sessions(cx);
                         }
                     }
                     Err(e) => this.items.push(ChatItem::Error(e)),
                 }
-                this.scroll.scroll_to_bottom();
+                this.scroll_if_bottom();
                 cx.notify();
             });
         })
         .detach();
     }
 
-    // --------------------------------------------------------- pronunciation
+    // --------------------------------------------------- practice networking
+
+    pub(crate) fn apply_custom_pron_target(&mut self, cx: &mut Context<Self>) {
+        let text = self.pron_custom_input.read(cx).text().trim().to_owned();
+        if text.is_empty() {
+            return;
+        }
+        self.pron.set_target(text, String::new(), String::new());
+        self.pron_custom_input.update(cx, |f, cx| f.clear(cx));
+        cx.notify();
+    }
 
     fn send_pronounce(&mut self, audio_b64: String, cx: &mut Context<Self>) {
-        let target = self.pron_target.clone();
+        let target = self.pron.target.clone();
         if target.trim().is_empty() {
             return;
         }
-        self.pron_pending = true;
-        self.pron_result = None;
-        self.speak_error = None;
+        self.pron.pending = true;
+        self.pron.result = None;
+        self.pron.error = None;
         cx.notify();
-        let url = format!("{}/api/pronounce", self.base_url());
-        let voice = self.settings.voice.clone();
-        let payload = json!({"audio_b64": audio_b64, "target": target, "voice": voice});
+        let client = self.client();
+        let payload = json!({
+            "audio_b64": audio_b64,
+            "target": target,
+            "voice": self.settings.voice,
+            "active_drill_summary": self.pron.focus_hint,
+        });
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { api::post_json(&url, &payload, 180) }).await;
+            let result = cx
+                .background_spawn(async move { client.post_json("/api/pronounce", &payload, 180) })
+                .await;
             let _ = this.update(cx, |this, cx| {
-                this.pron_pending = false;
+                this.pron.pending = false;
                 match result {
                     Ok(v) => {
-                        let report = v.get("pronunciation").and_then(pron_from_report);
-                        match report {
-                            Some(mut report) => {
-                                report.target_reading = as_str(&v, "target_reading");
-                                report.target_romaji = as_str(&v, "target_romaji");
-                                if let Some(t) = v.get("teacher") {
-                                    report.coach_reply = as_str(t, "reply");
-                                    report.coach_tip = as_str(t, "tip");
-                                }
-                                this.pron_result = Some(report);
+                        if let Some(mut report) = v.get("pronunciation").and_then(pron_from_report) {
+                            report.target_reading = as_str(&v, "target_reading");
+                            report.target_romaji = as_str(&v, "target_romaji");
+                            if let Some(t) = v.get("teacher") {
+                                report.coach_reply = as_str(t, "reply");
+                                report.coach_tip = as_str(t, "tip");
                             }
-                            None => {
-                                this.speak_error = Some("The pronunciation analyzer returned an unexpected response.".into());
+                            if !report.target_reading.is_empty() && this.pron.reading.is_empty() {
+                                this.pron.reading = report.target_reading.clone();
                             }
+                            if !report.target_romaji.is_empty() && this.pron.romaji.is_empty() {
+                                this.pron.romaji = report.target_romaji.clone();
+                            }
+                            this.pron.result = Some(report);
+                        } else {
+                            this.pron.error =
+                                Some("Unexpected pronunciation response from server.".into());
+                        }
+                        if let Some(arr) = v.get("actions").and_then(|a| a.as_array()) {
+                            this.execute_actions(arr, cx);
                         }
                     }
-                    Err(e) => this.speak_error = Some(e),
+                    Err(e) => this.pron.error = Some(e),
                 }
                 cx.notify();
             });
@@ -838,50 +1363,38 @@ impl Kotoba {
         .detach();
     }
 
-    fn next_phrase(&mut self, cx: &mut Context<Self>) {
-        if self.recording.is_some() || self.pron_pending {
+    pub(crate) fn generate_reading_passage(&mut self, custom_text: String, cx: &mut Context<Self>) {
+        if self.reading.generating || self.reading.pending {
             return;
         }
-        self.speak_index = (self.speak_index + 1) % PHRASES.len();
-        let (t, r, ro) = PHRASES[self.speak_index];
-        self.pron_target = t.to_owned();
-        self.pron_reading = r.to_owned();
-        self.pron_romaji = ro.to_owned();
-        self.pron_result = None;
-        self.speak_error = None;
+        self.reading.generating = true;
+        self.reading.error = None;
         cx.notify();
-    }
-
-    fn play_b64(&mut self, b64: &str) -> Result<(), String> {
-        let child = audio::play_b64(b64, self.player.take())?;
-        self.player = Some(child);
-        Ok(())
-    }
-
-    fn play_tts_phrase(&mut self, cx: &mut Context<Self>) {
-        if self.tts_pending {
-            return;
-        }
-        let text = self.pron_target.clone();
-        if text.trim().is_empty() {
-            return;
-        }
-        self.tts_pending = true;
-        cx.notify();
-        let url = format!("{}/api/tts", self.base_url());
-        let voice = self.settings.voice.clone();
-        let payload = json!({"text": text, "voice": voice, "speed": 0.85});
+        let client = self.client();
+        let payload = json!({
+            "level": self.settings.level,
+            "topic": "",
+            "custom_text": custom_text,
+        });
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { api::post_bytes(&url, &payload, 90) }).await;
+            let result = cx
+                .background_spawn(async move {
+                    client.post_json("/api/reading/generate", &payload, 120)
+                })
+                .await;
             let _ = this.update(cx, |this, cx| {
-                this.tts_pending = false;
+                this.reading.generating = false;
                 match result {
-                    Ok(bytes) => {
-                        if let Err(e) = audio::play_wav(bytes, this.player.take()).map(|c| this.player = Some(c)) {
-                            this.speak_error = Some(e);
+                    Ok(v) => {
+                        if let Ok(p) = serde_json::from_value::<ReadingPassage>(v) {
+                            if !p.passage.is_empty() {
+                                this.reading.set_passage(p);
+                            } else {
+                                this.reading.error = Some("Server returned an empty passage.".into());
+                            }
                         }
                     }
-                    Err(e) => this.speak_error = Some(format!("Could not play the example: {e}")),
+                    Err(e) => this.reading.error = Some(e),
                 }
                 cx.notify();
             });
@@ -889,109 +1402,368 @@ impl Kotoba {
         .detach();
     }
 
-    fn open_speak(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn send_reading_eval(&mut self, audio_b64: String, cx: &mut Context<Self>) {
+        let Some(p) = self.reading.passage.clone() else {
+            return;
+        };
+        self.reading.pending = true;
+        self.reading.error = None;
+        cx.notify();
+        let client = self.client();
+        let payload = json!({
+            "audio_b64": audio_b64,
+            "title": p.title,
+            "passage": p.passage,
+            "target_vocab": p.target_vocab,
+            "voice": self.settings.voice,
+        });
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.post_json("/api/reading/evaluate", &payload, 180)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.reading.pending = false;
+                match result {
+                    Ok(v) => {
+                        this.reading.transcript = as_str(&v, "transcript");
+                        this.reading.pronunciation =
+                            v.get("pronunciation").and_then(pron_from_report);
+                        if let Some(t) = v.get("teacher") {
+                            this.reading.coach_reply = as_str(t, "reply");
+                            this.reading.coach_tip = as_str(t, "tip");
+                        }
+                        if let Some(arr) = v.get("actions").and_then(|a| a.as_array()) {
+                            this.execute_actions(arr, cx);
+                        }
+                    }
+                    Err(e) => this.reading.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn generate_translation_prompt(&mut self, cx: &mut Context<Self>) {
+        if self.translator.generating || self.translator.pending {
+            return;
+        }
+        self.translator.generating = true;
+        self.translator.error = None;
+        cx.notify();
+        let client = self.client();
+        let payload = json!({
+            "direction": self.translator.direction,
+            "level": self.settings.level,
+            "listening_only": self.translator.listening_only,
+            "voice": self.settings.voice,
+        });
+        let autoplay = self.settings.autoplay || self.translator.listening_only;
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.post_json("/api/translate/generate", &payload, 120)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.translator.generating = false;
+                match result {
+                    Ok(v) => {
+                        if let Ok(prompt) = serde_json::from_value::<TranslationPrompt>(v) {
+                            let audio = prompt.audio_wav_b64.clone();
+                            this.translator.set_prompt(prompt);
+                            if autoplay && !audio.is_empty() {
+                                let _ = this.play_b64(&audio);
+                            }
+                        }
+                    }
+                    Err(e) => this.translator.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn send_translate_eval(&mut self, audio_b64: String, cx: &mut Context<Self>) {
+        let Some(p) = self.translator.prompt.clone() else {
+            return;
+        };
+        self.translator.pending = true;
+        self.translator.error = None;
+        cx.notify();
+        let client = self.client();
+        let payload = json!({
+            "audio_b64": audio_b64,
+            "direction": self.translator.direction,
+            "source_text": p.source_text,
+            "reference_translation": p.reference_translation,
+            "target_vocab": p.target_vocab,
+            "voice": self.settings.voice,
+        });
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.post_json("/api/translate/evaluate", &payload, 180)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.translator.pending = false;
+                match result {
+                    Ok(v) => {
+                        let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
+                        if !ok {
+                            this.translator.error = Some(as_str(&v, "message"));
+                        } else {
+                            this.translator.transcript = as_str(&v, "transcript");
+                            this.translator.grade = v
+                                .get("grade")
+                                .and_then(|g| serde_json::from_value::<TranslationGrade>(g.clone()).ok());
+                            this.translator.pronunciation =
+                                v.get("pronunciation").and_then(pron_from_report);
+                            if let Some(t) = v.get("teacher") {
+                                this.translator.coach_reply = as_str(t, "reply");
+                                this.translator.coach_tip = as_str(t, "tip");
+                            }
+                            if let Some(arr) = v.get("actions").and_then(|a| a.as_array()) {
+                                this.execute_actions(arr, cx);
+                            }
+                        }
+                    }
+                    Err(e) => this.translator.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- vocab networking
+
+    pub(crate) fn refresh_vocab(&mut self, cx: &mut Context<Self>) {
+        self.vocab.loading = true;
+        self.vocab.error = None;
+        self.vocab.search_query = self.vocab_search_input.read(cx).text().trim().to_owned();
+        cx.notify();
+        let client = self.client();
+        let mut path = format!("/api/vocab?limit=100&status={}", self.vocab.filter_status);
+        if !self.vocab.search_query.is_empty() {
+            let q = self.vocab.search_query.replace(' ', "%20");
+            path.push_str(&format!("&q={q}"));
+        }
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json(&path, 15) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.vocab.loading = false;
+                match result {
+                    Ok(v) => {
+                        this.vocab.cards = v
+                            .get("words")
+                            .cloned()
+                            .and_then(|w| serde_json::from_value::<Vec<VocabCard>>(w).ok())
+                            .unwrap_or_default();
+                        if let Some(c) = v.get("counts").cloned() {
+                            if let Ok(counts) = serde_json::from_value::<VocabCounts>(c) {
+                                this.vocab.counts = counts;
+                            }
+                        }
+                    }
+                    Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn start_vocab_review_from_server(&mut self, cx: &mut Context<Self>) {
+        self.vocab.loading = true;
+        self.vocab.error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_json("/api/vocab/due?limit=25", 15) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.vocab.loading = false;
+                match result {
+                    Ok(v) => {
+                        let due: Vec<VocabCard> = v
+                            .get("words")
+                            .cloned()
+                            .and_then(|w| serde_json::from_value(w).ok())
+                            .unwrap_or_default();
+                        if let Some(c) = v.get("counts").cloned() {
+                            if let Ok(counts) = serde_json::from_value::<VocabCounts>(c) {
+                                this.vocab.counts = counts;
+                            }
+                        }
+                        if due.is_empty() {
+                            this.vocab.review_mode = false;
+                            this.vocab.error = Some("No cards due right now! Great work.".into());
+                        } else {
+                            this.vocab.start_review(due);
+                        }
+                    }
+                    Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn submit_vocab_grade(&mut self, grade: &'static str, cx: &mut Context<Self>) {
+        let Some(card) = self.vocab.current_review_card().cloned() else {
+            return;
+        };
+        let client = self.client();
+        let payload = json!({"word": card.word, "grade": grade});
+        self.vocab.advance_review();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.post_json("/api/vocab/review", &payload, 10) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(v) => {
+                        if let Some(c) = v.get("counts").cloned() {
+                            if let Ok(counts) = serde_json::from_value::<VocabCounts>(c) {
+                                this.vocab.counts = counts;
+                            }
+                        }
+                    }
+                    Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- navigation helpers
+
+    pub(crate) fn open_practice(&mut self, sub: PracticeSubMode, window: &mut Window, cx: &mut Context<Self>) {
         if self.recording.is_some() {
             return;
         }
-        self.mode = Mode::Speak;
-        if self.pron_target.is_empty() {
-            let (t, r, ro) = PHRASES[self.speak_index];
-            self.pron_target = t.to_owned();
-            self.pron_reading = r.to_owned();
-            self.pron_romaji = ro.to_owned();
-        }
+        self.tab = TabMode::Practice;
+        self.practice_sub = sub;
         self.overlay = None;
-        self.speak_error = None;
         window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 
-    fn practice_from_chat(&mut self, text: String, reading: String, romaji: String, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_vocab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.recording.is_some() {
+            return;
+        }
+        self.tab = TabMode::Vocab;
+        self.overlay = None;
+        self.refresh_vocab(cx);
+        window.focus(&self.focus_handle, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn practice_from_chat(
+        &mut self,
+        text: String,
+        reading: String,
+        romaji: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.recording.is_some() || self.pending.is_some() {
             return;
         }
-        self.pron_target = text;
-        self.pron_reading = reading;
-        self.pron_romaji = romaji;
-        self.pron_result = None;
-        self.speak_error = None;
-        self.overlay = None;
-        self.mode = Mode::Speak;
-        window.focus(&self.focus_handle, cx);
-        cx.notify();
+        self.pron.set_target(text, reading, romaji);
+        self.open_practice(PracticeSubMode::Pronunciation, window, cx);
     }
 
-    fn use_voice_report_for_drill(&mut self, text: String, report: PronResult, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn use_voice_report_for_drill(
+        &mut self,
+        text: String,
+        report: PronResult,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.recording.is_some() {
             return;
         }
-        self.pron_reading = report.kana.clone();
-        self.pron_romaji = String::new();
-        self.pron_target = text;
-        self.pron_result = Some(report);
-        self.speak_error = None;
-        self.mode = Mode::Speak;
-        self.overlay = None;
-        window.focus(&self.focus_handle, cx);
-        cx.notify();
+        self.pron.reading = report.kana.clone();
+        self.pron.romaji.clear();
+        self.pron.target = text;
+        self.pron.result = Some(report);
+        self.pron.error = None;
+        self.open_practice(PracticeSubMode::Pronunciation, window, cx);
     }
 
-    // -------------------------------------------------------------- settings
-
-    fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.cancel_recording();
         self.overlay = Some(Overlay::Settings);
         self.settings_error = None;
+        self.settings_status = None;
         let url = self.settings.server_url.clone();
-        self.settings_input.update(cx, |field, cx| field.set_text(url, cx));
-        let handle = self.settings_input.read(cx).focus_handle(cx);
+        let tok = self.settings.api_token.clone();
+        self.settings_url_input.update(cx, |f, cx| f.set_text(url, cx));
+        self.settings_token_input.update(cx, |f, cx| f.set_text(tok, cx));
+        self.refresh_llm_config(cx);
+        self.refresh_packs(cx);
+        self.refresh_tts_config(cx);
+        let handle = self.settings_url_input.read(cx).focus_handle(cx);
         window.focus(&handle, cx);
         cx.notify();
     }
 
-    fn save_server_url(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let raw = self.settings_input.read(cx).text().trim().trim_end_matches('/').to_owned();
+    pub(crate) fn save_server_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let raw = self
+            .settings_url_input
+            .read(cx)
+            .text()
+            .trim()
+            .trim_end_matches('/')
+            .to_owned();
         if !(raw.starts_with("http://") || raw.starts_with("https://")) || raw.len() < 10 {
-            self.settings_error = Some("Use a full address like http://192.168.6.124:8765".into());
+            self.settings_error = Some("Use a full address like http://127.0.0.1:8765".into());
             cx.notify();
             return;
         }
         self.settings.server_url = raw;
-        save_settings(&self.settings);
-        self.settings_error = None;
-        self.overlay = None;
-        self.refresh_scenarios(cx);
-        window.focus(&self.focus_handle, cx);
-        cx.notify();
-    }
-
-    fn level_cycle(&mut self, cx: &mut Context<Self>) {
-        if self.recording.is_some() {
+        self.settings.api_token = self.settings_token_input.read(cx).text().trim().to_owned();
+        if let Err(e) = save_settings(&self.settings) {
+            self.settings_error = Some(e);
+            cx.notify();
             return;
         }
-        self.settings.level = match self.settings.level.as_str() {
-            "N5" => "N4",
-            "N4" => "N3",
-            _ => "N5",
-        }
-        .to_owned();
-        self.scenario_level = self.settings.level.clone();
-        save_settings(&self.settings);
+        self.settings_error = None;
+        self.settings_status = Some("Server settings saved.".into());
+        self.refresh_scenarios(cx);
+        self.refresh_sessions(cx);
+        self.refresh_vocab(cx);
+        self.refresh_llm_config(cx);
+        self.refresh_packs(cx);
+        self.refresh_tts_config(cx);
+        window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 
-    fn close_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn close_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.overlay = None;
         window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 
-    // ------------------------------------------------------------- UI pieces
+    // --------------------------------------------------- shared UI helpers
 
-    /// A small pill button. `active` paints it in the accent color.
-    fn pill_button<F>(
+    pub(crate) fn pill_button<F>(
         &self,
-        id: &'static str,
+        id: impl Into<gpui::ElementId>,
         label: impl Into<SharedString>,
         active: bool,
         cx: &mut Context<Self>,
@@ -1007,8 +1779,8 @@ impl Kotoba {
             (control_fill(&self.look), self.ink())
         };
         div()
-            .id(id)
-            .h(px(34.))
+            .id(id.into())
+            .h(px(44.))
             .px(px(12.))
             .flex_none()
             .rounded_full()
@@ -1025,9 +1797,9 @@ impl Kotoba {
             .child(label)
     }
 
-    fn icon_button<F>(
+    pub(crate) fn icon_button<F>(
         &self,
-        id: &'static str,
+        id: impl Into<gpui::ElementId>,
         glyph: Icon,
         size: f32,
         icon_size: f32,
@@ -1040,7 +1812,7 @@ impl Kotoba {
         F: Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     {
         div()
-            .id(id)
+            .id(id.into())
             .size(px(size))
             .flex_none()
             .rounded_full()
@@ -1053,13 +1825,95 @@ impl Kotoba {
             .child(icon(glyph, px(icon_size), fg))
     }
 
+    pub(crate) fn stat_chip(&self, label: String) -> Div {
+        chip(&self.look).text_color(self.secondary()).child(label)
+    }
+
+    pub(crate) fn sheet_grabber(&self) -> Div {
+        div().w_full().flex().justify_center().child(
+            div()
+                .w(px(36.))
+                .h(px(4.))
+                .rounded_full()
+                .bg(color(self.look.palette.foreground, 0.22)),
+        )
+    }
+
+    pub(crate) fn sheet_close(&self, cx: &mut Context<Self>) -> AnyElement {
+        div()
+            .id("kotoba-sheet-close")
+            .size(px(44.))
+            .flex_none()
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(control_fill(&self.look))
+            .cursor_pointer()
+            .on_click(cx.listener(|this, _: &gpui::ClickEvent, window, cx| this.close_overlay(window, cx)))
+            .child(icon(Icon::Close, px(18.), self.ink()))
+            .into_any_element()
+    }
+
+    pub(crate) fn sheet_header(
+        &self,
+        title: &'static str,
+        subtitle: &'static str,
+        close_slot: Option<AnyElement>,
+    ) -> Div {
+        let mut row = div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(1.))
+                    .child(div().text_size(px(19.)).font_weight(FontWeight::SEMIBOLD).child(title))
+                    .child(div().text_size(px(12.)).text_color(self.secondary()).child(subtitle)),
+            );
+        if let Some(slot) = close_slot {
+            row = row.child(slot);
+        }
+        row
+    }
+
+    pub(crate) fn sheet_layer(&self, sheet_state: Stateful<Div>, vw: f32) -> Stateful<Div> {
+        let layer = modal_layer(motion::DIM_ALPHA)
+            .id("kotoba-layer")
+            .flex()
+            .flex_col()
+            .justify_end()
+            .items_center();
+        div()
+            .id("kotoba-modal")
+            .absolute()
+            .inset_0()
+            .child(layer.child(sheet_state.w(px(vw.min(720.0)))))
+    }
+
+    // --------------------------------------------------- top bar & mode strip
+
     fn top_bar(&self, cx: &mut Context<Self>) -> Div {
-        let subtitle = match self.mode {
-            Mode::Speak => "Pronunciation drill · read it aloud".to_owned(),
-            Mode::Chat => match &self.scenario {
+        let subtitle = match self.tab {
+            TabMode::Chat => match &self.scenario {
                 Some(sc) => format!("{} · {} · {}", sc.en, sc.level, sc.register),
-                None => format!("Free chat · JLPT {}", self.settings.level),
+                None => format!("{} · JLPT {}", self.session_title, self.settings.level),
             },
+            TabMode::Practice => match self.practice_sub {
+                PracticeSubMode::Pronunciation => "Practice · Pronunciation drill".to_owned(),
+                PracticeSubMode::Reading => "Practice · Reading aloud".to_owned(),
+                PracticeSubMode::Translator => "Practice · Live translator".to_owned(),
+            },
+            TabMode::Vocab => format!(
+                "Vocab · {} total · {} due",
+                self.vocab.counts.total,
+                self.vocab.counts.due + self.vocab.counts.new
+            ),
         };
         glass_group(&self.look)
             .absolute()
@@ -1070,7 +1924,7 @@ impl Kotoba {
             .px(px(8.))
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(px(6.))
             .child(
                 div()
                     .size(px(38.))
@@ -1103,10 +1957,44 @@ impl Kotoba {
                     .child(div().text_size(px(11.5)).text_color(self.secondary()).truncate().child(subtitle)),
             )
             .child(self.icon_button(
-                "kotoba-settings",
+                "kotoba-sessions-btn",
+                Icon::Recent,
+                44.0,
+                19.0,
+                control_fill(&self.look),
+                self.ink(),
+                cx,
+                |this, window, cx| {
+                    this.cancel_recording();
+                    this.overlay = Some(Overlay::Sessions);
+                    this.sheet_scroll = ScrollHandle::new();
+                    this.refresh_sessions(cx);
+                    window.focus(&this.focus_handle, cx);
+                    cx.notify();
+                },
+            ))
+            .child(self.icon_button(
+                "kotoba-progress-btn",
+                Icon::Progress,
+                44.0,
+                19.0,
+                control_fill(&self.look),
+                self.ink(),
+                cx,
+                |this, window, cx| {
+                    this.cancel_recording();
+                    this.overlay = Some(Overlay::Progress);
+                    this.sheet_scroll = ScrollHandle::new();
+                    this.refresh_progress(cx);
+                    window.focus(&this.focus_handle, cx);
+                    cx.notify();
+                },
+            ))
+            .child(self.icon_button(
+                "kotoba-settings-btn",
                 Icon::Settings,
-                40.0,
-                20.0,
+                44.0,
+                19.0,
                 control_fill(&self.look),
                 self.ink(),
                 cx,
@@ -1114,81 +2002,110 @@ impl Kotoba {
             ))
     }
 
-    fn chip_strip(&self, cx: &mut Context<Self>) -> Div {
-        let scenario_label = match &self.scenario {
-            Some(sc) => sc.title_ja.clone(),
-            None => "Free chat".to_owned(),
+    fn mode_strip(&self, cx: &mut Context<Self>) -> Div {
+        let due_count = self.vocab.counts.due + self.vocab.counts.new;
+        let vocab_label = if due_count > 0 {
+            format!("Vocab ({due_count})")
+        } else {
+            "Vocab".to_owned()
         };
-        let scenario_pill = {
-            let fill = if self.scenario.is_some() { self.accent_text() } else { self.secondary() };
-            div()
-                .id("kotoba-scenario")
-                .flex_1()
-                .min_w(px(0.))
-                .h(px(34.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .gap(px(6.))
-                .px(px(10.))
-                .rounded_full()
-                .bg(control_fill(&self.look))
-                .cursor_pointer()
-                .on_click(cx.listener(|this, _: &gpui::ClickEvent, window, cx| {
-                    if this.recording.is_some() {
-                        return;
-                    }
-                    this.cancel_recording();
-                    this.overlay = Some(Overlay::Scenarios);
-                    window.focus(&this.focus_handle, cx);
-                    cx.notify();
-                }))
-                .child(icon(Icon::Message, px(15.), fill))
-                .child(
-                    div()
-                        .min_w(px(0.))
-                        .truncate()
-                        .text_size(px(13.))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(self.ink())
-                        .child(scenario_label),
-                )
-        };
-        let tab_chat = self.pill_button("kotoba-tab-chat", "Chat", self.mode == Mode::Chat, cx, |this, window, cx| {
+
+        let tab_chat = self.pill_button("kotoba-tab-chat", "Chat", self.tab == TabMode::Chat, cx, |this, window, cx| {
             if this.recording.is_some() {
                 return;
             }
-            this.mode = Mode::Chat;
+            this.tab = TabMode::Chat;
             this.overlay = None;
             window.focus(&this.focus_handle, cx);
             cx.notify();
         });
-        let tab_speak = self.pill_button("kotoba-tab-speak", "Speak", self.mode == Mode::Speak, cx, |this, window, cx| {
-            this.open_speak(window, cx);
-        });
+        let tab_practice = self.pill_button(
+            "kotoba-tab-practice",
+            "Practice",
+            self.tab == TabMode::Practice,
+            cx,
+            |this, window, cx| this.open_practice(this.practice_sub, window, cx),
+        );
+        let tab_vocab = self.pill_button(
+            "kotoba-tab-vocab",
+            vocab_label,
+            self.tab == TabMode::Vocab,
+            cx,
+            |this, window, cx| this.open_vocab(window, cx),
+        );
+        let scenarios_btn = self.icon_button(
+            "kotoba-scenarios-btn",
+            Icon::Message,
+            44.0,
+            18.0,
+            if self.scenario.is_some() {
+                color(self.look.accent, 0.2)
+            } else {
+                control_fill(&self.look)
+            },
+            if self.scenario.is_some() {
+                self.accent_text()
+            } else {
+                self.ink()
+            },
+            cx,
+            |this, window, cx| {
+                if this.recording.is_some() {
+                    return;
+                }
+                this.overlay = Some(Overlay::Scenarios);
+                this.sheet_scroll = ScrollHandle::new();
+                window.focus(&this.focus_handle, cx);
+                cx.notify();
+            },
+        );
+        let level_pill = self.pill_button(
+            "kotoba-level-pill",
+            self.settings.level.clone(),
+            false,
+            cx,
+            |this, _window, cx| this.level_cycle(cx),
+        );
+
         glass_group(&self.look)
             .absolute()
             .top(px(self.status_top + INSET + GROUP_HEIGHT + ISLAND_GAP))
             .left(px(self.col_x() + INSET))
             .right(px(self.col_x() + INSET))
-            .h(px(44.))
-            .p(px(5.))
+            .h(px(52.))
+            .p(px(4.))
             .flex()
             .items_center()
+            .justify_between()
             .gap(px(5.))
-            .child(scenario_pill)
-            .child(div().flex_none().flex().items_center().gap(px(4.)).child(tab_chat).child(tab_speak))
-            .child(self.pill_button(
-                "kotoba-level",
-                self.settings.level.clone(),
-                false,
-                cx,
-                |this, _window, cx| this.level_cycle(cx),
-            ))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .child(tab_chat)
+                    .child(tab_practice)
+                    .child(tab_vocab),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .child(scenarios_btn)
+                    .child(level_pill),
+            )
     }
 
-    fn message_teacher(&self, msg: &TeacherMsg, max_w: f32, cx: &mut Context<Self>) -> Div {
-        let mut card = island(&self.look).max_w(px(max_w)).p(px(14.)).flex().flex_col().gap(px(7.));
+    // --------------------------------------------------- chat rendering
+
+    fn message_teacher(&self, idx: usize, msg: &TeacherMsg, max_w: f32, cx: &mut Context<Self>) -> Div {
+        let mut card = island(&self.look)
+            .max_w(px(max_w))
+            .p(px(14.))
+            .flex()
+            .flex_col()
+            .gap(px(7.));
         card = card.child(
             div()
                 .flex()
@@ -1209,19 +2126,52 @@ impl Kotoba {
                 )
                 .child(div().text_size(px(11.5)).text_color(self.secondary()).child("Kotoba")),
         );
+
+        // Inline tool_events badges
+        if !msg.tool_events.is_empty() {
+            let mut badges = div().flex().items_center().gap(px(5.)).flex_wrap();
+            for ev in &msg.tool_events {
+                if ev.label.is_empty() {
+                    continue;
+                }
+                badges = badges.child(
+                    div()
+                        .px(px(8.))
+                        .py(px(2.))
+                        .rounded_full()
+                        .bg(color(self.look.accent, 0.16))
+                        .text_size(px(11.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(self.accent_text())
+                        .child(ev.label.clone()),
+                );
+            }
+            card = card.child(badges);
+        }
+
         let reply_is_jp = mostly_japanese(&msg.reply);
         if !msg.reply.is_empty() {
             card = card.child(
                 div()
                     .text_size(px(if reply_is_jp { 19.0 } else { 15.5 }))
-                    .font_weight(if reply_is_jp { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                    .font_weight(if reply_is_jp {
+                        FontWeight::SEMIBOLD
+                    } else {
+                        FontWeight::NORMAL
+                    })
                     .line_height(relative(1.45))
                     .text_color(self.ink())
                     .child(msg.reply.clone()),
             );
         }
         if !msg.reading.is_empty() && reply_is_jp {
-            card = card.child(div().text_size(px(13.)).line_height(relative(1.4)).text_color(self.secondary()).child(msg.reading.clone()));
+            card = card.child(
+                div()
+                    .text_size(px(13.))
+                    .line_height(relative(1.4))
+                    .text_color(self.secondary())
+                    .child(msg.reading.clone()),
+            );
         }
         if !msg.translation.is_empty() {
             card = card.child(
@@ -1295,19 +2245,21 @@ impl Kotoba {
                     ),
             );
         }
+
         let audio = msg.audio_wav_b64.clone();
-        let has_audio = !audio.is_empty();
+        let can_hear = !audio.is_empty() || (reply_is_jp && !msg.reply.trim().is_empty());
         let can_practice = reply_is_jp && msg.reply.chars().count() <= 80;
         let reply = msg.reply.clone();
         let reading = msg.reading.clone();
         let romaji = msg.romaji.clone();
-        let mut actions = div().flex().items_center().gap(px(6.)).pt(px(2.)).flex_wrap();
-        if !audio.is_empty() {
-            actions = actions.child(
+        let mut actions_row = div().flex().items_center().gap(px(6.)).pt(px(2.)).flex_wrap();
+        if can_hear {
+            let reply_for_tts = reply.clone();
+            actions_row = actions_row.child(
                 div()
-                    .id("kotoba-replay")
-                    .h(px(32.))
-                    .px(px(10.))
+                    .id(("kotoba-replay", idx))
+                    .h(px(36.))
+                    .px(px(11.))
                     .rounded_full()
                     .flex()
                     .items_center()
@@ -1318,21 +2270,25 @@ impl Kotoba {
                     .text_color(self.accent_text())
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
-                        if let Err(e) = this.play_b64(&audio) {
-                            this.items.push(ChatItem::Error(e));
+                        if !audio.is_empty() {
+                            if let Err(e) = this.play_b64(&audio) {
+                                this.items.push(ChatItem::Error(e));
+                            }
+                            cx.notify();
+                        } else {
+                            this.play_tts_text(reply_for_tts.clone(), 0.90, "ja", cx);
                         }
-                        cx.notify();
                     }))
                     .child(icon(Icon::Speaker, px(15.), self.accent_text()))
                     .child("Hear it"),
             );
         }
         if can_practice {
-            actions = actions.child(
+            actions_row = actions_row.child(
                 div()
-                    .id("kotoba-practice")
-                    .h(px(32.))
-                    .px(px(10.))
+                    .id(("kotoba-practice", idx))
+                    .h(px(36.))
+                    .px(px(11.))
                     .rounded_full()
                     .flex()
                     .items_center()
@@ -1349,8 +2305,8 @@ impl Kotoba {
                     .child("Practice speaking"),
             );
         }
-        if has_audio || can_practice {
-            card = card.child(actions);
+        if can_hear || can_practice {
+            card = card.child(actions_row);
         }
         div().w_full().flex().justify_start().child(card)
     }
@@ -1368,11 +2324,7 @@ impl Kotoba {
             .child(text.to_owned())
     }
 
-    fn message_user(&self, text: &str, max_w: f32) -> Div {
-        div().w_full().flex().justify_end().child(self.user_bubble(text, max_w))
-    }
-
-    fn sound_check(&self, text: String, report: &PronResult, max_w: f32, cx: &mut Context<Self>) -> Div {
+    fn sound_check(&self, idx: usize, text: String, report: &PronResult, max_w: f32, cx: &mut Context<Self>) -> Div {
         let score = report.score.unwrap_or(0);
         let (score_color, _) = self.score_band(score);
         let mut card = island(&self.look).max_w(px(max_w)).p(px(11.)).flex().flex_col().gap(px(6.));
@@ -1382,7 +2334,13 @@ impl Kotoba {
                 .items_center()
                 .gap(px(8.))
                 .child(icon(Icon::Speaker, px(14.), self.accent_text()))
-                .child(div().text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).text_color(self.secondary()).child("SOUND CHECK"))
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(self.secondary())
+                        .child("SOUND CHECK"),
+                )
                 .child(
                     div()
                         .px(px(7.))
@@ -1410,24 +2368,38 @@ impl Kotoba {
                                 div()
                                     .text_size(px(15.))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child(if issue.kana.is_empty() { display_issue_kind(&issue.kind) } else { issue.kana.clone() }),
+                                    .child(if issue.kana.is_empty() {
+                                        display_issue_kind(&issue.kind)
+                                    } else {
+                                        issue.kana.clone()
+                                    }),
                             )
                             .child(
                                 div()
                                     .text_size(px(10.5))
                                     .font_weight(FontWeight::BOLD)
-                                    .text_color(if issue.severity == "high" { self.error_color() } else { self.warn_color() })
+                                    .text_color(if issue.severity == "high" {
+                                        self.error_color()
+                                    } else {
+                                        self.warn_color()
+                                    })
                                     .child(display_issue_kind(&issue.kind)),
                             ),
                     )
-                    .child(div().text_size(px(12.5)).line_height(relative(1.35)).text_color(self.secondary()).child(issue.hint.clone())),
+                    .child(
+                        div()
+                            .text_size(px(12.5))
+                            .line_height(relative(1.35))
+                            .text_color(self.secondary())
+                            .child(issue.hint.clone()),
+                    ),
             );
         }
         let report_clone = report.clone();
         card.child(
             div()
-                .id("kotoba-open-drill")
-                .h(px(32.))
+                .id(("kotoba-open-drill", idx))
+                .h(px(36.))
                 .px(px(11.))
                 .rounded_full()
                 .flex()
@@ -1442,15 +2414,21 @@ impl Kotoba {
                     this.use_voice_report_for_drill(text.clone(), report_clone.clone(), window, cx);
                 }))
                 .child(icon(Icon::Mic, px(14.), self.accent_text()))
-                .child("Open in Speak"),
+                .child("Open in Practice"),
         )
     }
 
-    fn message_voice(&self, text: &str, report: &Option<PronResult>, max_w: f32, cx: &mut Context<Self>) -> Div {
-        let mut col = div().flex().flex_col().items_end().gap(px(6.)).max_w(px(max_w)).child(self.user_bubble(text, max_w));
+    fn message_voice(&self, idx: usize, text: &str, report: &Option<PronResult>, max_w: f32, cx: &mut Context<Self>) -> Div {
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(6.))
+            .max_w(px(max_w))
+            .child(self.user_bubble(text, max_w));
         if let Some(report) = report {
             if !report.issues.is_empty() {
-                col = col.child(self.sound_check(text.to_owned(), report, max_w, cx));
+                col = col.child(self.sound_check(idx, text.to_owned(), report, max_w, cx));
             }
         }
         div().w_full().flex().justify_end().child(col)
@@ -1466,113 +2444,85 @@ impl Kotoba {
                 .items_center()
                 .gap(px(7.))
                 .child(icon(Icon::Alert, px(16.), self.error_color()))
-                .child(div().text_size(px(13.)).line_height(relative(1.35)).text_color(self.error_color()).child(text.to_owned())),
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .line_height(relative(1.35))
+                        .text_color(self.error_color())
+                        .child(text.to_owned()),
+                ),
         )
     }
 
     fn pending_bubble(&self, label: &str) -> Div {
-        let card = island(&self.look).px(px(14.)).py(px(11.)).flex().items_center().gap(px(8.)).child(
-            div()
-                .size(px(18.))
-                .rounded_full()
-                .border(px(2.))
-                .border_color(color(self.look.accent, 0.5)),
-        )
-        .child(div().text_size(px(13.5)).text_color(self.secondary()).child(label.to_owned()));
-        div().w_full().flex().justify_start().child(card)
-    }
-
-    fn render_chat(&self, content_w: f32, content_h: f32, cx: &mut Context<Self>) -> Stateful<Div> {
-        let max_w = (content_w * 0.86).clamp(220.0, 560.0);
-        let mut list = div().w_full().flex().flex_col().gap(px(10.)).py(px(4.));
-        for item in &self.items {
-            let el: AnyElement = match item {
-                ChatItem::User(text) => self.message_user(text, max_w).into_any_element(),
-                ChatItem::UserVoice { text, report } => self.message_voice(text, report, max_w, cx).into_any_element(),
-                ChatItem::Teacher(msg) => self.message_teacher(msg, max_w, cx).into_any_element(),
-                ChatItem::Error(text) => self.message_error(text).into_any_element(),
-            };
-            list = list.child(el);
-        }
-        if let Some(label) = self.pending {
-            list = list.child(self.pending_bubble(label));
-        }
-        div()
-            .id("kotoba-chat-scroll")
-            .absolute()
-            .left(px(self.col_x() + INSET))
-            .right(px(self.col_x() + INSET))
-            .top(px(self.status_top + INSET + GROUP_HEIGHT + ISLAND_GAP + 44.0 + ISLAND_GAP))
-            .h(px(content_h))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .child(div().w_full().px(px(4.)).child(list))
-    }
-
-    fn score_band(&self, score: i64) -> (Hsla, &'static str) {
-        if score >= 85 {
-            (self.good_color(), "Clear and natural")
-        } else if score >= 70 {
-            (self.warn_color(), "Close — a little polish")
-        } else {
-            (self.error_color(), "Needs another pass")
-        }
-    }
-
-    fn render_wordmark(&self) -> Div {
-        div()
-            .w_full()
+        let card = island(&self.look)
+            .px(px(14.))
+            .py(px(11.))
             .flex()
-            .flex_col()
             .items_center()
-            .gap(px(4.))
+            .gap(px(8.))
             .child(
                 div()
-                    .size(px(58.))
+                    .size(px(18.))
                     .rounded_full()
-                    .bg(self.accent())
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .text_size(px(28.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(self.on_accent())
-                    .child("こ"),
+                    .border(px(2.))
+                    .border_color(color(self.look.accent, 0.5)),
             )
-            .child(div().text_size(px(24.)).font_weight(FontWeight::SEMIBOLD).child("Kotoba"))
-            .child(
-                div()
-                    .text_size(px(14.))
-                    .text_color(self.secondary())
-                    .text_align(gpui::TextAlign::Center)
-                    .child("Your local Japanese tutor. Chat, get corrected, and nail your pronunciation."),
-            )
+            .child(div().text_size(px(13.5)).text_color(self.secondary()).child(label.to_owned()));
+        div().w_full().flex().justify_start().child(card)
     }
 
     fn render_chat_empty_welcome(&self, max_w: f32, cx: &mut Context<Self>) -> Div {
         let mut col = div().w_full().flex().flex_col().items_center().gap(px(12.)).pt(px(14.));
-        col = col.child(self.render_wordmark());
-        let pills = [
-            ("kotoba-welcome-roleplay", "Pick a roleplay"),
-            ("kotoba-welcome-free", "Free chat"),
-            ("kotoba-welcome-speak", "Pronunciation drill"),
-        ];
-        let mut row = div().flex().items_center().justify_center().gap(px(6.)).flex_wrap();
-        row = row.child(self.pill_button(pills[0].0, pills[0].1, true, cx, |this, window, cx| {
-            if this.recording.is_some() {
-                return;
-            }
-            this.cancel_recording();
-            this.overlay = Some(Overlay::Scenarios);
-            window.focus(&this.focus_handle, cx);
-            cx.notify();
-        }));
-        row = row.child(self.pill_button(pills[1].0, pills[1].1, false, cx, |this, window, cx| {
-            this.start_free_chat(window, cx);
-        }));
-        row = row.child(self.pill_button(pills[2].0, pills[2].1, false, cx, |this, window, cx| {
-            this.open_speak(window, cx);
-        }));
+        col = col.child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(4.))
+                .child(
+                    div()
+                        .size(px(58.))
+                        .rounded_full()
+                        .bg(self.accent())
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_size(px(28.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(self.on_accent())
+                        .child("こ"),
+                )
+                .child(div().text_size(px(24.)).font_weight(FontWeight::SEMIBOLD).child("Kotoba"))
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .text_color(self.secondary())
+                        .text_align(gpui::TextAlign::Center)
+                        .child("Your local Japanese tutor. Chat, practice pronunciation & reading, translate live, and review SRS vocab."),
+                ),
+        );
+        let row = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(6.))
+            .flex_wrap()
+            .child(self.pill_button("kotoba-welcome-roleplay", "Pick a roleplay", true, cx, |this, window, cx| {
+                if this.recording.is_some() {
+                    return;
+                }
+                this.overlay = Some(Overlay::Scenarios);
+                window.focus(&this.focus_handle, cx);
+                cx.notify();
+            }))
+            .child(self.pill_button("kotoba-welcome-free", "Free chat", false, cx, |this, window, cx| {
+                this.start_free_chat(window, cx);
+            }))
+            .child(self.pill_button("kotoba-welcome-practice", "Practice", false, cx, |this, window, cx| {
+                this.open_practice(PracticeSubMode::Pronunciation, window, cx);
+            }));
         col = col.child(row);
         let mut prompts = div().w_full().flex().flex_col().gap(px(6.));
         for (i, p) in WELCOME_PROMPTS.iter().enumerate() {
@@ -1581,22 +2531,18 @@ impl Kotoba {
                 div()
                     .id(("kotoba-welcome-prompt", i))
                     .w_full()
+                    .min_h(px(44.))
                     .px(px(13.))
                     .py(px(10.))
                     .rounded(px(13.))
                     .bg(color(self.look.palette.foreground, 0.06))
+                    .flex()
+                    .items_center()
                     .text_size(px(13.5))
                     .line_height(relative(1.35))
                     .text_color(self.ink())
                     .cursor_pointer()
-                    .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-                        if this.recording.is_some() {
-                            return;
-                        }
-                        if this.mode != Mode::Chat {
-                            this.mode = Mode::Chat;
-                            window.focus(&this.focus_handle, cx);
-                        }
+                    .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
                         this.send_text(prompt.to_owned(), cx);
                     }))
                     .child(prompt),
@@ -1605,372 +2551,84 @@ impl Kotoba {
         col.child(div().w_full().max_w(px(max_w)).flex().flex_col().gap(px(6.)).child(prompts))
     }
 
-    fn render_speak(&self, content_w: f32, content_h: f32, cx: &mut Context<Self>) -> Stateful<Div> {
-        let max_w = (content_w * 0.94).clamp(240.0, 640.0);
-        let recording_here = self.recording.is_some() && self.record_mode == Some(Mode::Speak);
-        let mut col = div().w_full().flex().flex_col().items_center().gap(px(10.)).py(px(4.)).pb(px(18.));
-
-        // Target card
-        let mut target_card = island(&self.look).w_full().max_w(px(max_w)).p(px(15.)).flex().flex_col().gap(px(8.));
-        target_card = target_card.child(
+    fn render_chat(&self, top_y: f32, content_w: f32, content_h: f32, cx: &mut Context<Self>) -> Stateful<Div> {
+        let max_w = (content_w * 0.86).clamp(220.0, 560.0);
+        let body: AnyElement = if self.items.is_empty() && self.pending.is_none() {
             div()
+                .w_full()
                 .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(8.))
-                .child(
-                    div()
-                        .px(px(8.))
-                        .py(px(3.))
-                        .rounded_full()
-                        .bg(color(self.look.accent, 0.16))
-                        .text_size(px(10.5))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(self.accent_text())
-                        .child("READ ALOUD"),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(5.))
-                        .child(self.pill_button("kotoba-next-phrase", "Another", false, cx, |this, _window, cx| {
-                            this.next_phrase(cx);
-                        }))
-                        .child(self.pill_button(
-                            "kotoba-hear-phrase",
-                            if self.tts_pending { "Loading…" } else { "Hear it" },
-                            false,
-                            cx,
-                            |this, _window, cx| this.play_tts_phrase(cx),
-                        )),
-                ),
-        );
-        target_card = target_card.child(
-            div()
-                .text_size(px(22.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .line_height(relative(1.4))
-                .text_color(self.ink())
-                .child(self.pron_target.clone()),
-        );
-        if !self.pron_reading.is_empty() {
-            target_card = target_card.child(div().text_size(px(14.)).text_color(self.secondary()).child(self.pron_reading.clone()));
-        }
-        if !self.pron_romaji.is_empty() {
-            target_card = target_card.child(div().text_size(px(13.)).text_color(self.secondary()).child(self.pron_romaji.clone()));
-        }
-        col = col.child(target_card);
-
-        if let Some(err) = &self.speak_error {
-            col = col.child(
-                island(&self.look)
-                    .w_full()
-                    .max_w(px(max_w))
-                    .p(px(12.))
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .child(icon(Icon::Alert, px(17.), self.error_color()))
-                    .child(div().flex_1().text_size(px(13.5)).line_height(relative(1.35)).text_color(self.error_color()).child(err.clone())),
-            );
-        }
-
-        if self.pron_pending {
-            col = col.child(
-                island(&self.look)
-                    .w_full()
-                    .max_w(px(max_w))
-                    .p(px(18.))
-                    .flex()
-                    .items_center()
-                    .gap(px(12.))
-                    .child(icon(Icon::Progress, px(22.), self.accent_text()))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(2.))
-                            .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child("Listening closely…"))
-                            .child(div().text_size(px(13.)).text_color(self.secondary()).child("Checking your sounds, timing and rhythm.")),
-                    ),
-            );
-        } else if recording_here {
-            col = col.child(self.speak_mic(true, cx));
-            col = col.child(
-                div()
-                    .text_size(px(14.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(self.error_color())
-                    .child("Listening… tap the mic again to stop"),
-            );
-        } else if let Some(res) = &self.pron_result {
-            let score = res.score.unwrap_or(0);
-            let (band, label) = self.score_band(score);
-            // score + coach
-            let mut score_card = island(&self.look).w_full().max_w(px(max_w)).p(px(15.)).flex().flex_col().gap(px(9.));
-            score_card = score_card.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(12.))
-                    .child(
-                        div()
-                            .size(px(68.))
-                            .flex_none()
-                            .rounded_full()
-                            .border(px(5.))
-                            .border_color(band)
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_size(px(25.))
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(band)
-                            .child(format!("{score}")),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(3.))
-                            .child(div().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).text_color(band).child(label))
-                            .child(
-                                div()
-                                    .text_size(px(12.5))
-                                    .text_color(self.secondary())
-                                    .child(format!(
-                                        "{} · {:.1} mora/s · {} pause{}",
-                                        if res.heard.trim().is_empty() { "no speech recognized" } else { res.heard.trim() },
-                                        res.fluency.mora_per_second,
-                                        res.fluency.pause_count,
-                                        if res.fluency.pause_count == 1 { "" } else { "s" }
-                                    )),
-                            ),
-                    ),
-            );
-            let coach = if res.coach_reply.trim().is_empty() {
-                res.issues
-                    .first()
-                    .map(|i| i.hint.clone())
-                    .unwrap_or_else(|| "Nice work. That sounded clear — keep the same rhythm and try a longer sentence next.".to_owned())
-            } else {
-                res.coach_reply.clone()
-            };
-            score_card = score_card.child(div().w_full().h(px(1.)).bg(color(self.look.palette.foreground, 0.08)));
-            score_card = score_card.child(div().text_size(px(14.5)).line_height(relative(1.45)).child(coach));
-            if !res.coach_tip.trim().is_empty() {
-                score_card = score_card.child(
-                    div()
-                        .flex()
-                        .items_start()
-                        .gap(px(7.))
-                        .child(
-                            div()
-                                .flex_none()
-                                .mt(px(1.))
-                                .px(px(6.))
-                                .py(px(2.))
-                                .rounded(px(6.))
-                                .bg(color(self.look.accent, 0.18))
-                                .text_size(px(10.))
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(self.accent_text())
-                                .child("NEXT"),
-                        )
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(px(0.))
-                                .text_size(px(13.))
-                                .line_height(relative(1.4))
-                                .text_color(self.secondary())
-                                .child(res.coach_tip.clone()),
-                        ),
-                );
-            }
-            score_card = score_card.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .pt(px(2.))
-                    .child(self.pill_button(
-                        "kotoba-retry",
-                        "Try again",
-                        true,
-                        cx,
-                        |this, _window, cx| this.toggle_recording(Mode::Speak, cx),
-                    ))
-                    .child(self.pill_button("kotoba-listen-target", "Hear the target", false, cx, |this, _window, cx| {
-                        this.play_tts_phrase(cx)
-                    })),
-            );
-            col = col.child(score_card);
-
-            // Mora strip
-            if !res.mora.is_empty() {
-                let mut mora_box = island(&self.look).w_full().max_w(px(max_w)).p(px(13.)).flex().flex_col().gap(px(8.));
-                mora_box = mora_box.child(
-                    div()
-                        .text_size(px(11.5))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(self.secondary())
-                        .child("MORA BY MORA"),
-                );
-                let mut strip = div().flex().flex_wrap().gap(px(5.));
-                for m in &res.mora {
-                    let s = m.score.unwrap_or(m.kana_score);
-                    let (tone, _) = self.score_band(s);
-                    let flagged = m.issue.is_some();
-                    let mut cell = div()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(px(0.))
-                        .px(px(7.))
-                        .py(px(5.))
-                        .min_w(px(38.))
-                        .rounded(px(10.))
-                        .bg(tone.opacity(0.16));
-                    if flagged {
-                        cell = cell.border(px(1.)).border_color(tone);
-                    }
-                    let sub = if m.flags.iter().any(|f| f == "sokuon") {
-                        "っ".to_owned()
-                    } else if m.romaji.is_empty() || m.romaji == m.kana {
-                        String::new()
-                    } else {
-                        m.romaji.clone()
-                    };
-                    strip = strip.child(
-                        cell.child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).text_color(self.ink()).child(m.kana.clone()))
-                            .child(div().text_size(px(10.)).text_color(self.secondary()).child(sub)),
-                    );
-                }
-                col = col.child(mora_box.child(strip));
-            }
-
-            // Issues
-            for issue in &res.issues {
-                let tone = match issue.severity.as_str() {
-                    "high" => self.error_color(),
-                    "medium" => self.warn_color(),
-                    _ => self.accent_text(),
-                };
-                let mut icard = island(&self.look).w_full().max_w(px(max_w)).p(px(13.)).flex().flex_col().gap(px(5.));
-                let head = div()
-                    .flex()
-                    .items_center()
-                    .gap(px(7.))
-                    .flex_wrap()
-                    .child(
-                        div()
-                            .px(px(7.))
-                            .py(px(2.))
-                            .rounded(px(7.))
-                            .bg(tone.opacity(0.16))
-                            .text_size(px(10.5))
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(tone)
-                            .child(display_issue_kind(&issue.kind)),
-                    );
-                let head = if !issue.kana.is_empty() {
-                    head.child(div().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).child(issue.kana.clone()))
-                } else {
-                    head
-                };
-                icard = icard.child(head);
-                icard = icard.child(div().text_size(px(13.5)).line_height(relative(1.42)).text_color(self.ink()).child(issue.hint.clone()));
-                if let (Some(obs), Some(exp)) = (issue.observed_ms, issue.expected_ms) {
-                    icard = icard.child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(self.secondary())
-                            .child(format!("measured {obs} ms · aim for about {exp} ms")),
-                    );
-                }
-                col = col.child(icard);
-            }
-
-            // Fluency footer
-            let mut frow = div().flex().items_center().justify_center().gap(px(6.)).flex_wrap();
-            frow = frow
-                .child(self.stat_chip(format!("{} ms", res.fluency.duration_ms)))
-                .child(self.stat_chip(format!("{:.1} mora/s", res.fluency.mora_per_second)))
-                .child(self.stat_chip(format!("mora ≈ {} ms", res.fluency.base_mora_ms)));
-            if res.fluency.longest_pause_ms > 0 {
-                frow = frow.child(self.stat_chip(format!("longest pause {} ms", res.fluency.longest_pause_ms)));
-            }
-            col = col.child(frow);
+                .flex_col()
+                .justify_center()
+                .py(px(10.))
+                .px(px(6.))
+                .child(self.render_chat_empty_welcome(max_w, cx))
+                .into_any_element()
         } else {
-            col = col.child(self.speak_mic(false, cx));
-            col = col.child(
-                div()
-                    .text_size(px(14.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(self.secondary())
-                    .child("Tap the mic, read the sentence aloud, then tap again."),
-            );
-            col = col.child(
-                div()
-                    .max_w(px(max_w))
-                    .text_size(px(12.5))
-                    .line_height(relative(1.4))
-                    .text_color(self.secondary())
-                    .text_align(gpui::TextAlign::Center)
-                    .child("Kotoba listens with Whisper, checks each mora with a Japanese speech model, and measures っ and long vowels from the waveform."),
-            );
-        }
+            let mut list = div().w_full().flex().flex_col().gap(px(10.)).py(px(4.));
+            for (idx, item) in self.items.iter().enumerate() {
+                let el: AnyElement = match item {
+                    ChatItem::User(text) => div()
+                        .w_full()
+                        .flex()
+                        .justify_end()
+                        .child(self.user_bubble(text, max_w))
+                        .into_any_element(),
+                    ChatItem::UserVoice { text, report } => {
+                        self.message_voice(idx, text, report, max_w, cx).into_any_element()
+                    }
+                    ChatItem::Teacher(msg) => self.message_teacher(idx, msg, max_w, cx).into_any_element(),
+                    ChatItem::Error(text) => self.message_error(text).into_any_element(),
+                };
+                list = list.child(el);
+            }
+            if let Some(label) = self.pending {
+                list = list.child(self.pending_bubble(label));
+            }
+            div().w_full().px(px(4.)).child(list).into_any_element()
+        };
+
         div()
-            .id("kotoba-speak-scroll")
+            .id("kotoba-chat-scroll")
             .absolute()
             .left(px(self.col_x() + INSET))
             .right(px(self.col_x() + INSET))
-            .top(px(self.status_top + INSET + GROUP_HEIGHT + ISLAND_GAP + 44.0 + ISLAND_GAP))
+            .top(px(top_y))
             .h(px(content_h))
             .overflow_y_scroll()
-            .track_scroll(&self.speak_scroll)
-            .child(div().w_full().flex().justify_center().px(px(4.)).child(col))
-    }
-
-    fn stat_chip(&self, label: String) -> Div {
-        chip(&self.look).text_color(self.secondary()).child(label)
-    }
-
-    fn speak_mic(&self, recording: bool, cx: &mut Context<Self>) -> Div {
-        let bg = if recording { self.danger() } else { self.accent() };
-        let fg = if recording { solid(0xFFFFFF) } else { self.on_accent() };
-        let ring = if recording { color(0xD2453B, 0.20) } else { color(self.look.accent, 0.16) };
-        div().flex().justify_center().py(px(6.)).child(
-            div()
-                .id("kotoba-speak-mic")
-                .size(px(108.))
-                .rounded_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(ring)
-                .cursor_pointer()
-                .on_click(cx.listener(|this, _: &gpui::ClickEvent, _window, cx| this.toggle_recording(Mode::Speak, cx)))
-                .child(
-                    div()
-                        .size(px(88.))
-                        .rounded_full()
-                        .bg(bg)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(icon(Icon::Mic, px(38.), fg)),
-                ),
-        )
+            .on_scroll({
+                let weak = cx.weak_entity();
+                move |event: &ScrollEvent, _window, cx| {
+                    let up = match event.delta {
+                        gpui::ScrollDelta::Pixels(p) => p.y < px(0.0),
+                        gpui::ScrollDelta::Lines(l) => l.y < 0.0,
+                    };
+                    if up {
+                        if let Some(this) = weak.upgrade() {
+                            let _ = this.update(cx, |this, cx| {
+                                this.auto_scroll = false;
+                                cx.notify();
+                            });
+                        }
+                    }
+                }
+            })
+            .track_scroll(&self.scroll)
+            .child(body)
     }
 
     fn composer(&self, cx: &mut Context<Self>) -> Div {
         let recording = self.recording.is_some();
         let can_send = !self.input.read(cx).text().trim().is_empty() && self.pending.is_none() && !recording;
-        let send_bg = if can_send { self.accent() } else { control_fill(&self.look) };
-        let send_fg = if can_send { self.on_accent() } else { self.secondary() };
+        let send_bg = if can_send {
+            self.accent()
+        } else {
+            control_fill(&self.look)
+        };
+        let send_fg = if can_send {
+            self.on_accent()
+        } else {
+            self.secondary()
+        };
         let field = div()
             .flex_1()
             .min_w(px(0.))
@@ -1982,7 +2640,11 @@ impl Kotoba {
             .bg(control_fill(&self.look))
             .text_color(self.ink())
             .child(self.input.clone());
-        let mic_bg = if recording { self.danger() } else { control_fill(&self.look) };
+        let mic_bg = if recording {
+            self.danger()
+        } else {
+            control_fill(&self.look)
+        };
         let mic_fg = if recording { solid(0xFFFFFF) } else { self.ink() };
         glass_group(&self.look)
             .absolute()
@@ -1995,12 +2657,26 @@ impl Kotoba {
             .items_center()
             .gap(px(6.))
             .child(field)
-            .child(self.icon_button("kotoba-mic", Icon::Mic, 48.0, 22.0, mic_bg, mic_fg, cx, |this, _window, cx| {
-                this.toggle_recording(Mode::Chat, cx)
-            }))
-            .child(self.icon_button("kotoba-send", Icon::Send, 48.0, 21.0, send_bg, send_fg, cx, |this, window, cx| {
-                this.submit_composer(window, cx)
-            }))
+            .child(self.icon_button(
+                "kotoba-mic",
+                Icon::Mic,
+                48.0,
+                22.0,
+                mic_bg,
+                mic_fg,
+                cx,
+                |this, _window, cx| this.toggle_recording(RecordTarget::Chat, cx),
+            ))
+            .child(self.icon_button(
+                "kotoba-send",
+                Icon::Send,
+                48.0,
+                21.0,
+                send_bg,
+                send_fg,
+                cx,
+                |this, window, cx| this.submit_composer(window, cx),
+            ))
     }
 
     fn listening_banner(&self) -> Div {
@@ -2020,346 +2696,6 @@ impl Kotoba {
                     .child("● Listening… tap the mic to stop"),
             )
     }
-
-    // ---------------------------------------------------------------- sheets
-
-    fn scenario_sheet(&self, vw: f32, vh: f32, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
-        if self.overlay != Some(Overlay::Scenarios) {
-            return None;
-        }
-        let sheet_h = (vh * 0.78).clamp(320.0, 760.0);
-        let level = self.scenario_level.clone();
-        let levels = ["All", "N5", "N4", "N3"];
-        let mut level_row = div().flex().items_center().gap(px(6.)).flex_wrap();
-        for lv in levels {
-            let active = (lv == "All" && level == "All") || level == lv;
-            let lv_s = lv.to_owned();
-            let pill = self.pill_button(
-                match lv {
-                    "All" => "kotoba-lv-all",
-                    "N5" => "kotoba-lv-n5",
-                    "N4" => "kotoba-lv-n4",
-                    _ => "kotoba-lv-n3",
-                },
-                lv,
-                active,
-                cx,
-                move |this, _window, cx| {
-                    this.scenario_level = if lv_s == "All" { "All".to_owned() } else { lv_s.clone() };
-                    this.sheet_scroll = ScrollHandle::new();
-                    cx.notify();
-                },
-            );
-            level_row = level_row.child(pill);
-        }
-        let mut list = div().id("kotoba-scenario-scroll").flex_1().min_h(px(0.)).overflow_y_scroll().track_scroll(&self.sheet_scroll).flex().flex_col().gap(px(6.)).pr(px(2.));
-
-        // Free chat row
-        list = list.child(
-            div()
-                .id("kotoba-sc-free")
-                .w_full()
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .p(px(12.))
-                .rounded(px(14.))
-                .bg(if self.scenario.is_none() { color(self.look.accent, 0.16) } else { control_fill(&self.look) })
-                .cursor_pointer()
-                .on_click(cx.listener(|this, _: &gpui::ClickEvent, window, cx| this.start_free_chat(window, cx)))
-                .child(
-                    div()
-                        .size(px(36.))
-                        .rounded_full()
-                        .bg(color(self.look.accent, 0.2))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(icon(Icon::Message, px(18.), self.accent_text())),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(px(0.))
-                        .flex()
-                        .flex_col()
-                        .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child("Free chat"))
-                        .child(div().text_size(px(12.)).text_color(self.secondary()).truncate().child("Ask anything or just talk in Japanese")),
-                )
-                .child(chip(&self.look).child("Any level")),
-        );
-
-        let items: Vec<Scenario> = self
-            .scenarios
-            .iter()
-            .filter(|s| level == "All" || s.level == level)
-            .cloned()
-            .collect();
-        if items.is_empty() {
-            list = list.child(
-                div().w_full().py(px(24.)).flex().flex_col().items_center().gap(px(6.)).child(
-                    div().text_size(px(14.)).text_color(self.secondary()).child(if self.scenarios.is_empty() {
-                        "Couldn't load scenarios. Check the server URL in Settings."
-                    } else {
-                        "No scenarios at this level yet."
-                    }),
-                ),
-            );
-        }
-        for sc in items {
-            let level_s = sc.level.clone();
-            let title = sc.title_ja.clone();
-            let subtitle = format!("{} · {}", sc.en, sc.role_hint());
-            let sc_id = sc.id;
-            let sc_for_click = sc.clone();
-            list = list.child(
-                div()
-                    .id(("kotoba-sc", sc_id))
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .gap(px(10.))
-                    .p(px(12.))
-                    .rounded(px(14.))
-                    .bg(control_fill(&self.look))
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-                        this.choose_scenario(sc_for_click.clone(), window, cx);
-                    }))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .flex()
-                            .flex_col()
-                            .gap(px(2.))
-                            .child(div().text_size(px(15.5)).font_weight(FontWeight::SEMIBOLD).text_color(self.ink()).child(title))
-                            .child(div().text_size(px(12.)).text_color(self.secondary()).truncate().child(subtitle)),
-                    )
-                    .child(chip(&self.look).child(level_s)),
-            );
-        }
-
-        let sheet = modal_sheet(&self.look)
-            .id("kotoba-scenario-sheet")
-            .h(px(sheet_h))
-            .px(px(14.))
-            .pt(px(14.))
-            .pb(px(GESTURE_INSET + INSET))
-            .flex()
-            .flex_col()
-            .gap(px(10.))
-            .on_click(|_, _, cx| cx.stop_propagation())
-            .child(self.sheet_grabber())
-            .child(self.sheet_header("Choose a roleplay", "Kotoba plays the other role and corrects you in character.", Some(self.sheet_close(cx))))
-            .child(level_row)
-            .child(list);
-        let _ = vw;
-        Some(self.sheet_layer(sheet, vw, cx))
-    }
-
-    fn settings_sheet(&self, vw: f32, vh: f32, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
-        if self.overlay != Some(Overlay::Settings) {
-            return None;
-        }
-        let sheet_h = (vh * 0.76).clamp(360.0, 700.0);
-        let mut col = div().flex().flex_col().gap(px(10.));
-        col = col.child(self.sheet_grabber());
-        col = col.child(self.sheet_header("Settings", "Kotoba runs against your own local server.", Some(self.sheet_close(cx))));
-
-        col = col.child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(5.))
-                .child(div().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).text_color(self.secondary()).child("SERVER URL"))
-                .child(
-                    div()
-                        .h(px(46.))
-                        .px(px(12.))
-                        .rounded(px(14.))
-                        .bg(control_fill(&self.look))
-                        .text_color(self.ink())
-                        .flex()
-                        .items_center()
-                        .child(self.settings_input.clone()),
-                )
-                .child(
-                    div()
-                        .text_size(px(12.))
-                        .line_height(relative(1.4))
-                        .text_color(self.secondary())
-                        .child("Desktop: http://127.0.0.1:8765 · phone: http://<desktop-ip>:8765"),
-                ),
-        );
-        if let Some(err) = &self.settings_error {
-            col = col.child(div().text_size(px(13.)).text_color(self.error_color()).child(err.clone()));
-        }
-
-        col = col.child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(6.))
-                .child(div().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).text_color(self.secondary()).child("TEACHER VOICE"))
-                .child({
-                    let mut row = div().flex().items_center().gap(px(6.)).flex_wrap();
-                    for (id, name) in VOICES {
-                        let v = id.to_owned();
-                        row = row.child(self.pill_button(
-                            match id {
-                                "jf_alpha" => "kotoba-voice-alpha",
-                                "jm_kumo" => "kotoba-voice-kumo",
-                                "jf_nezumi" => "kotoba-voice-nezumi",
-                                "jf_tebukuro" => "kotoba-voice-tebukuro",
-                                _ => "kotoba-voice-gongitsune",
-                            },
-                            name,
-                            self.settings.voice == id,
-                            cx,
-                            move |this, _window, cx| {
-                                this.settings.voice = v.clone();
-                                save_settings(&this.settings);
-                                cx.notify();
-                            },
-                        ));
-                    }
-                    row
-                }),
-        );
-
-        col = col.child(
-            div()
-                .w_full()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(10.))
-                .p(px(12.))
-                .rounded(px(14.))
-                .bg(control_fill(&self.look))
-                .child(
-                    div()
-                        .flex_1()
-                        .flex()
-                        .flex_col()
-                        .gap(px(2.))
-                        .child(div().text_size(px(14.5)).font_weight(FontWeight::SEMIBOLD).child("Autoplay teacher's voice"))
-                        .child(div().text_size(px(12.)).text_color(self.secondary()).child("Speak Japanese replies aloud as they arrive.")),
-                )
-                .child(self.pill_button(
-                    "kotoba-autoplay",
-                    if self.settings.autoplay { "On" } else { "Off" },
-                    self.settings.autoplay,
-                    cx,
-                    |this, _window, cx| {
-                        this.settings.autoplay = !this.settings.autoplay;
-                        save_settings(&this.settings);
-                        cx.notify();
-                    },
-                )),
-        );
-
-        col = col.child(
-            div()
-                .text_size(px(12.))
-                .line_height(relative(1.4))
-                .text_color(self.secondary())
-                .child("Level chip cycles N5 → N4 → N3. Roleplays can be filtered by level in the scenario sheet."),
-        );
-        col = col.child(div().flex_1());
-        col = col.child(
-            div()
-                .w_full()
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .child(self.pill_button("kotoba-settings-save", "Save server", true, cx, |this, window, cx| {
-                    this.save_server_url(window, cx)
-                }))
-                .child(self.pill_button("kotoba-settings-close", "Close", false, cx, |this, window, cx| {
-                    this.close_overlay(window, cx)
-                })),
-        );
-
-        let sheet = modal_sheet(&self.look)
-            .id("kotoba-settings-sheet")
-            .h(px(sheet_h))
-            .px(px(16.))
-            .pt(px(14.))
-            .pb(px(GESTURE_INSET + INSET))
-            .flex()
-            .flex_col()
-            .gap(px(12.))
-            .on_click(|_, _, cx| cx.stop_propagation())
-            .child(col);
-        Some(self.sheet_layer(sheet, vw, cx))
-    }
-
-    fn sheet_grabber(&self) -> Div {
-        div().w_full().flex().justify_center().child(
-            div().w(px(36.)).h(px(4.)).rounded_full().bg(color(self.look.palette.foreground, 0.22)),
-        )
-    }
-
-    fn sheet_close(&self, cx: &mut Context<Self>) -> AnyElement {
-        div()
-            .id("kotoba-sheet-close")
-            .size(px(40.))
-            .flex_none()
-            .rounded_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(control_fill(&self.look))
-            .cursor_pointer()
-            .on_click(cx.listener(|this, _: &gpui::ClickEvent, window, cx| this.close_overlay(window, cx)))
-            .child(icon(Icon::Close, px(18.), self.ink()))
-            .into_any_element()
-    }
-
-    fn sheet_header(&self, title: &'static str, subtitle: &'static str, close_slot: Option<AnyElement>) -> Div {
-        let mut row = div()
-            .w_full()
-            .flex()
-            .items_center()
-            .gap(px(8.))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.))
-                    .flex()
-                    .flex_col()
-                    .gap(px(1.))
-                    .child(div().text_size(px(19.)).font_weight(FontWeight::SEMIBOLD).child(title))
-                    .child(div().text_size(px(12.)).text_color(self.secondary()).child(subtitle)),
-            );
-        if let Some(slot) = close_slot {
-            row = row.child(slot);
-        }
-        row
-    }
-
-    fn sheet_layer(&self, sheet_state: Stateful<Div>, vw: f32, _cx: &mut Context<Self>) -> Stateful<Div> {
-        let layer = modal_layer(motion::DIM_ALPHA).id("kotoba-layer").flex().flex_col().justify_end().items_center();
-        div()
-            .id("kotoba-modal")
-            .absolute()
-            .inset_0()
-            .child(layer.child(sheet_state.w(px(vw.min(720.0)))))
-    }
-
-    // ---------------------------------------------------------------- render
-}
-
-impl Scenario {
-    fn role_hint(&self) -> String {
-        if self.tutor_role.is_empty() {
-            self.register.clone()
-        } else {
-            format!("you play {}", self.learner_role)
-        }
-    }
 }
 
 impl Render for Kotoba {
@@ -2368,33 +2704,22 @@ impl Render for Kotoba {
         let vw = f32::from(viewport.width);
         let vh = f32::from(viewport.height);
         self.viewport = (vw, vh);
-        let top_of_content = self.status_top + INSET + GROUP_HEIGHT + ISLAND_GAP + 44.0 + ISLAND_GAP;
+
+        let top_of_content = self.status_top + INSET + GROUP_HEIGHT + ISLAND_GAP + 52.0 + ISLAND_GAP;
         let content_w = (vw.min(720.0) - 2.0 * INSET).max(120.0);
         let content_h_chat = (vh - top_of_content - (GESTURE_INSET + INSET + COMPOSER_H + ISLAND_GAP)).max(120.0);
-        let content_h_speak = (vh - top_of_content - (GESTURE_INSET + INSET + 8.0)).max(160.0);
+        let content_h_full = (vh - top_of_content - (GESTURE_INSET + INSET + 8.0)).max(160.0);
 
-        let content: AnyElement = match self.mode {
-            Mode::Chat => {
-                if self.items.is_empty() && self.pending.is_none() {
-                    // Welcome occupies the chat viewport.
-                    let max_w = (content_w * 0.86).clamp(220.0, 560.0);
-                    let welcome = div().w_full().flex().flex_col().justify_center().py(px(10.)).px(px(6.)).child(self.render_chat_empty_welcome(max_w, cx));
-                    div()
-                        .id("kotoba-chat-scroll")
-                        .absolute()
-                        .left(px(self.col_x() + INSET))
-                        .right(px(self.col_x() + INSET))
-                        .top(px(top_of_content))
-                        .h(px(content_h_chat))
-                        .overflow_y_scroll()
-                        .track_scroll(&self.scroll)
-                        .child(welcome)
-                        .into_any_element()
-                } else {
-                    self.render_chat(content_w, content_h_chat, cx).into_any_element()
-                }
-            }
-            Mode::Speak => self.render_speak(content_w, content_h_speak, cx).into_any_element(),
+        let content: AnyElement = match self.tab {
+            TabMode::Chat => self
+                .render_chat(top_of_content, content_w, content_h_chat, cx)
+                .into_any_element(),
+            TabMode::Practice => self
+                .render_practice(top_of_content, content_w, content_h_full, cx)
+                .into_any_element(),
+            TabMode::Vocab => self
+                .render_vocab(top_of_content, content_w, content_h_full, cx)
+                .into_any_element(),
         };
 
         let mut root = div()
@@ -2416,15 +2741,21 @@ impl Render for Kotoba {
             .text_color(self.ink())
             .child(content)
             .child(self.top_bar(cx))
-            .child(self.chip_strip(cx));
+            .child(self.mode_strip(cx));
 
-        if self.mode == Mode::Chat {
+        if self.tab == TabMode::Chat {
             root = root.child(self.composer(cx));
-            if self.recording.is_some() && self.record_mode == Some(Mode::Chat) {
+            if self.recording.is_some() && self.record_target == Some(RecordTarget::Chat) {
                 root = root.child(self.listening_banner());
             }
         }
         if let Some(sheet) = self.scenario_sheet(vw, vh, cx) {
+            root = root.child(sheet);
+        }
+        if let Some(sheet) = self.sessions_sheet(vw, vh, cx) {
+            root = root.child(sheet);
+        }
+        if let Some(sheet) = self.progress_sheet(vw, vh, cx) {
             root = root.child(sheet);
         }
         if let Some(sheet) = self.settings_sheet(vw, vh, cx) {
@@ -2437,9 +2768,16 @@ impl Render for Kotoba {
 fn window_options(cx: &App, fullscreen: bool) -> WindowOptions {
     let bounds = gpui::Bounds::centered(None, size(px(540.), px(1100.)), cx);
     WindowOptions {
-        window_bounds: Some(if fullscreen { WindowBounds::Fullscreen(bounds) } else { WindowBounds::Windowed(bounds) }),
+        window_bounds: Some(if fullscreen {
+            WindowBounds::Fullscreen(bounds)
+        } else {
+            WindowBounds::Windowed(bounds)
+        }),
         window_background: WindowBackgroundAppearance::Transparent,
-        titlebar: Some(gpui::TitlebarOptions { title: Some("Kotoba".into()), ..Default::default() }),
+        titlebar: Some(gpui::TitlebarOptions {
+            title: Some("Kotoba".into()),
+            ..Default::default()
+        }),
         app_id: Some("io.github.coffeecode3d.Kotoba".into()),
         ..Default::default()
     }
@@ -2451,9 +2789,14 @@ fn main() {
         .with_assets(denial_look_gpui::Assets)
         .run(move |cx: &mut App| {
             denial_look_gpui::zoom_app(denial_look::Surface::Window);
-            cx.bind_keys([KeyBinding::new("back", Back, None), KeyBinding::new("escape", Back, None)]);
+            cx.bind_keys([
+                KeyBinding::new("back", Back, None),
+                KeyBinding::new("escape", Back, None),
+            ]);
             denial_look_gpui::input::bind_keys(cx);
-            let opened = cx.open_window(window_options(cx, fullscreen), |window, cx| cx.new(|cx| Kotoba::new(window, cx)));
+            let opened = cx.open_window(window_options(cx, fullscreen), |window, cx| {
+                cx.new(|cx| Kotoba::new(window, cx))
+            });
             opened.detach();
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);

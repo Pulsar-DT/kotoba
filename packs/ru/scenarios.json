@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "В кафе",
+    "en": "Ordering at a café",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "barista",
+    "learner_role": "customer",
+    "goal": "order a coffee with milk and a pastry, say whether it is for here or to go, and ask for the bill",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "В метро",
+    "en": "Navigating the metro",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "station attendant",
+    "learner_role": "traveler",
+    "goal": "buy a metro ticket and ask which line and transfer reach the city center",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "В аптеке",
+    "en": "At the pharmacy",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "pharmacist",
+    "learner_role": "customer",
+    "goal": "describe mild cold symptoms that started two days ago and ask how often to take the recommended medicine",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "На вокзале",
+    "en": "At the train station",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "ticket clerk",
+    "learner_role": "passenger",
+    "goal": "ask about the next train to Saint Petersburg, check the platform and departure time, and exchange or buy a ticket",
+    "adult": false
+  }
+]

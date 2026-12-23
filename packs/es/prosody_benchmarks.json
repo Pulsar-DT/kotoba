@@ -1,0 +1,8 @@
+{
+  "timing_class": "syllable-timed",
+  "unit": "syllable",
+  "beginner_rate_per_sec": [3.0, 4.5],
+  "native_rate_per_sec": [5.5, 7.8],
+  "max_natural_pause_ms": 450,
+  "notes": "Spanish maintains crisp, unreduced vowels across both stressed and unstressed syllables, with fast connected speech linking adjacent vowels via sinalefa."
+}

@@ -1,0 +1,53 @@
+{
+  "source_lang": "ja",
+  "target_lang": "en",
+  "title": "Japanese -> English L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "ja_en_lr_liquid",
+      "category": "pronunciation",
+      "title": "English /l/ vs. /ɹ/ liquid contrast",
+      "l1_habit": "Substituting the single Japanese alveolar flap ら行 (/ɾ/) for both English /l/ and /ɹ/.",
+      "l2_target": "Clear distinction between alveolar lateral /l/ (light, glass) and non-contact approximant /ɹ/ (right, grass).",
+      "coaching_cue": "For /l/, press the tongue tip firmly against the ridge behind your upper teeth; for /ɹ/, pull the tongue back without touching the roof of your mouth and slightly round your lips.",
+      "examples": ["light vs. right", "glass vs. grass", "lead vs. read"]
+    },
+    {
+      "id": "ja_en_th_dental",
+      "category": "pronunciation",
+      "title": "Dental fricatives /θ/ and /ð/ (think, this)",
+      "l1_habit": "Replacing /θ/ with /s/ (or /ʃ/) and /ð/ with /z/ (or /dʒ/), turning 'think' into 'sink' and 'this' into 'zis'.",
+      "l2_target": "Voiceless /θ/ and voiced /ð/ produced with the tongue tip lightly between the front teeth.",
+      "coaching_cue": "Let the very tip of your tongue peek gently between your front teeth and blow air softly (voiceless for 'think', voiced buzz for 'this').",
+      "examples": ["think vs. sink", "thank vs. sank", "they vs. zay"]
+    },
+    {
+      "id": "ja_en_articles",
+      "category": "grammar",
+      "title": "Articles (a / an / the) on singular countable nouns",
+      "l1_habit": "Omitting articles before singular countable nouns because Japanese has no grammatical articles.",
+      "l2_target": "Use a/an for a new/nonspecific singular countable noun, 'the' for a specific/shared referent, and plural/zero article for general concepts.",
+      "coaching_cue": "Never leave a singular countable noun naked: say 'I ordered a latte' or 'I have an appointment at the clinic', not 'I ordered latte'.",
+      "examples": ["I'd like a coffee (not 'I'd like coffee' for one cup)", "Where is the gate?"]
+    },
+    {
+      "id": "ja_en_plural_s",
+      "category": "grammar",
+      "title": "Plural -s & third-person singular -s",
+      "l1_habit": "Omitting plural -s on nouns after numbers/quantifiers ('two ticket') and dropping third-person singular -s ('She work') because Japanese nouns and verbs do not inflect for number.",
+      "l2_target": "Mark plural countable nouns with -s/-es and third-person singular present verbs with -s/-es.",
+      "coaching_cue": "Whenever a count is more than one (two bags, three days) or the subject is he/she/it, make sure the final -s is clearly audible.",
+      "examples": ["two bags (not two bag)", "three days ago (not three day ago)", "She lives in Tokyo"]
+    },
+    {
+      "id": "ja_en_final_clusters",
+      "category": "pronunciation",
+      "title": "Final consonants & consonant clusters without katakana vowels",
+      "l1_habit": "Inserting epenthetic Japanese vowels (/u, o/) after final consonants or inside clusters (e.g. 'desk' → 'desuku', 'street' → 'sutoriito').",
+      "l2_target": "Release or hold final consonants and clusters cleanly in one syllable without adding extra vowel beats.",
+      "coaching_cue": "Keep English words compact: end 'bat' and 'bad' directly on the consonant closure, and glide straight from /s/ to /t/ to /ɹ/ in 'street' with no 'u' or 'o' in between.",
+      "examples": ["desk (1 syllable, not de-su-ku)", "bat vs. bad", "flights /flaɪts/"]
+    }
+  ],
+  "prompt_fragment": "L1 (Japanese) -> L2 (English) watch-outs: watch for Japanese flap /ɾ/ merging English /l/ and /ɹ/, /s, z/ replacing dental /θ, ð/, omitted articles (a/an/the), missing plural -s or 3rd-person -s, and katakana epenthetic vowels inside consonant clusters or after final consonants."
+}

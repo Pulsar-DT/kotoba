@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "चाय की टपरी पर",
+    "en": "Ordering at a roadside chai stall",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "chaiwala (tea vendor)",
+    "learner_role": "customer",
+    "goal": "order two cups of ginger masala chai with less sugar and a snack, ask the total price, and pay",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "ऑटो-रिक्शा लेना",
+    "en": "Negotiating an auto-rickshaw ride",
+    "level": "A1",
+    "register": "casual",
+    "tutor_role": "auto-rickshaw driver",
+    "learner_role": "passenger",
+    "goal": "state your destination, ask to go by the meter or negotiate a fair fare before getting in, and confirm the drop-off landmark",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "बाज़ार में खरीदारी",
+    "en": "Shopping at a local bazaar",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "shopkeeper",
+    "learner_role": "shopper",
+    "goal": "ask to see cotton kurtas or spices, compare quality and prices, bargain politely for a small discount, and buy one item",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "रेलवे स्टेशन पर",
+    "en": "Buying tickets at a railway station",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "ticket counter clerk",
+    "learner_role": "traveler",
+    "goal": "check train timings and seat availability to Jaipur, compare sleeper vs. AC chair car, and confirm the platform number and departure time",
+    "adult": false
+  }
+]

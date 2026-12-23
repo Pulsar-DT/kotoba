@@ -1,0 +1,62 @@
+{
+  "source_lang": "en",
+  "target_lang": "pt",
+  "title": "English -> Portuguese L1-to-L2 Interference Guide",
+  "interference_patterns": [
+    {
+      "id": "en_pt_nasal_vowels",
+      "category": "pronunciation",
+      "title": "Nasal vowels & diphthongs vs. oral vowel + n/m",
+      "l1_habit": "Pronouncing nasal vowels (ã, õ, -ão, -am, -em) as plain oral vowels followed by an English /n/ or /m/ closure.",
+      "l2_target": "True nasalized vowels and diphthongs (pão /ˈpɐ̃w̃/, bom /ˈbõ/, mãe /ˈmɐ̃j̃/) where air resonates through the nose throughout the vowel.",
+      "coaching_cue": "Drop the soft palate as you start the vowel and never let your tongue tip touch behind the teeth or your lips close at the end of final -m/-n.",
+      "examples": ["pão /ˈpɐ̃w̃/ vs. pau /ˈpaw/", "sim /ˈsĩ/ (not 'seem')", "bom /ˈbõ/ (not 'bomb')"]
+    },
+    {
+      "id": "en_pt_r_tap_guttural",
+      "category": "pronunciation",
+      "title": "Tap r (/ɾ/) vs. strong r (/ʁ/ / /h/) vs. English /ɹ/",
+      "l1_habit": "Using the bunched English /ɹ/ for both single r and double rr / initial r.",
+      "l2_target": "Single intervocalic tap /ɾ/ (caro, para) versus strong guttural/glottal fricative /ʁ/ or /h/ for rr and initial r (carro, rio).",
+      "coaching_cue": "Tap once quickly behind the upper teeth for single r (like American English 'butter'); breathe out from the throat/back of the mouth for rr and word-initial r.",
+      "examples": ["caro /ˈkaɾu/ vs. carro /ˈkaʁu/", "rio /ˈʁiu/", "para /ˈpaɾɐ/"]
+    },
+    {
+      "id": "en_pt_open_closed_vowels",
+      "category": "pronunciation",
+      "title": "Open vs. closed mid vowels (é/ê, ó/ô) & English glides",
+      "l1_habit": "Turning Portuguese /e, o/ into English diphthongs ('ay', 'oh-w') and ignoring the contrast between open /ɛ, ɔ/ and closed /e, o/.",
+      "l2_target": "Pure monophthong mid vowels distinguishing open /ɛ, ɔ/ (avó, café) from closed /e, o/ (avô, você).",
+      "coaching_cue": "Keep your lips and jaw completely still so 'ê/ô' never glide, and open your jaw wider for 'é/ó' than for 'ê/ô'.",
+      "examples": ["avô /aˈvo/ vs. avó /aˈvɔ/", "você /voˈse/", "café /kaˈfɛ/"]
+    },
+    {
+      "id": "en_pt_contractions",
+      "category": "grammar",
+      "title": "Mandatory preposition + article contractions",
+      "l1_habit": "Translating word-for-word from English as 'de o', 'em a', or 'para o/a' without contracting.",
+      "l2_target": "Always contract de, em, a, and por with definite/indefinite articles (do, da, no, na, ao, à, pelo, pela).",
+      "coaching_cue": "Treat de+o=do and em+a=na as single indivisible words—never say 'em a padaria' or 'de o metrô'.",
+      "examples": ["na padaria (em + a)", "do Brasil (de + o)", "ao restaurante (a + o)"]
+    },
+    {
+      "id": "en_pt_ser_estar_por_para",
+      "category": "grammar",
+      "title": "Ser vs. estar and por vs. para splits",
+      "l1_habit": "Using ser for locations/states or mixing up por and para due to single English equivalents ('to be', 'for').",
+      "l2_target": "Use estar for locations and changeable states, ser for identity/origin/time; use para for destination/purpose/recipient and por for cause/exchange/duration.",
+      "coaching_cue": "Physical location of places and people uses estar ('Onde está o metrô?'), while inherent traits use ser ('O pão é fresco' vs. 'O pão está quentinho').",
+      "examples": ["Estou cansado (state) vs. Sou estudante (identity)", "Vou para Lisboa (destination) por três dias (duration)"]
+    },
+    {
+      "id": "en_pt_false_friends",
+      "category": "grammar",
+      "title": "English-Portuguese false friends (falsos cognatos)",
+      "l1_habit": "Assuming English-looking Portuguese words carry the same meaning.",
+      "l2_target": "Use true Portuguese equivalents instead of misleading cognates.",
+      "coaching_cue": "Watch classic traps: puxar = to pull (not push → empurrar), pretender = to intend (not pretend → fingir), pasta = folder/briefcase/paste (not pasta → macarrão/massa), atualmente = currently (not actually → na verdade).",
+      "examples": ["puxar ≠ push", "pretender ≠ pretend", "atualmente ≠ actually"]
+    }
+  ],
+  "prompt_fragment": "L1 (English) -> L2 (Portuguese) watch-outs: watch for oralized nasal vowels/diphthongs (pão vs. pau), English /ɹ/ instead of tap /ɾ/ or strong /ʁ/, open vs. closed e/o glides, uncontracted 'de o / em a' instead of do/na/ao, ser vs. estar and por vs. para confusion, and false friends like puxar or pretender."
+}

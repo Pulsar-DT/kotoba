@@ -1,4 +1,4 @@
-"""Kotoba backend: local Japanese tutor LLM + speech recognition + pronunciation + TTS.
+"""Kotoba backend: local/BYO-LLM Japanese tutor + native OpenAI tool calling + SQLite SRS + ASR + Pronunciation + TTS.
 
 Run:  uvicorn server.main:app --host 0.0.0.0 --port 8765
 """
@@ -13,7 +13,6 @@ import shlex
 import socket
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -21,13 +20,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-import httpx
 import numpy as np
 import pykakasi
 import soundfile as sf
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from scipy.signal import resample_poly
 
@@ -35,32 +33,111 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from prompts import SYSTEM_PROMPT, pronunciation_prompt, scenario_note  # noqa: E402
+from prompts import (  # noqa: E402
+    SYSTEM_PROMPT,
+    learner_context_note,
+    pronunciation_prompt,
+    reading_prompt,
+    scenario_note,
+    translation_prompt,
+)
 from server.asr import WhisperASR  # noqa: E402
-from server.llm import DEFAULT_SYSTEM_ADDENDUM, LLMUnavailable, TutorLLM  # noqa: E402
-from server.tts import KokoroTTS  # noqa: E402
+from server.db import VALID_LEVELS, KotobaDB  # noqa: E402
+from server.dictionary import JapaneseDictionary  # noqa: E402
+from server.llm import (  # noqa: E402
+    DEFAULT_SYSTEM_ADDENDUM,
+    LLMUnavailable,
+    ToolsUnsupportedError,
+    TutorLLM,
+)
+from server.packs import PackRegistry  # noqa: E402
+from server.pron_backend import create_pronunciation_backend  # noqa: E402
+from server.tools import ToolExecutor, ToolRunContext, tools_for_mode  # noqa: E402
+from server.tts import (  # noqa: E402
+    TTS_BACKEND_META,
+    TTSManager,
+    TTSUnsupportedLanguageError,
+    backend_supports_language,
+    compatible_tts_backends,
+)
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 KANA_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
+MAX_AUDIO_SECONDS = 120
 
-LLM_URL = os.environ.get("KOTOBA_LLM_URL", os.environ.get("LLM_URL", "http://127.0.0.1:8088/v1"))
-LLM_MODEL_NAME = os.environ.get("KOTOBA_LLM_MODEL_NAME", "kotoba")
+ENV_LLM_URL = os.environ.get("KOTOBA_LLM_URL", os.environ.get("LLM_URL", "http://127.0.0.1:8088/v1"))
+ENV_LLM_MODEL = os.environ.get("KOTOBA_LLM_MODEL_NAME", "kotoba")
+ENV_LLM_API_KEY = os.environ.get("KOTOBA_LLM_API_KEY", os.environ.get("OPENAI_API_KEY", ""))
 LLM_GGUF = os.environ.get("KOTOBA_LLM_GGUF", str(ROOT / "models" / "gguf" / "kotoba-2b-q4_k_m.gguf"))
 LLAMA_BIN = os.environ.get("KOTOBA_LLAMA_BIN", str(Path.home() / "llm" / "llamacpp" / "llama-b12810" / "llama-server"))
 WHISPER_URL = os.environ.get("KOTOBA_WHISPER_URL", "http://127.0.0.1:8178")
 PRON_DIR = os.environ.get("KOTOBA_PRON_MODEL", str(ROOT / "models" / "wav2vec2-hiragana"))
 PRON_DEVICE = os.environ.get("KOTOBA_PRON_DEVICE", "auto")
 TTS_DEVICE = os.environ.get("KOTOBA_TTS_DEVICE", "cpu")
+ENV_TTS_BACKEND = os.environ.get("KOTOBA_TTS_BACKEND", "kokoro")
+ENV_TTS_URL = os.environ.get("KOTOBA_TTS_URL", "")
+ENV_TTS_MODEL = os.environ.get("KOTOBA_TTS_MODEL", "")
+ENV_TTS_VOICE = os.environ.get("KOTOBA_TTS_VOICE", "jf_alpha")
+ENV_TTS_API_KEY = os.environ.get("KOTOBA_TTS_API_KEY", "")
 SPAWN_LLM = os.environ.get("KOTOBA_SPAWN_LLM", "1") not in ("0", "false", "no")
+API_TOKEN = os.environ.get("KOTOBA_API_TOKEN", "").strip()
 
-llm = TutorLLM(base_url=LLM_URL, model=LLM_MODEL_NAME)
+db = KotobaDB()
+db.seed_vocab_from_file()
+packs = PackRegistry()
+dictionary = JapaneseDictionary(db)
+
+_init_llm_cfg = db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=False)
+llm = TutorLLM(
+    base_url=_init_llm_cfg["base_url"],
+    model=_init_llm_cfg["model"],
+    api_key=_init_llm_cfg["api_key"],
+)
 asr = WhisperASR(base_url=WHISPER_URL)
-tts = KokoroTTS(device=TTS_DEVICE)
+_init_tts_cfg = db.get_tts_config(ENV_TTS_BACKEND, ENV_TTS_URL, ENV_TTS_MODEL, ENV_TTS_VOICE, ENV_TTS_API_KEY, mask_key=False)
+tts = TTSManager(
+    backend=_init_tts_cfg["backend"],
+    base_url=_init_tts_cfg["base_url"],
+    model=_init_tts_cfg["model"],
+    voice=_init_tts_cfg["voice"],
+    api_key=_init_tts_cfg["api_key"],
+    device=TTS_DEVICE,
+)
 kks = pykakasi.kakasi()
 _pron = None
 _pron_lock = threading.Lock()
 _pron_error: str | None = None
 _llm_proc: subprocess.Popen | None = None
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def scenarios_list(target_lang: str | None = None) -> list[dict]:
+    tgt = target_lang or db.get_profile().get("target_lang", "ja")
+    pack_scens = packs.scenarios_for(tgt)
+    if pack_scens:
+        return pack_scens
+    data = _read_json(ROOT / "data" / "scenarios.json")
+    if isinstance(data, list):
+        return data
+    try:
+        from train.scenarios import SCENARIOS
+        return [dict(s, id=i) for i, s in enumerate(SCENARIOS)]
+    except Exception:
+        return []
+
+
+tool_executor = ToolExecutor(
+    db=db,
+    dictionary=dictionary,
+    scenarios_fn=scenarios_list,
+    tts_fn=lambda text, voice, speed, lang: tts.synth(text, voice=voice, speed=speed, language=lang),
+)
 
 
 def get_pron():
@@ -70,9 +147,12 @@ def get_pron():
     with _pron_lock:
         if _pron is None:
             try:
-                from server.pronunciation import PronunciationAnalyzer
                 device = None if PRON_DEVICE == "auto" else PRON_DEVICE
-                _pron = PronunciationAnalyzer(PRON_DIR, device=device)
+                _pron = create_pronunciation_backend(
+                    model_dir=PRON_DIR,
+                    device=device,
+                    pack_registry=packs,
+                )
                 _pron_error = None
             except Exception as e:  # noqa: BLE001
                 _pron_error = str(e)
@@ -107,7 +187,7 @@ def _port_open(url: str) -> bool:
 
 
 def ensure_llm_server() -> bool:
-    """Start the local llama.cpp server for the Kotoba GGUF if it is not already up."""
+    """Start the local llama.cpp server for the Kotoba GGUF if configured for localhost and not up."""
     global _llm_proc
     if llm.is_up():
         return True
@@ -115,7 +195,7 @@ def ensure_llm_server() -> bool:
         return False
     if _llm_proc is not None and _llm_proc.poll() is None:
         return True
-    m = re.match(r"^http://([^:/]+)(?::(\d+))?", LLM_URL)
+    m = re.match(r"^http://([^:/]+)(?::(\d+))?", llm.base_url)
     host = m.group(1) if m else "127.0.0.1"
     port = m.group(2) if m and m.group(2) else "8088"
     if host not in ("127.0.0.1", "localhost", "0.0.0.0"):
@@ -123,12 +203,14 @@ def ensure_llm_server() -> bool:
     if not (Path(LLM_GGUF).exists() and Path(LLAMA_BIN).exists()):
         return False
     logpath = ROOT / "logs" / "llm-server.log"
+    logpath.parent.mkdir(parents=True, exist_ok=True)
     log = open(logpath, "ab")
-    cmd = [LLAMA_BIN, "-m", LLM_GGUF, "--host", "127.0.0.1", "--port", port, "-ngl", "99",
-           "-c", "4096", "-t", "8", "--jinja", "--alias", LLM_MODEL_NAME]
+    cmd = [
+        LLAMA_BIN, "-m", LLM_GGUF, "--host", "127.0.0.1", "--port", port, "-ngl", "99",
+        "-c", "4096", "-t", "8", "--jinja", "--alias", llm.model,
+    ]
     cmd += shlex.split(os.environ.get("KOTOBA_LLM_ARGS", ""))
     _llm_proc = subprocess.Popen(cmd, stdout=log, stderr=log)
-    llm.model = LLM_MODEL_NAME
     for _ in range(120):
         if llm.is_up():
             return True
@@ -136,24 +218,6 @@ def ensure_llm_server() -> bool:
             return False
         time.sleep(0.5)
     return False
-
-
-def _read_json(path: Path) -> Any:
-    try:
-        return json.loads(path.read_text())
-    except Exception:
-        return None
-
-
-def scenarios_list() -> list[dict]:
-    data = _read_json(ROOT / "data" / "scenarios.json")
-    if isinstance(data, list):
-        return data
-    try:
-        from train.scenarios import SCENARIOS
-        return [dict(s, id=i) for i, s in enumerate(SCENARIOS)]
-    except Exception:
-        return []
 
 
 @asynccontextmanager
@@ -168,6 +232,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Kotoba", version=VERSION, lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def bearer_auth_middleware(request: Request, call_next):
+    token = os.environ.get("KOTOBA_API_TOKEN", API_TOKEN).strip()
+    if token and request.url.path.startswith("/api/"):
+        auth = request.headers.get("authorization", "")
+        if not auth.lower().startswith("bearer ") or auth[7:].strip() != token:
+            return JSONResponse(status_code=401, content={"detail": "Invalid or missing bearer token."})
+    return await call_next(request)
 
 
 # ---------------------------------------------------------------------------
@@ -194,6 +268,9 @@ class MessageModel(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[MessageModel] = Field(default_factory=list)
     scenario: ScenarioModel | None = None
+    session_id: str | None = None
+    mode: str = "chat"
+    active_drill_summary: str = ""
     speak: bool = True
     voice: str = "jf_alpha"
     temperature: float = 0.55
@@ -210,6 +287,9 @@ class SpeechChatRequest(BaseModel):
     audio_b64: str
     messages: list[MessageModel] = Field(default_factory=list)
     scenario: ScenarioModel | None = None
+    session_id: str | None = None
+    mode: str = "chat"
+    active_drill_summary: str = ""
     speak: bool = True
     voice: str = "jf_alpha"
     target: str | None = None
@@ -221,12 +301,104 @@ class PronounceRequest(BaseModel):
     audio_b64: str
     target: str
     voice: str = "jf_alpha"
+    active_drill_summary: str = ""
+
+
+class ReadingGenerateRequest(BaseModel):
+    level: str | None = None
+    topic: str = ""
+    custom_text: str = ""
+
+
+class ReadingEvaluateRequest(BaseModel):
+    audio_b64: str
+    title: str = "Reading Practice"
+    passage: str
+    target_vocab: list[str] = Field(default_factory=list)
+    voice: str = "jf_alpha"
+
+
+class TranslateGenerateRequest(BaseModel):
+    direction: str = "en_to_ja"
+    level: str | None = None
+    listening_only: bool = False
+    voice: str = "jf_alpha"
+
+
+class TranslateEvaluateRequest(BaseModel):
+    audio_b64: str
+    direction: str = "en_to_ja"
+    source_text: str
+    reference_translation: str = ""
+    target_vocab: list[str] = Field(default_factory=list)
+    voice: str = "jf_alpha"
 
 
 class TTSRequest(BaseModel):
     text: str
     voice: str = "jf_alpha"
     speed: float = 0.92
+    language: str = "auto"
+
+
+class VocabCreateRequest(BaseModel):
+    word: str
+    reading: str = ""
+    meaning: str = ""
+    example: str = ""
+    level: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    notes: str = ""
+
+
+class VocabReviewRequest(BaseModel):
+    word: str
+    grade: str
+
+
+class VocabDrillRequest(BaseModel):
+    level: str | None = None
+    count: int = Field(default=3, ge=1, le=10)
+
+
+class SessionCreateRequest(BaseModel):
+    title: str = "Free chat"
+    mode: str = "chat"
+    scenario: ScenarioModel | None = None
+
+
+class LLMConfigUpdateRequest(BaseModel):
+    preset: str | None = None
+    base_url: str | None = None
+    model: str | None = None
+    api_key: str | None = None
+
+
+class TTSConfigUpdateRequest(BaseModel):
+    backend: str | None = None
+    base_url: str | None = None
+    model: str | None = None
+    voice: str | None = None
+    api_key: str | None = None
+
+
+class LevelUpdateRequest(BaseModel):
+    level: str
+
+
+class PairUpdateRequest(BaseModel):
+    source_lang: str = "en"
+    target_lang: str = "ja"
+
+
+class ResolveErrorRequest(BaseModel):
+    note: str = ""
+
+
+class PairNoteRequest(BaseModel):
+    category: str = "interference"
+    note: str
+    note_id: int | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -234,11 +406,6 @@ class TTSRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 def reading_for(text: str) -> tuple[str, str]:
-    """Hiragana reading and Hepburn romaji for display (punctuation preserved).
-
-    Only Japanese replies get a reading; English explanations that merely quote
-    Japanese examples do not.
-    """
     if not text or not KANA_RE.search(text):
         return "", ""
     jp = len(KANA_RE.findall(text))
@@ -254,7 +421,7 @@ def reading_for(text: str) -> tuple[str, str]:
     return hira, romaji
 
 
-def decode_audio_b64(b64: str) -> np.ndarray:
+def decode_audio_b64(b64: str, max_seconds: int = MAX_AUDIO_SECONDS) -> np.ndarray:
     if not b64:
         raise HTTPException(400, "No audio supplied.")
     raw = b64.strip()
@@ -264,7 +431,7 @@ def decode_audio_b64(b64: str) -> np.ndarray:
         data = base64.b64decode(raw, validate=False)
     except Exception:
         raise HTTPException(400, "Audio is not valid base64.")
-    if len(data) < 44 or len(data) > 30_000_000:
+    if len(data) < 44 or len(data) > 60_000_000:
         raise HTTPException(400, "Audio is empty or too large.")
     audio = None
     sr = None
@@ -275,11 +442,16 @@ def decode_audio_b64(b64: str) -> np.ndarray:
         pass
     if audio is None:
         tmp_in = ROOT / "logs" / f"upload-{os.getpid()}-{int(time.time() * 1000) % 100000}.bin"
+        tmp_in.parent.mkdir(parents=True, exist_ok=True)
         tmp_out = tmp_in.with_suffix(".wav")
         tmp_in.write_bytes(data)
         try:
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp_in), "-ar", "16000", "-ac", "1",
-                            "-c:a", "pcm_s16le", str(tmp_out)], check=True, timeout=30)
+            subprocess.run(
+                ["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp_in), "-ar", "16000", "-ac", "1",
+                 "-c:a", "pcm_s16le", str(tmp_out)],
+                check=True,
+                timeout=30,
+            )
             audio, sr = sf.read(tmp_out, dtype="float32")
         except Exception:
             raise HTTPException(400, "Could not decode audio. Send a WAV, OGG, WebM or M4A recording.")
@@ -296,8 +468,8 @@ def decode_audio_b64(b64: str) -> np.ndarray:
         from math import gcd
         g = gcd(int(sr), 16000)
         audio = resample_poly(audio, 16000 // g, int(sr) // g).astype(np.float32)
-    if len(audio) > 16000 * 30:
-        audio = audio[: 16000 * 30]
+    if len(audio) > 16000 * max_seconds:
+        audio = audio[: 16000 * max_seconds]
     return audio
 
 
@@ -320,19 +492,37 @@ def format_history(messages: list[MessageModel]) -> list[dict]:
         if not content:
             continue
         out.append({"role": role, "content": content})
-    # keep the most recent 16 messages; a leading assistant greeting is valid
-    # (roleplay openings have no synthetic user turn in the client history).
     return out[-16:]
 
 
-def build_system(scenario: ScenarioModel | None) -> str:
+def build_system(scenario: ScenarioModel | None, mode: str = "chat", active_drill_summary: str = "") -> str:
+    prof = db.get_profile()
+    due = db.list_vocab(status="due", limit=8)
+    src = prof.get("source_lang", "en")
+    tgt = prof.get("target_lang", "ja")
+    pack_frag = packs.prompt_fragment_for(src, tgt)
+    pack_block = f"\n\n{pack_frag}" if pack_frag else ""
+    ctx_note = learner_context_note(
+        level=prof["level"],
+        weak_spots=prof["active_errors"],
+        due_vocab=due,
+        active_mode=mode,
+        active_drill_summary=active_drill_summary,
+        pair_notes=prof.get("pair_notes"),
+    )
     if scenario is None:
-        return SYSTEM_PROMPT
-    note = scenario_note(scenario.title_ja or scenario.en, scenario.tutor_role, scenario.level, scenario.register_, scenario.goal)
-    return SYSTEM_PROMPT + note + DEFAULT_SYSTEM_ADDENDUM
+        return SYSTEM_PROMPT + pack_block + ctx_note
+    note = scenario_note(
+        scenario.title_ja or scenario.en,
+        scenario.tutor_role,
+        scenario.level,
+        scenario.register_,
+        scenario.goal,
+    )
+    return SYSTEM_PROMPT + pack_block + ctx_note + note + DEFAULT_SYSTEM_ADDENDUM
 
 
-def enrich_teacher(teacher: dict, speak: bool, voice: str) -> dict:
+def enrich_teacher(teacher: dict, speak: bool, voice: str, tool_events: list[dict] | None = None, actions: list[dict] | None = None) -> dict:
     reply = teacher.get("reply", "")
     hira, romaji = reading_for(reply)
     out = dict(teacher)
@@ -341,11 +531,11 @@ def enrich_teacher(teacher: dict, speak: bool, voice: str) -> dict:
     out["assistant_json"] = json.dumps(teacher, ensure_ascii=False, separators=(",", ":"))
     out["audio_wav_b64"] = ""
     out["audio_ms"] = 0
-    # Only synthesize replies that are predominantly Japanese; English
-    # explanations that quote a few Japanese words would sound wrong in Kokoro.
+    out["tool_events"] = list(tool_events or [])
+    out["actions"] = list(actions or [])
     if speak and hira:
         try:
-            wav, ms = tts.synth(reply, voice=voice)
+            wav, ms = tts.synth(reply, voice=voice, language="ja")
             out["audio_wav_b64"] = base64.b64encode(wav).decode()
             out["audio_ms"] = ms
         except Exception as e:  # noqa: BLE001
@@ -353,19 +543,59 @@ def enrich_teacher(teacher: dict, speak: bool, voice: str) -> dict:
     return out
 
 
-def do_chat(messages: list[MessageModel], scenario: ScenarioModel | None, speak: bool, voice: str,
-            temperature: float = 0.55) -> dict:
+def run_tutor_turn(
+    convo: list[dict],
+    mode: str,
+    voice: str,
+    max_tokens: int = 768,
+    temperature: float = 0.55,
+) -> tuple[dict, ToolRunContext]:
+    ctx = ToolRunContext(mode=mode, voice=voice)
+    tools = tools_for_mode(mode)
+    try:
+        teacher = llm.chat_with_tools(
+            convo,
+            tools=tools,
+            execute_tool=lambda name, args: tool_executor.execute(name, args, ctx),
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+    except ToolsUnsupportedError as e:
+        raise HTTPException(422, {"code": "tools_unsupported", "message": str(e)})
+    except LLMUnavailable as e:
+        raise HTTPException(503, f"The tutor model is not reachable: {e}")
+    return teacher, ctx
+
+
+def do_chat(
+    messages: list[MessageModel],
+    scenario: ScenarioModel | None,
+    speak: bool,
+    voice: str,
+    temperature: float = 0.55,
+    mode: str = "chat",
+    active_drill_summary: str = "",
+    session_id: str | None = None,
+) -> dict:
     history = format_history(messages)
     if not history or history[-1]["role"] != "user":
         raise HTTPException(400, "The last message must be from the user.")
-    convo = [{"role": "system", "content": build_system(scenario)}] + history
-    try:
-        teacher = llm.chat_json(convo, max_tokens=768, temperature=temperature)
-    except LLMUnavailable as e:
-        raise HTTPException(503, f"The local tutor model is not running yet: {e}")
-    if not teacher.get("reply"):
+    convo = [{"role": "system", "content": build_system(scenario, mode=mode, active_drill_summary=active_drill_summary)}] + history
+    teacher, ctx = run_tutor_turn(convo, mode=mode, voice=voice, max_tokens=768, temperature=temperature)
+    if not teacher.get("reply") and not ctx.actions:
         raise HTTPException(502, "The tutor model returned an empty reply.")
-    return enrich_teacher(teacher, speak, voice)
+    enriched = enrich_teacher(teacher, speak, voice, ctx.tool_events, ctx.actions)
+
+    # Persist to SQLite session if session_id is supplied (or auto-create)
+    sid = session_id
+    if sid:
+        if db.get_session(sid) is None:
+            title = (scenario.title_ja or scenario.en) if scenario else "Free chat"
+            sid = db.create_session(title=title, mode=mode, scenario=scenario.model_dump(by_alias=True) if scenario else None)["id"]
+        db.append_message(sid, "user", history[-1]["content"])
+        db.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
+    enriched["session_id"] = sid or ""
+    return enriched
 
 
 def compact_report(report: dict) -> dict:
@@ -374,10 +604,35 @@ def compact_report(report: dict) -> dict:
         "target": report.get("target"),
         "kana": report.get("kana"),
         "heard": report.get("heard"),
-        "issues": [{k: v for k, v in it.items() if k in ("type", "severity", "kana", "romaji", "hint", "observed_ms", "expected_ms", "observed")}
-                   for it in report.get("issues", [])],
+        "issues": [
+            {k: v for k, v in it.items() if k in ("type", "severity", "kana", "romaji", "hint", "observed_ms", "expected_ms", "observed")}
+            for it in report.get("issues", [])
+        ],
         "fluency": report.get("fluency"),
     }
+
+
+def _transcribe_and_analyze(audio: np.ndarray, target: str | None, language: str = "ja") -> tuple[dict, dict]:
+    if is_silent(audio):
+        return {"text": "", "language": language, "confidence": 0.0, "duration": len(audio) / 16000.0}, {}
+    try:
+        tr = asr.transcribe(audio, language=language)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(503, f"Speech recognition is not available: {e}")
+    if language != "ja":
+        return tr, {}
+    try:
+        report = get_pron().analyze(
+            audio,
+            target if target else None,
+            tr["text"],
+            asr_confidence=tr["confidence"],
+            free_mode=not bool(target),
+            lang=language,
+        )
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(503, f"Pronunciation analyzer failed: {e}")
+    return tr, report
 
 
 # ---------------------------------------------------------------------------
@@ -390,24 +645,125 @@ def health():
     return {
         "status": "ok",
         "version": VERSION,
-        "llm": {"up": llm.is_up(), "url": LLM_URL, "model": LLM_MODEL_NAME},
+        "llm": {"up": llm.is_up(), "url": llm.base_url, "model": llm.model},
         "asr": {"up": asr.is_up(), "url": WHISPER_URL},
-        "tts": {"voices": list(tts.voices), "device": tts.device},
+        "tts": {"backend": tts.backend_name, "voices": list(tts.voices), "en_voices": list(tts.en_voices), "device": tts.device},
         "pronunciation": {"ready": pron_ready, "device": getattr(_pron, "device", None), "error": _pron_error},
+        "jmdict_available": dictionary.jmdict_available,
     }
 
 
 @app.get("/api/config")
 def api_config():
+    prof = db.get_profile()
+    active_pack = packs.get_pack(prof.get("target_lang", "ja"))
     return {
         "version": VERSION,
-        "voices": list(tts.voices),
-        "default_voice": "jf_alpha",
-        "levels": ["N5", "N4", "N3"],
+        "voices": list(active_pack.tts_voices) if active_pack else list(tts.voices),
+        "en_voices": list(tts.en_voices),
+        "default_voice": prof["default_voice"],
+        "level": prof["level"],
+        "levels": list(active_pack.tiers) if active_pack else list(VALID_LEVELS),
+        "source_lang": prof.get("source_lang", "en"),
+        "target_lang": prof.get("target_lang", "ja"),
+        "available_packs": [p.code for p in packs.list_packs()],
+        "pron_backend": os.environ.get("KOTOBA_PRON_BACKEND", "wav2vec2"),
+        "tts_backend": tts.backend_name,
+        "tts_backends": list(TTS_BACKEND_META.keys()),
         "scenario_count": len(scenarios_list()),
-        "llm_url": LLM_URL,
-        "model": LLM_MODEL_NAME,
+        "llm_url": llm.base_url,
+        "model": llm.model,
+        "auth_required": bool(os.environ.get("KOTOBA_API_TOKEN", API_TOKEN).strip()),
     }
+
+
+@app.get("/api/packs")
+def api_packs():
+    prof = db.get_profile()
+    return {
+        "source_lang": prof.get("source_lang", "en"),
+        "target_lang": prof.get("target_lang", "ja"),
+        "packs": [
+            {
+                "code": p.code,
+                "native_name": p.native_name,
+                "english_name": p.english_name,
+                "script": p.script,
+                "rtl": p.rtl,
+                "tiers": p.tiers,
+                "default_tier": p.default_tier,
+                "tts_voices": p.tts_voices,
+                "whisper_lang": p.whisper_lang,
+            }
+            for p in packs.list_packs()
+        ],
+    }
+
+
+@app.get("/api/packs/{code}/minimal-pairs")
+def api_pack_minimal_pairs(code: str, pattern: str | None = None):
+    pack = packs.get_pack(code)
+    if not pack:
+        raise HTTPException(404, f"Language pack {code!r} not found.")
+    return {"pack": code, "minimal_pairs": packs.minimal_pairs_for(code, pattern=pattern)}
+
+
+@app.get("/api/config/llm")
+def api_get_llm_config():
+    return db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=True)
+
+
+@app.put("/api/config/llm")
+def api_update_llm_config(req: LLMConfigUpdateRequest):
+    db.update_llm_config(preset=req.preset, base_url=req.base_url, model=req.model, api_key=req.api_key)
+    cfg = db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=False)
+    llm.configure(base_url=cfg["base_url"], model=cfg["model"], api_key=cfg["api_key"])
+    return db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=True)
+
+
+@app.get("/api/config/tts")
+def api_get_tts_config():
+    prof = db.get_profile()
+    tgt = prof.get("target_lang", "ja")
+    cfg = db.get_tts_config(ENV_TTS_BACKEND, ENV_TTS_URL, ENV_TTS_MODEL, ENV_TTS_VOICE, ENV_TTS_API_KEY, mask_key=True)
+    cfg["backends"] = TTS_BACKEND_META
+    cfg["active_target_lang"] = tgt
+    cfg["compatible_backends"] = compatible_tts_backends(tgt)
+    cfg["compatible_with_target"] = backend_supports_language(cfg["backend"], tgt)
+    return cfg
+
+
+@app.put("/api/config/tts")
+def api_update_tts_config(req: TTSConfigUpdateRequest):
+    prof = db.get_profile()
+    tgt = prof.get("target_lang", "ja")
+    if req.backend is not None:
+        bname = req.backend.strip().lower()
+        if bname not in TTS_BACKEND_META:
+            raise HTTPException(400, f"Unknown TTS backend: {req.backend!r}")
+        if not backend_supports_language(bname, tgt):
+            compat = ", ".join(compatible_tts_backends(tgt))
+            raise HTTPException(
+                400,
+                f"TTS backend '{bname}' does not support target language '{tgt}'. Compatible backends: {compat}.",
+            )
+    db.update_tts_config(backend=req.backend, base_url=req.base_url, model=req.model, voice=req.voice, api_key=req.api_key)
+    cfg = db.get_tts_config(ENV_TTS_BACKEND, ENV_TTS_URL, ENV_TTS_MODEL, ENV_TTS_VOICE, ENV_TTS_API_KEY, mask_key=False)
+    db.save_lang_tts_config(
+        lang=tgt,
+        backend=cfg["backend"],
+        base_url=cfg["base_url"],
+        model=cfg["model"],
+        voice=cfg["voice"],
+        api_key=cfg["api_key"],
+    )
+    tts.configure(backend=cfg["backend"], base_url=cfg["base_url"], model=cfg["model"], voice=cfg["voice"], api_key=cfg["api_key"])
+    out = db.get_tts_config(ENV_TTS_BACKEND, ENV_TTS_URL, ENV_TTS_MODEL, ENV_TTS_VOICE, ENV_TTS_API_KEY, mask_key=True)
+    out["backends"] = TTS_BACKEND_META
+    out["active_target_lang"] = tgt
+    out["compatible_backends"] = compatible_tts_backends(tgt)
+    out["compatible_with_target"] = backend_supports_language(out["backend"], tgt)
+    return out
 
 
 @app.get("/api/scenarios")
@@ -415,10 +771,48 @@ def api_scenarios():
     return {"scenarios": scenarios_list()}
 
 
+# ---- Sessions ----
+
+@app.get("/api/sessions")
+def api_list_sessions(limit: int = 50):
+    return {"sessions": db.list_sessions(limit=limit)}
+
+
+@app.post("/api/sessions")
+def api_create_session(req: SessionCreateRequest):
+    scen = req.scenario.model_dump(by_alias=True) if req.scenario else None
+    return db.create_session(title=req.title, mode=req.mode, scenario=scen)
+
+
+@app.get("/api/sessions/{session_id}")
+def api_get_session(session_id: str):
+    sess = db.get_session(session_id)
+    if not sess:
+        raise HTTPException(404, "Session not found.")
+    return sess
+
+
+@app.delete("/api/sessions/{session_id}")
+def api_delete_session(session_id: str):
+    if not db.delete_session(session_id):
+        raise HTTPException(404, "Session not found.")
+    return {"ok": True}
+
+
+# ---- Chat & Speech ----
+
 @app.post("/api/chat")
 def api_chat(req: ChatRequest):
-    teacher = do_chat(req.messages, req.scenario, req.speak, req.voice, req.temperature)
-    return teacher
+    return do_chat(
+        req.messages,
+        req.scenario,
+        req.speak,
+        req.voice,
+        req.temperature,
+        mode=req.mode,
+        active_drill_summary=req.active_drill_summary,
+        session_id=req.session_id,
+    )
 
 
 @app.post("/api/correct")
@@ -426,69 +820,80 @@ def api_correct(req: CorrectRequest):
     text = req.text.strip()
     if not text:
         raise HTTPException(400, "Nothing to correct.")
-    msg = (f"Please correct my Japanese (learner level {req.level}). Explain anything that is wrong or unnatural, "
-           f"and tell me how a native speaker would say it.\n\n{text}")
+    msg = (
+        f"Please correct my Japanese (learner level {req.level}). Explain anything that is wrong or unnatural, "
+        f"and tell me how a native speaker would say it.\n\n{text}"
+    )
     msgs = [MessageModel(role="user", content=msg)]
     return do_chat(msgs, None, req.speak, req.voice, 0.45)
 
 
-def _transcribe_and_analyze(audio: np.ndarray, target: str | None) -> tuple[dict, dict]:
-    if is_silent(audio):
-        return {"text": "", "confidence": 0.0, "duration": len(audio) / 16000.0}, {}
-    try:
-        tr = asr.transcribe(audio)
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(503, f"Speech recognition is not available: {e}")
-    if target:
-        try:
-            report = get_pron().analyze(audio, target, tr["text"], asr_confidence=tr["confidence"], free_mode=False)
-        except Exception as e:  # noqa: BLE001
-            raise HTTPException(503, f"Pronunciation analyzer failed: {e}")
-    else:
-        try:
-            report = get_pron().analyze(audio, None, tr["text"], asr_confidence=tr["confidence"], free_mode=True)
-        except Exception as e:  # noqa: BLE001
-            raise HTTPException(503, f"Pronunciation analyzer failed: {e}")
-    return tr, report
-
-
-def speech_chat(req: SpeechChatRequest) -> dict:
-    audio = decode_audio_b64(req.audio_b64)
-    tr, report = _transcribe_and_analyze(audio, req.target)
-    transcript = tr.get("text", "").strip()
-    if not transcript and not req.target:
-        return {"ok": False, "error": "no_speech", "message": "I didn't catch any Japanese. Tap the mic and try again.",
-                "transcript": tr.get("text", ""), "asr_confidence": tr.get("confidence", 0.0), "pronunciation": report}
-    if req.target:
-        return speech_pronounce_inner(audio, req.target, req.voice, tr, report, transcript)
-    msgs = list(req.messages) + [MessageModel(role="user", content=transcript)]
-    teacher = do_chat(msgs, req.scenario, req.speak, req.voice, req.temperature)
-    return {"ok": True, "transcript": transcript, "asr_confidence": tr.get("confidence", 0.0),
-            "pronunciation": report, "teacher": teacher}
-
-
-def speech_pronounce_inner(audio: np.ndarray, target: str, voice: str, tr: dict, report: dict, transcript: str) -> dict:
+def speech_pronounce_inner(
+    target: str,
+    voice: str,
+    tr: dict,
+    report: dict,
+    transcript: str,
+    active_drill_summary: str = "",
+) -> dict:
     prompt = pronunciation_prompt(target, transcript or "(nothing recognized)", compact_report(report))
-    convo = [{"role": "system", "content": SYSTEM_PROMPT},
-             {"role": "user", "content": prompt + "\n\n(Put the coaching in reply as English text with Japanese/romaji examples. translation is \"\". corrections is []. tip is one short retry instruction.)"}]
-    teacher = None
-    try:
-        teacher = llm.chat_json(convo, max_tokens=450, temperature=0.45)
-        teacher["translation"] = ""
-        teacher["corrections"] = []
-        teacher["assistant_json"] = json.dumps(teacher, ensure_ascii=False, separators=(",", ":"))
-        teacher["audio_wav_b64"] = ""
-        teacher["audio_ms"] = 0
-    except LLMUnavailable as e:
-        teacher = {"reply": "", "translation": "", "corrections": [], "tip": "", "assistant_json": "",
-                   "audio_wav_b64": "", "audio_ms": 0, "error": str(e)}
-    return {"ok": True, "target": target, "transcript": transcript, "asr_confidence": tr.get("confidence", 0.0),
-            "pronunciation": report, "teacher": teacher}
+    convo = [
+        {"role": "system", "content": build_system(None, mode="pronunciation", active_drill_summary=active_drill_summary)},
+        {"role": "user", "content": prompt + "\n\n(Put the coaching in reply as English text with Japanese/romaji examples. translation is \"\". corrections is []. tip is one short retry instruction.)"},
+    ]
+    teacher, ctx = run_tutor_turn(convo, mode="pronunciation", voice=voice, max_tokens=512, temperature=0.45)
+    teacher["translation"] = ""
+    teacher["corrections"] = []
+    enriched = enrich_teacher(teacher, speak=False, voice=voice, tool_events=ctx.tool_events, actions=ctx.actions)
+    return {
+        "ok": True,
+        "target": target,
+        "transcript": transcript,
+        "asr_confidence": tr.get("confidence", 0.0),
+        "pronunciation": report,
+        "teacher": enriched,
+        "tool_events": ctx.tool_events,
+        "actions": ctx.actions,
+    }
 
 
 @app.post("/api/speech/chat")
 def api_speech_chat(req: SpeechChatRequest):
-    return speech_chat(req)
+    audio = decode_audio_b64(req.audio_b64)
+    tr, report = _transcribe_and_analyze(audio, req.target, language="ja")
+    transcript = tr.get("text", "").strip()
+    if not transcript and not req.target:
+        return {
+            "ok": False,
+            "error": "no_speech",
+            "message": "I didn't catch any Japanese. Tap the mic and try again.",
+            "transcript": "",
+            "asr_confidence": tr.get("confidence", 0.0),
+            "pronunciation": report,
+        }
+    if req.target:
+        return speech_pronounce_inner(req.target, req.voice, tr, report, transcript, req.active_drill_summary)
+    msgs = list(req.messages) + [MessageModel(role="user", content=transcript)]
+    teacher = do_chat(
+        msgs,
+        req.scenario,
+        req.speak,
+        req.voice,
+        req.temperature,
+        mode=req.mode,
+        active_drill_summary=req.active_drill_summary,
+        session_id=req.session_id,
+    )
+    return {
+        "ok": True,
+        "transcript": transcript,
+        "asr_confidence": tr.get("confidence", 0.0),
+        "pronunciation": report,
+        "teacher": teacher,
+        "session_id": teacher.get("session_id", ""),
+        "tool_events": teacher.get("tool_events", []),
+        "actions": teacher.get("actions", []),
+    }
 
 
 @app.post("/api/pronounce")
@@ -497,26 +902,360 @@ def api_pronounce(req: PronounceRequest):
     if not target:
         raise HTTPException(400, "No target sentence supplied.")
     audio = decode_audio_b64(req.audio_b64)
-    tr, report = _transcribe_and_analyze(audio, target)
+    tr, report = _transcribe_and_analyze(audio, target, language="ja")
     hira, romaji = reading_for(target)
-    res = speech_pronounce_inner(audio, target, req.voice, tr, report, tr.get("text", "").strip())
+    res = speech_pronounce_inner(target, req.voice, tr, report, tr.get("text", "").strip(), req.active_drill_summary)
     res["target_reading"] = hira
     res["target_romaji"] = romaji
     return res
 
 
+# ---- Reading Aloud ----
+
+@app.post("/api/reading/generate")
+def api_reading_generate(req: ReadingGenerateRequest):
+    if req.custom_text.strip():
+        passage = req.custom_text.strip()
+        hira, _ = reading_for(passage)
+        return {
+            "ok": True,
+            "title": "Custom Passage",
+            "passage": passage,
+            "reading": hira,
+            "translation": "",
+            "target_vocab": [],
+            "focus": "Custom text reading practice",
+        }
+    prof = db.get_profile()
+    level = (req.level or prof["level"]).upper()
+    topic_part = f" Topic: {req.topic.strip()}." if req.topic.strip() else ""
+    convo = [
+        {"role": "system", "content": build_system(None, mode="reading")},
+        {
+            "role": "user",
+            "content": (
+                f"Generate a short, natural Japanese reading-aloud passage (3-5 sentences) at JLPT {level} level "
+                f"weaving in due SRS vocab and active weak spots from Learner Context.{topic_part} "
+                "Call `generate_reading_passage` with title, passage, reading, translation, target_vocab, and focus."
+            ),
+        },
+    ]
+    teacher, ctx = run_tutor_turn(convo, mode="reading", voice=prof["default_voice"], max_tokens=768, temperature=0.7)
+    for act in ctx.actions:
+        if act.get("type") == "set_reading_passage":
+            return {"ok": True, **{k: v for k, v in act.items() if k != "type"}, "coach_note": teacher.get("reply", "")}
+    # Fallback if model replied directly with JSON
+    passage = teacher.get("reply", "").strip()
+    hira, _ = reading_for(passage)
+    return {
+        "ok": True,
+        "title": req.topic.strip() or f"{level} Reading Practice",
+        "passage": passage,
+        "reading": hira,
+        "translation": teacher.get("translation", ""),
+        "target_vocab": [],
+        "focus": teacher.get("tip", ""),
+    }
+
+
+@app.post("/api/reading/evaluate")
+def api_reading_evaluate(req: ReadingEvaluateRequest):
+    passage = req.passage.strip()
+    if not passage:
+        raise HTTPException(400, "No passage supplied.")
+    audio = decode_audio_b64(req.audio_b64, max_seconds=MAX_AUDIO_SECONDS)
+    tr, report = _transcribe_and_analyze(audio, passage, language="ja")
+    transcript = tr.get("text", "").strip()
+    prompt = reading_prompt(req.title, passage, transcript or "(nothing recognized)", compact_report(report), req.target_vocab)
+    convo = [
+        {"role": "system", "content": build_system(None, mode="reading", active_drill_summary=f"Reading: {req.title}")},
+        {"role": "user", "content": prompt},
+    ]
+    teacher, ctx = run_tutor_turn(convo, mode="reading", voice=req.voice, max_tokens=600, temperature=0.45)
+    enriched = enrich_teacher(teacher, speak=False, voice=req.voice, tool_events=ctx.tool_events, actions=ctx.actions)
+    return {
+        "ok": True,
+        "title": req.title,
+        "passage": passage,
+        "transcript": transcript,
+        "asr_confidence": tr.get("confidence", 0.0),
+        "pronunciation": report,
+        "teacher": enriched,
+        "tool_events": ctx.tool_events,
+        "actions": ctx.actions,
+    }
+
+
+# ---- Live Translator ----
+
+@app.post("/api/translate/generate")
+def api_translate_generate(req: TranslateGenerateRequest):
+    direction = "ja_to_en" if req.direction == "ja_to_en" else "en_to_ja"
+    prof = db.get_profile()
+    level = (req.level or prof["level"]).upper()
+    convo = [
+        {"role": "system", "content": build_system(None, mode="translation")},
+        {
+            "role": "user",
+            "content": (
+                f"Generate one Live Translator prompt ({direction}, JLPT {level}) weaving in due SRS vocab when natural. "
+                "Call `next_translation_prompt` with direction, source_text, reference_translation, target_vocab, and listening_only."
+            ),
+        },
+    ]
+    teacher, ctx = run_tutor_turn(convo, mode="translation", voice=req.voice, max_tokens=512, temperature=0.7)
+    prompt_data = None
+    for act in ctx.actions:
+        if act.get("type") == "next_translation_prompt":
+            prompt_data = {k: v for k, v in act.items() if k != "type"}
+            break
+    if not prompt_data:
+        prompt_data = {
+            "direction": direction,
+            "source_text": teacher.get("reply", "").strip(),
+            "reference_translation": teacher.get("translation", "").strip(),
+            "target_vocab": [],
+            "listening_only": req.listening_only,
+        }
+    else:
+        prompt_data["listening_only"] = req.listening_only
+
+    audio_b64 = ""
+    audio_ms = 0
+    if prompt_data.get("source_text"):
+        src_lang = "en" if direction == "en_to_ja" else "ja"
+        try:
+            wav, ms = tts.synth(prompt_data["source_text"], voice=req.voice, speed=0.92, language=src_lang)
+            audio_b64 = base64.b64encode(wav).decode()
+            audio_ms = ms
+        except Exception:
+            pass
+    return {"ok": True, **prompt_data, "audio_wav_b64": audio_b64, "audio_ms": audio_ms}
+
+
+@app.post("/api/translate/evaluate")
+def api_translate_evaluate(req: TranslateEvaluateRequest):
+    direction = "ja_to_en" if req.direction == "ja_to_en" else "en_to_ja"
+    spoken_lang = "ja" if direction == "en_to_ja" else "en"
+    audio = decode_audio_b64(req.audio_b64, max_seconds=MAX_AUDIO_SECONDS)
+    target_for_pron = req.reference_translation if (direction == "en_to_ja" and req.reference_translation) else None
+    tr, report = _transcribe_and_analyze(audio, target_for_pron, language=spoken_lang)
+    transcript = tr.get("text", "").strip()
+    if not transcript:
+        return {"ok": False, "error": "no_speech", "message": "Didn't catch your translation. Tap the mic and try again.", "transcript": ""}
+
+    prompt = translation_prompt(
+        direction=direction,
+        source_text=req.source_text,
+        reference_translation=req.reference_translation,
+        learner_spoken=transcript,
+        report=compact_report(report) if report else None,
+        target_vocab=req.target_vocab,
+    )
+    convo = [
+        {"role": "system", "content": build_system(None, mode="translation", active_drill_summary=f"Live Translator ({direction})")},
+        {"role": "user", "content": prompt},
+    ]
+    teacher, ctx = run_tutor_turn(convo, mode="translation", voice=req.voice, max_tokens=600, temperature=0.45)
+    enriched = enrich_teacher(teacher, speak=False, voice=req.voice, tool_events=ctx.tool_events, actions=ctx.actions)
+    return {
+        "ok": True,
+        "direction": direction,
+        "transcript": transcript,
+        "asr_confidence": tr.get("confidence", 0.0),
+        "pronunciation": report if report else None,
+        "grade": ctx.translation_grade,
+        "teacher": enriched,
+        "tool_events": ctx.tool_events,
+        "actions": ctx.actions,
+    }
+
+
+# ---- Vocab, SRS & Dictionary ----
+
+@app.get("/api/vocab")
+def api_vocab(level: str | None = None, status: str | None = None, q: str | None = None, limit: int = 100):
+    words = db.list_vocab(level=level, status=status, query=q, limit=limit)
+    return {"words": words, "counts": db.vocab_counts()}
+
+
+@app.get("/api/vocab/due")
+def api_vocab_due(level: str | None = None, limit: int = 20):
+    words = db.list_vocab(level=level, status="due", limit=limit)
+    return {"words": words, "counts": db.vocab_counts()}
+
+
+@app.post("/api/vocab")
+def api_vocab_add(req: VocabCreateRequest):
+    reading, romaji, meaning = dictionary.enrich_vocab_fields(req.word, req.reading, req.meaning)
+    ex_reading, _ = reading_for(req.example) if req.example else ("", "")
+    level = (req.level or db.get_profile()["level"]).upper()
+    card, created = db.upsert_vocab(
+        word=req.word,
+        reading=reading,
+        romaji=romaji,
+        meaning=meaning,
+        example=req.example,
+        example_reading=ex_reading,
+        level=level,
+        tags=req.tags,
+        notes=req.notes,
+    )
+    return {"ok": True, "created": created, "card": card}
+
+
+@app.post("/api/vocab/review")
+def api_vocab_review(req: VocabReviewRequest):
+    try:
+        card = db.review_vocab(req.word, req.grade)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "card": card, "counts": db.vocab_counts()}
+
+
+@app.post("/api/vocab/drill")
+def api_vocab_drill(req: VocabDrillRequest):
+    pool = db.list_vocab(level=req.level, status="due", limit=50) or db.list_vocab(level=req.level, limit=50)
+    if not pool:
+        raise HTTPException(404, "No vocab words available.")
+    import random
+    word = random.choice(pool)
+    return {
+        "ok": True,
+        "word": word["word"],
+        "reading": word["reading"],
+        "romaji": word["romaji"],
+        "meaning": word["meaning"],
+        "example": word["example"],
+        "example_reading": word["example_reading"],
+        "count": req.count,
+    }
+
+
+@app.get("/api/dictionary/lookup")
+def api_dictionary_lookup(q: str = "", limit: int = 5):
+    return dictionary.lookup(q, limit=limit)
+
+
+# ---- Progress & Weak Spots ----
+
+@app.get("/api/progress")
+def api_progress():
+    prof = db.get_profile()
+    prof["errors"] = db.list_errors(include_resolved=True)
+    return prof
+
+
+@app.post("/api/progress/level")
+def api_progress_set_level(req: LevelUpdateRequest):
+    prof = db.get_profile()
+    active_pack = packs.get_pack(prof.get("target_lang", "ja"))
+    allowed = active_pack.tiers if active_pack else list(VALID_LEVELS)
+    try:
+        prof = db.set_level(req.level, valid_levels=allowed)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "level": prof["level"]}
+
+
+@app.post("/api/progress/pair")
+def api_progress_set_pair(req: PairUpdateRequest):
+    pack = packs.get_pack(req.target_lang)
+    if not pack:
+        raise HTTPException(404, f"Language pack {req.target_lang!r} not found.")
+    default_voice = pack.tts_voices[0] if pack.tts_voices else None
+    prof = db.set_pair(
+        source_lang=req.source_lang,
+        target_lang=pack.code,
+        default_level=pack.default_tier,
+        default_voice=default_voice,
+    )
+    # Auto-seed starter SRS vocab for this pair on first use
+    seeded = db.seed_vocab_items_for_pair(pack.frequency_vocab)
+    # Auto-restore saved per-language TTS backend if configured
+    saved_tts = db.get_lang_tts_config(pack.code)
+    if saved_tts and backend_supports_language(saved_tts["backend"], pack.code):
+        db.update_tts_config(
+            backend=saved_tts["backend"],
+            base_url=saved_tts["base_url"],
+            model=saved_tts["model"],
+            voice=saved_tts["voice"],
+            api_key=saved_tts["api_key"],
+        )
+        tts.configure(
+            backend=saved_tts["backend"],
+            base_url=saved_tts["base_url"],
+            model=saved_tts["model"],
+            voice=saved_tts["voice"],
+            api_key=saved_tts["api_key"],
+        )
+    compat = compatible_tts_backends(pack.code)
+    tts_ok = backend_supports_language(tts.backend_name, pack.code)
+    return {
+        "ok": True,
+        "source_lang": prof["source_lang"],
+        "target_lang": prof["target_lang"],
+        "level": prof["level"],
+        "default_voice": prof["default_voice"],
+        "tiers": pack.tiers,
+        "seeded_vocab_count": seeded,
+        "tts_backend": tts.backend_name,
+        "tts_compatible": tts_ok,
+        "compatible_tts_backends": compat,
+        "tts_warning": "" if tts_ok else f"Active TTS '{tts.backend_name}' does not support '{pack.code}'. Switch to: {', '.join(compat)}.",
+        "prosody_benchmarks": pack.prosody_benchmarks,
+        "register_rules": pack.register_rules,
+    }
+
+
+@app.post("/api/progress/errors/{pattern}/resolve")
+def api_progress_resolve_error(pattern: str, req: ResolveErrorRequest):
+    err = db.resolve_error(pattern, note=req.note)
+    if not err:
+        raise HTTPException(404, f"Error pattern {pattern!r} not found.")
+    return {"ok": True, "error_pattern": err}
+
+
+@app.get("/api/progress/notes")
+def api_list_pair_notes():
+    return {"pair_key": db.active_pair_key(), "notes": db.list_pair_notes()}
+
+
+@app.post("/api/progress/notes")
+def api_save_pair_note(req: PairNoteRequest):
+    try:
+        saved = db.save_pair_note(category=req.category, note=req.note, source="user", note_id=req.note_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "note": saved}
+
+
+@app.delete("/api/progress/notes/{note_id}")
+def api_delete_pair_note(note_id: int):
+    if not db.delete_pair_note(note_id):
+        raise HTTPException(404, f"Pair note #{note_id} not found.")
+    return {"ok": True}
+
+
+# ---- TTS & Debug ASR ----
+
 @app.post("/api/tts")
 def api_tts(req: TTSRequest):
     try:
-        wav, ms = tts.synth(req.text, voice=req.voice, speed=req.speed)
+        wav, ms = tts.synth(req.text, voice=req.voice, speed=req.speed, language=req.language)
+    except TTSUnsupportedLanguageError as e:
+        raise HTTPException(422, str(e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, f"TTS failed: {e}")
     return Response(content=wav, media_type="audio/wav", headers={"X-Duration-Ms": str(ms)})
 
 
 @app.post("/api/transcribe")
-async def api_transcribe(request: Request):
-    """Debug/multipart helper: accepts raw audio body or multipart `file`, returns ASR only."""
+async def api_transcribe(request: Request, language: str = "ja"):
     data = await request.body()
     if request.headers.get("content-type", "").startswith("multipart/"):
         try:
@@ -525,11 +1264,9 @@ async def api_transcribe(request: Request):
             data = await f.read() if f is not None else data
         except Exception:
             pass
-        if request.headers.get("x-audio-b64") == "1":
-            pass
     audio = decode_audio_b64(base64.b64encode(data).decode())
-    tr, report = _transcribe_and_analyze(audio, None)
-    return {"transcript": tr.get("text", ""), "asr_confidence": tr.get("confidence", 0.0), "pronunciation": report}
+    tr, report = _transcribe_and_analyze(audio, None, language=language)
+    return {"transcript": tr.get("text", ""), "language": tr.get("language", language), "asr_confidence": tr.get("confidence", 0.0), "pronunciation": report}
 
 
 if __name__ == "__main__":

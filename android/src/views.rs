@@ -1,0 +1,1546 @@
+//! Modular Dioxus mobile views and modal sheets for Kotoba.
+
+use dioxus::prelude::*;
+use kotoba_client::content::{LLM_PRESET_ORDER, TTS_BACKEND_ORDER, WELCOME_PROMPTS};
+use kotoba_client::helpers::{display_issue_kind, mostly_japanese};
+use kotoba_client::models::{
+    ChatItem, Overlay, PracticeSubMode, PronMora, PronResult, Scenario, TabMode, save_settings,
+};
+
+use crate::state::{AppState, RecordingTarget};
+
+#[component]
+pub fn TopBar(mut state: AppState) -> Element {
+    let level = state.settings.read().level.clone();
+
+    rsx! {
+        header { class: "top-bar",
+            div { class: "top-bar-left",
+                span { class: "brand-title", "ことば" }
+                button {
+                    class: "icon-btn",
+                    onclick: move |_| {
+                        state.refresh_sessions(false);
+                        state.overlay.set(Some(Overlay::Sessions));
+                    },
+                    "Sessions"
+                }
+                button {
+                    class: "icon-btn",
+                    onclick: move |_| {
+                        state.refresh_progress();
+                        state.overlay.set(Some(Overlay::Progress));
+                    },
+                    "Progress"
+                }
+                button {
+                    class: "icon-btn",
+                    onclick: move |_| {
+                        state.refresh_llm_config();
+                        state.refresh_packs();
+                        state.refresh_tts_config();
+                        state.overlay.set(Some(Overlay::Settings));
+                    },
+                    "Settings"
+                }
+            }
+            div { class: "top-bar-right",
+                button {
+                    class: "level-pill",
+                    title: "Tap to cycle JLPT level",
+                    onclick: move |_| state.cycle_level(),
+                    "{level}"
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn BottomNav(mut state: AppState) -> Element {
+    let active = *state.tab.read();
+    let due_count = state.vocab.read().counts.due;
+
+    rsx! {
+        nav { class: "bottom-nav",
+            button {
+                class: if active == TabMode::Chat { "nav-tab active" } else { "nav-tab" },
+                onclick: move |_| state.tab.set(TabMode::Chat),
+                "Chat"
+            }
+            button {
+                class: if active == TabMode::Practice { "nav-tab active" } else { "nav-tab" },
+                onclick: move |_| state.tab.set(TabMode::Practice),
+                "Practice"
+            }
+            button {
+                class: if active == TabMode::Vocab { "nav-tab active" } else { "nav-tab" },
+                onclick: move |_| {
+                    state.tab.set(TabMode::Vocab);
+                    state.refresh_vocab();
+                },
+                span { "Vocab" }
+                if due_count > 0 {
+                    span { class: "badge-count", "{due_count}" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn RubyText(text: String, reading: String, class_name: Option<String>) -> Element {
+    let cls = class_name.unwrap_or_default();
+    let show_ruby = !reading.trim().is_empty()
+        && reading.trim() != text.trim()
+        && mostly_japanese(&text);
+
+    if show_ruby {
+        rsx! {
+            span { class: "{cls}",
+                ruby { class: "jp-ruby",
+                    "{text}"
+                    rt { "{reading}" }
+                }
+            }
+        }
+    } else {
+        rsx! {
+            span { class: "{cls}", "{text}" }
+        }
+    }
+}
+
+fn score_badge_class(score: i64) -> &'static str {
+    if score >= 80 {
+        "score-badge score-good"
+    } else if score >= 60 {
+        "score-badge score-mid"
+    } else {
+        "score-badge score-low"
+    }
+}
+
+fn mora_chip_class(m: &PronMora) -> &'static str {
+    let s = m.score.unwrap_or(m.kana_score);
+    if s >= 80 && m.issue.is_none() {
+        "mora-chip good"
+    } else if s >= 60 {
+        "mora-chip mid"
+    } else {
+        "mora-chip low"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Chat View
+// ---------------------------------------------------------------------------
+
+#[component]
+pub fn ChatView(mut state: AppState) -> Element {
+    let items = state.chat_items.read().clone();
+    let scenario = state.active_scenario.read().clone();
+    let pending = *state.chat_pending.read();
+    let recording = *state.recording_target.read() == Some(RecordingTarget::Chat);
+    let input_val = state.chat_input.read().clone();
+
+    let banner_label = match &scenario {
+        Some(s) => format!(
+            "{} — {}",
+            if s.title_ja.is_empty() { &s.en } else { &s.title_ja },
+            s.role_hint()
+        ),
+        None => "Free chat".to_owned(),
+    };
+
+    rsx! {
+        div { class: "main-content",
+            div { class: "chat-banner",
+                div { class: "flex-1",
+                    div { class: "section-title", "Active Mode" }
+                    div { "{banner_label}" }
+                }
+                button {
+                    class: "btn btn-sm",
+                    onclick: move |_| {
+                        state.refresh_scenarios();
+                        state.overlay.set(Some(Overlay::Scenarios));
+                    },
+                    "Scenarios"
+                }
+                button {
+                    class: "btn btn-sm",
+                    onclick: move |_| state.create_session("Free chat".to_owned(), None),
+                    "New"
+                }
+            }
+
+            if items.len() <= 1 {
+                div { class: "welcome-chips",
+                    div { class: "section-title", "Try asking" }
+                    for prompt in WELCOME_PROMPTS {
+                        button {
+                            class: "welcome-chip",
+                            onclick: move |_| state.send_chat(prompt.to_owned()),
+                            "{prompt}"
+                        }
+                    }
+                }
+            }
+
+            div { class: "chat-list",
+                for (idx, item) in items.iter().enumerate() {
+                    match item {
+                        ChatItem::User(text) => rsx! {
+                            div { key: "msg-{idx}", class: "msg-user", "{text}" }
+                        },
+                        ChatItem::UserVoice { text, report } => {
+                            let score = report.as_ref().and_then(|r| r.score);
+                            rsx! {
+                                div { key: "msg-{idx}", class: "msg-user",
+                                    div { "{text}" }
+                                    if let Some(sc) = score {
+                                        div { class: "row", style: "margin-top: 6px;",
+                                            span { class: "badge-count", "Pron {sc}" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        ChatItem::Teacher(msg) => {
+                            let reply = msg.reply.clone();
+                            let reading = msg.reading.clone();
+                            let reply_for_tts = msg.reply.clone();
+                            let audio_b64 = msg.audio_wav_b64.clone();
+                            rsx! {
+                                div { key: "msg-{idx}", class: "msg-teacher",
+                                    if !msg.tool_events.is_empty() {
+                                        div { class: "tool-badges",
+                                            for (ti, ev) in msg.tool_events.iter().enumerate() {
+                                                span { key: "ev-{ti}", class: "tool-badge",
+                                                    if ev.label.is_empty() { "{ev.tool}" } else { "{ev.label}" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    RubyText {
+                                        text: reply,
+                                        reading: reading,
+                                        class_name: Some("jp-large".to_owned()),
+                                    }
+                                    if !msg.translation.is_empty() {
+                                        div { class: "muted", "{msg.translation}" }
+                                    }
+                                    for (ci, c) in msg.corrections.iter().enumerate() {
+                                        div { key: "cor-{ci}", class: "correction-box",
+                                            div {
+                                                strong { "Better: " }
+                                                "{c.better}"
+                                            }
+                                            if !c.you_said.is_empty() {
+                                                div { class: "muted", "You said: {c.you_said}" }
+                                            }
+                                            if !c.why.is_empty() {
+                                                div { class: "muted", "{c.why}" }
+                                            }
+                                        }
+                                    }
+                                    if !msg.tip.is_empty() {
+                                        div { class: "tip-box", "{msg.tip}" }
+                                    }
+                                    div { class: "row",
+                                        button {
+                                            class: "btn btn-sm",
+                                            onclick: move |_| {
+                                                if !audio_b64.is_empty() {
+                                                    state.play_b64(&audio_b64);
+                                                } else {
+                                                    state.play_tts(reply_for_tts.clone(), None, 0.92);
+                                                }
+                                            },
+                                            "Hear"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        ChatItem::Error(err) => rsx! {
+                            div { key: "msg-{idx}", class: "error-banner", "{err}" }
+                        },
+                    }
+                }
+
+                if pending {
+                    div { class: "muted", "Thinking..." }
+                }
+            }
+        }
+
+        div { class: "composer-bar",
+            button {
+                class: if recording { "btn btn-recording" } else { "btn" },
+                disabled: pending,
+                onclick: move |_| state.toggle_record(RecordingTarget::Chat),
+                if recording { "Stop" } else { "Mic" }
+            }
+            input {
+                class: "input flex-1",
+                placeholder: "Type Japanese or English...",
+                value: "{input_val}",
+                oninput: move |e| state.chat_input.set(e.value()),
+                onkeydown: move |e| {
+                    if e.key() == Key::Enter {
+                        let txt = state.chat_input.read().clone();
+                        state.send_chat(txt);
+                    }
+                },
+            }
+            button {
+                class: "btn btn-primary",
+                disabled: pending || input_val.trim().is_empty(),
+                onclick: move |_| {
+                    let txt = state.chat_input.read().clone();
+                    state.send_chat(txt);
+                },
+                "Send"
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Practice View (Pronunciation | Reading | Translator)
+// ---------------------------------------------------------------------------
+
+#[component]
+pub fn PracticeView(mut state: AppState) -> Element {
+    let sub = *state.practice_sub.read();
+
+    rsx! {
+        div { class: "main-content",
+            div { class: "sub-tabs",
+                button {
+                    class: if sub == PracticeSubMode::Pronunciation { "sub-tab active" } else { "sub-tab" },
+                    onclick: move |_| state.practice_sub.set(PracticeSubMode::Pronunciation),
+                    "Pronunciation"
+                }
+                button {
+                    class: if sub == PracticeSubMode::Reading { "sub-tab active" } else { "sub-tab" },
+                    onclick: move |_| state.practice_sub.set(PracticeSubMode::Reading),
+                    "Reading"
+                }
+                button {
+                    class: if sub == PracticeSubMode::Translator { "sub-tab active" } else { "sub-tab" },
+                    onclick: move |_| state.practice_sub.set(PracticeSubMode::Translator),
+                    "Translator"
+                }
+            }
+
+            match sub {
+                PracticeSubMode::Pronunciation => rsx! { PronunciationView { state } },
+                PracticeSubMode::Reading => rsx! { ReadingView { state } },
+                PracticeSubMode::Translator => rsx! { TranslatorView { state } },
+            }
+        }
+    }
+}
+
+#[component]
+fn PronunciationView(mut state: AppState) -> Element {
+    let pron = state.pron.read().clone();
+    let custom = state.pron_custom_input.read().clone();
+    let recording = *state.recording_target.read() == Some(RecordingTarget::Pronunciation);
+
+    rsx! {
+        div { class: "card",
+            div { class: "row",
+                input {
+                    class: "input flex-1",
+                    placeholder: "Custom Japanese target phrase...",
+                    value: "{custom}",
+                    oninput: move |e| state.pron_custom_input.set(e.value()),
+                }
+                button {
+                    class: "btn",
+                    disabled: custom.trim().is_empty(),
+                    onclick: move |_| {
+                        let txt = state.pron_custom_input.read().trim().to_owned();
+                        if !txt.is_empty() {
+                            state.pron.write().set_target(txt, String::new(), String::new());
+                            state.pron_custom_input.set(String::new());
+                        }
+                    },
+                    "Set"
+                }
+            }
+
+            if !pron.queue.is_empty() {
+                div { class: "muted",
+                    "Drill Queue: {pron.queue_index + 1} / {pron.queue.len()}"
+                }
+            }
+            if !pron.focus_hint.is_empty() {
+                div { class: "info-banner", "Focus: {pron.focus_hint}" }
+            }
+            if !pron.repeat_cue.is_empty() {
+                div { class: "highlight-cue", "Retry cue: {pron.repeat_cue}" }
+            }
+
+            RubyText {
+                text: pron.target.clone(),
+                reading: pron.reading.clone(),
+                class_name: Some("jp-xl".to_owned()),
+            }
+            if !pron.romaji.is_empty() {
+                div { class: "muted", "{pron.romaji}" }
+            }
+
+            div { class: "row-wrap",
+                button {
+                    class: "btn",
+                    onclick: move |_| {
+                        let p = state.pron.read().clone();
+                        state.play_tts(p.target, None, p.slow_speed);
+                    },
+                    "Hear it"
+                }
+                button {
+                    class: if recording { "btn btn-recording flex-1" } else { "btn btn-primary flex-1" },
+                    disabled: pron.pending,
+                    onclick: move |_| state.toggle_record(RecordingTarget::Pronunciation),
+                    if recording { "Stop & Analyze" } else if pron.pending { "Analyzing..." } else { "Record" }
+                }
+                button {
+                    class: "btn",
+                    onclick: move |_| state.pron.write().next_item(),
+                    "Next"
+                }
+            }
+        }
+
+        if let Some(err) = &pron.error {
+            div { class: "error-banner", "{err}" }
+        }
+
+        if let Some(res) = &pron.result {
+            {render_pron_result(res)}
+        }
+    }
+}
+
+fn render_pron_result(result: &PronResult) -> Element {
+    rsx! {
+        div { class: "card",
+            div { class: "row space-between",
+                div { class: "section-title", "Pronunciation Analysis" }
+                if let Some(sc) = result.score {
+                    span { class: "{score_badge_class(sc)}", "Score {sc}" }
+                }
+            }
+            if !result.heard.is_empty() {
+                div { class: "muted", "Heard: {result.heard}" }
+            }
+            if !result.mora.is_empty() {
+                div { class: "mora-strip",
+                    for (idx, m) in result.mora.iter().enumerate() {
+                        div { key: "mora-{idx}", class: "{mora_chip_class(m)}",
+                            span { class: "mora-kana", "{m.kana}" }
+                            span { class: "mora-romaji", "{m.romaji}" }
+                        }
+                    }
+                }
+            }
+            if !result.issues.is_empty() {
+                div { class: "section-title", "Issues" }
+                for (idx, iss) in result.issues.iter().enumerate() {
+                    div { key: "iss-{idx}", class: "issue-card",
+                        div { class: "row space-between",
+                            span { class: "issue-kind", "{display_issue_kind(&iss.kind)}" }
+                            if !iss.kana.is_empty() {
+                                span { class: "muted", "{iss.kana} ({iss.romaji})" }
+                            }
+                        }
+                        if !iss.hint.is_empty() {
+                            div { "{iss.hint}" }
+                        }
+                    }
+                }
+            }
+            if !result.coach_reply.is_empty() {
+                div { "{result.coach_reply}" }
+            }
+            if !result.coach_tip.is_empty() {
+                div { class: "tip-box", "{result.coach_tip}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn ReadingView(mut state: AppState) -> Element {
+    let r = state.reading.read().clone();
+    let topic = state.reading_topic_input.read().clone();
+    let custom = state.reading_custom_input.read().clone();
+    let recording = *state.recording_target.read() == Some(RecordingTarget::Reading);
+
+    rsx! {
+        div { class: "card",
+            div { class: "row",
+                input {
+                    class: "input flex-1",
+                    placeholder: "Optional topic (e.g. cafe, travel)...",
+                    value: "{topic}",
+                    oninput: move |e| state.reading_topic_input.set(e.value()),
+                }
+                button {
+                    class: "btn btn-primary",
+                    disabled: r.generating,
+                    onclick: move |_| state.generate_reading(String::new()),
+                    if r.generating { "Generating..." } else { "Generate" }
+                }
+            }
+            textarea {
+                class: "textarea",
+                placeholder: "Or paste custom Japanese text to read aloud...",
+                value: "{custom}",
+                oninput: move |e| state.reading_custom_input.set(e.value()),
+            }
+            if !custom.trim().is_empty() {
+                button {
+                    class: "btn",
+                    disabled: r.generating,
+                    onclick: move |_| {
+                        let txt = state.reading_custom_input.read().clone();
+                        state.reading_custom_input.set(String::new());
+                        state.generate_reading(txt);
+                    },
+                    "Use Pasted Text"
+                }
+            }
+        }
+
+        if let Some(err) = &r.error {
+            div { class: "error-banner", "{err}" }
+        }
+
+        if let Some(p) = &r.passage {
+            div { class: "card",
+                div { class: "row space-between",
+                    strong { "{p.title}" }
+                    div { class: "row",
+                        button {
+                            class: if r.show_furigana { "filter-pill active" } else { "filter-pill" },
+                            onclick: move |_| {
+                                let cur = state.reading.read().show_furigana;
+                                state.reading.write().show_furigana = !cur;
+                            },
+                            "Furigana"
+                        }
+                        button {
+                            class: if r.show_translation { "filter-pill active" } else { "filter-pill" },
+                            onclick: move |_| {
+                                let cur = state.reading.read().show_translation;
+                                state.reading.write().show_translation = !cur;
+                            },
+                            "Translation"
+                        }
+                    }
+                }
+                if !p.focus.is_empty() {
+                    div { class: "muted", "Focus: {p.focus}" }
+                }
+                if r.show_furigana {
+                    RubyText {
+                        text: p.passage.clone(),
+                        reading: p.reading.clone(),
+                        class_name: Some("jp-large".to_owned()),
+                    }
+                } else {
+                    div { class: "jp-large", "{p.passage}" }
+                }
+                if r.show_translation && !p.translation.is_empty() {
+                    div { class: "card-subtle muted", "{p.translation}" }
+                }
+                if let Some(hl) = &r.highlight {
+                    div { class: "highlight-cue",
+                        div { strong { "Highlight: {hl.segment}" } }
+                        if !hl.issue.is_empty() {
+                            div { class: "muted", "{hl.issue}" }
+                        }
+                        if !hl.cue.is_empty() {
+                            div { "{hl.cue}" }
+                        }
+                    }
+                }
+                div { class: "row",
+                    button {
+                        class: "btn",
+                        onclick: move |_| {
+                            let pass = state.reading.read().passage.clone();
+                            if let Some(pass) = pass {
+                                state.play_tts(pass.passage, None, 0.88);
+                            }
+                        },
+                        "Hear it"
+                    }
+                    button {
+                        class: if recording { "btn btn-recording flex-1" } else { "btn btn-primary flex-1" },
+                        disabled: r.pending,
+                        onclick: move |_| state.toggle_record(RecordingTarget::Reading),
+                        if recording { "Stop & Evaluate" } else if r.pending { "Evaluating..." } else { "Read Aloud" }
+                    }
+                }
+            }
+        }
+
+        if !r.transcript.is_empty() || !r.coach_reply.is_empty() {
+            div { class: "card",
+                div { class: "row space-between",
+                    div { class: "section-title", "Reading Feedback" }
+                    if let Some(sc) = r.pronunciation.as_ref().and_then(|pr| pr.score) {
+                        span { class: "{score_badge_class(sc)}", "Score {sc}" }
+                    }
+                }
+                if !r.transcript.is_empty() {
+                    div { class: "muted", "Heard: {r.transcript}" }
+                }
+                if !r.coach_reply.is_empty() {
+                    div { "{r.coach_reply}" }
+                }
+                if !r.coach_tip.is_empty() {
+                    div { class: "tip-box", "{r.coach_tip}" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn TranslatorView(mut state: AppState) -> Element {
+    let t = state.translator.read().clone();
+    let recording = *state.recording_target.read() == Some(RecordingTarget::Translator);
+    let dir_label = if t.direction == "ja_to_en" {
+        "JA → EN"
+    } else {
+        "EN → JA"
+    };
+
+    rsx! {
+        div { class: "card",
+            div { class: "row-wrap space-between",
+                button {
+                    class: "btn",
+                    onclick: move |_| state.translator.write().toggle_direction(),
+                    "{dir_label}"
+                }
+                button {
+                    class: if t.listening_only { "filter-pill active" } else { "filter-pill" },
+                    onclick: move |_| state.translator.write().toggle_listening_only(),
+                    if t.listening_only { "Listening Interpreter" } else { "Sight Translation" }
+                }
+                button {
+                    class: "btn btn-primary",
+                    disabled: t.generating,
+                    onclick: move |_| state.generate_translation_prompt(),
+                    if t.generating { "Loading..." } else { "New Prompt" }
+                }
+            }
+        }
+
+        if let Some(err) = &t.error {
+            div { class: "error-banner", "{err}" }
+        }
+
+        if let Some(p) = &t.prompt {
+            div { class: "card",
+                div { class: "section-title",
+                    if p.direction == "ja_to_en" { "Translate to English" } else { "Translate to Japanese" }
+                }
+                if t.listening_only {
+                    div { class: "info-banner",
+                        "Listening Interpreter Mode — source text is hidden. Tap Play Audio and interpret aloud."
+                    }
+                } else {
+                    div { class: "jp-large", "{p.source_text}" }
+                }
+
+                div { class: "row",
+                    button {
+                        class: "btn",
+                        onclick: move |_| {
+                            let pr = state.translator.read().prompt.clone();
+                            if let Some(pr) = pr {
+                                if !pr.audio_wav_b64.is_empty() {
+                                    state.play_b64(&pr.audio_wav_b64);
+                                } else {
+                                    state.play_tts(pr.source_text, None, 0.92);
+                                }
+                            }
+                        },
+                        "Play Audio"
+                    }
+                    button {
+                        class: if recording { "btn btn-recording flex-1" } else { "btn btn-primary flex-1" },
+                        disabled: t.pending,
+                        onclick: move |_| state.toggle_record(RecordingTarget::Translator),
+                        if recording { "Stop & Grade" } else if t.pending { "Grading..." } else { "Speak Translation" }
+                    }
+                }
+            }
+        }
+
+        if t.grade.is_some() || !t.transcript.is_empty() || !t.coach_reply.is_empty() {
+            div { class: "card",
+                div { class: "section-title", "Translation Scorecard" }
+                if let Some(g) = &t.grade {
+                    div { class: "scorecard-grid",
+                        div { class: "scorecard-cell",
+                            div { class: "scorecard-num", "{g.accuracy}" }
+                            div { class: "muted", "Accuracy" }
+                        }
+                        div { class: "scorecard-cell",
+                            div { class: "scorecard-num", "{g.naturalness}" }
+                            div { class: "muted", "Naturalness" }
+                        }
+                    }
+                    if !g.better_translation.is_empty() {
+                        div { class: "card-subtle",
+                            div { class: "section-title", "Better Translation" }
+                            div { "{g.better_translation}" }
+                        }
+                    }
+                    if !g.missing_nuances.is_empty() {
+                        div { class: "muted",
+                            "Missing nuances: {g.missing_nuances.join(\", \")}"
+                        }
+                    }
+                }
+                if !t.transcript.is_empty() {
+                    div { class: "muted", "You said: {t.transcript}" }
+                }
+                if let Some(p) = &t.prompt {
+                    if !p.reference_translation.is_empty() {
+                        div { class: "muted", "Reference: {p.reference_translation}" }
+                    }
+                }
+                if !t.coach_reply.is_empty() {
+                    div { "{t.coach_reply}" }
+                }
+                if !t.coach_tip.is_empty() {
+                    div { class: "tip-box", "{t.coach_tip}" }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Vocab & SRS View
+// ---------------------------------------------------------------------------
+
+#[component]
+pub fn VocabView(mut state: AppState) -> Element {
+    let v = state.vocab.read().clone();
+
+    if v.review_mode {
+        if let Some(card) = v.current_review_card().cloned() {
+            let word_for_audio = card.word.clone();
+            let word_again = card.word.clone();
+            let word_hard = card.word.clone();
+            let word_good = card.word.clone();
+            let word_easy = card.word.clone();
+
+            return rsx! {
+                div { class: "main-content",
+                    div { class: "row space-between",
+                        div { class: "section-title",
+                            "SRS Review ({v.review_index + 1} / {v.review_queue.len()})"
+                        }
+                        button {
+                            class: "btn btn-sm",
+                            onclick: move |_| state.vocab.write().review_mode = false,
+                            "Exit Review"
+                        }
+                    }
+
+                    div { class: "card",
+                        if v.prompt_style == "produce_ja" {
+                            div { class: "jp-xl", "{card.meaning}" }
+                        } else {
+                            div { class: "jp-xl", "{card.word}" }
+                        }
+                        div { class: "row",
+                            button {
+                                class: "btn btn-sm",
+                                onclick: move |_| state.play_tts(word_for_audio.clone(), None, 0.90),
+                                "Hear"
+                            }
+                            if !card.level.is_empty() {
+                                span { class: "tool-badge", "{card.level}" }
+                            }
+                        }
+
+                        if !v.reveal_answer {
+                            button {
+                                class: "btn btn-primary",
+                                onclick: move |_| state.vocab.write().reveal_answer = true,
+                                "Reveal Answer"
+                            }
+                        } else {
+                            div { class: "card-subtle",
+                                RubyText {
+                                    text: card.word.clone(),
+                                    reading: card.reading.clone(),
+                                    class_name: Some("jp-large".to_owned()),
+                                }
+                                if !card.romaji.is_empty() {
+                                    div { class: "muted", "{card.romaji}" }
+                                }
+                                div { style: "margin-top: 6px;", strong { "{card.meaning}" } }
+                                if !card.example.is_empty() {
+                                    div { style: "margin-top: 8px;",
+                                        RubyText {
+                                            text: card.example.clone(),
+                                            reading: card.example_reading.clone(),
+                                            class_name: None,
+                                        }
+                                    }
+                                }
+                            }
+
+                            div { class: "srs-grid",
+                                button {
+                                    class: "btn btn-danger",
+                                    onclick: move |_| state.grade_vocab_card(word_again.clone(), "again"),
+                                    "Again"
+                                }
+                                button {
+                                    class: "btn btn-warn",
+                                    onclick: move |_| state.grade_vocab_card(word_hard.clone(), "hard"),
+                                    "Hard"
+                                }
+                                button {
+                                    class: "btn btn-good",
+                                    onclick: move |_| state.grade_vocab_card(word_good.clone(), "good"),
+                                    "Good"
+                                }
+                                button {
+                                    class: "btn btn-primary",
+                                    onclick: move |_| state.grade_vocab_card(word_easy.clone(), "easy"),
+                                    "Easy"
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    }
+
+    let filters = ["all", "due", "new", "learning", "mastered"];
+
+    rsx! {
+        div { class: "main-content",
+            div { class: "card",
+                div { class: "row space-between",
+                    div {
+                        div { class: "section-title", "Vocabulary Deck" }
+                        div { class: "muted",
+                            "{v.counts.total} total • {v.counts.due} due • {v.counts.mastered} mastered"
+                        }
+                    }
+                    button {
+                        class: "btn btn-primary",
+                        onclick: move |_| state.start_vocab_review(),
+                        "Review ({v.counts.due})"
+                    }
+                }
+
+                div { class: "row",
+                    input {
+                        class: "input flex-1",
+                        placeholder: "Search word, reading, meaning...",
+                        value: "{v.search_query}",
+                        oninput: move |e| state.vocab.write().search_query = e.value(),
+                        onkeydown: move |e| {
+                            if e.key() == Key::Enter {
+                                state.refresh_vocab();
+                            }
+                        },
+                    }
+                    button {
+                        class: "btn",
+                        onclick: move |_| state.refresh_vocab(),
+                        "Search"
+                    }
+                }
+
+                div { class: "pill-row",
+                    for f in filters {
+                        button {
+                            class: if v.filter_status == f { "filter-pill active" } else { "filter-pill" },
+                            onclick: move |_| {
+                                state.vocab.write().filter_status = f.to_owned();
+                                state.refresh_vocab();
+                            },
+                            "{f}"
+                        }
+                    }
+                }
+            }
+
+            if let Some(err) = &v.error {
+                div { class: "error-banner", "{err}" }
+            }
+
+            if v.loading {
+                div { class: "muted", "Loading vocabulary..." }
+            }
+
+            for card in v.cards.iter() {
+                {
+                    let word = card.word.clone();
+                    let reading = card.reading.clone();
+                    let word_tts = card.word.clone();
+                    rsx! {
+                        div { key: "vocab-{card.id}-{card.word}", class: "card",
+                            div { class: "row space-between",
+                                RubyText {
+                                    text: word,
+                                    reading: reading,
+                                    class_name: Some("jp-large".to_owned()),
+                                }
+                                div { class: "row",
+                                    if !card.level.is_empty() {
+                                        span { class: "tool-badge", "{card.level}" }
+                                    }
+                                    button {
+                                        class: "btn btn-sm",
+                                        onclick: move |_| state.play_tts(word_tts.clone(), None, 0.90),
+                                        "Hear"
+                                    }
+                                }
+                            }
+                            div { "{card.meaning}" }
+                            if !card.example.is_empty() {
+                                div { class: "muted", "{card.example}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Modal Sheets (Sessions, Scenarios, Progress, Settings)
+// ---------------------------------------------------------------------------
+
+#[component]
+pub fn ModalSheet(mut state: AppState) -> Element {
+    let Some(ov) = *state.overlay.read() else {
+        return rsx! {};
+    };
+
+    let title = match ov {
+        Overlay::Sessions => "Sessions",
+        Overlay::Scenarios => "Roleplay Scenarios",
+        Overlay::Progress => "Learner Progress",
+        Overlay::Settings => "Settings",
+    };
+
+    rsx! {
+        div {
+            class: "modal-backdrop",
+            onclick: move |_| state.overlay.set(None),
+            div {
+                class: "modal-sheet",
+                onclick: move |e| e.stop_propagation(),
+                div { class: "modal-header",
+                    span { class: "modal-title", "{title}" }
+                    button {
+                        class: "btn btn-sm",
+                        onclick: move |_| state.overlay.set(None),
+                        "Close"
+                    }
+                }
+                div { class: "modal-body",
+                    match ov {
+                        Overlay::Sessions => rsx! { SessionsModal { state } },
+                        Overlay::Scenarios => rsx! { ScenariosModal { state } },
+                        Overlay::Progress => rsx! { ProgressModal { state } },
+                        Overlay::Settings => rsx! { SettingsModal { state } },
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn SessionsModal(mut state: AppState) -> Element {
+    let sessions = state.sessions.read().clone();
+    let active_id = state.active_session_id.read().clone();
+
+    rsx! {
+        button {
+            class: "btn btn-primary",
+            onclick: move |_| state.create_session("Free chat".to_owned(), None),
+            "+ New Free Chat"
+        }
+
+        if sessions.is_empty() {
+            div { class: "muted", "No saved sessions yet." }
+        }
+
+        for s in sessions {
+            {
+                let is_active = active_id.as_deref() == Some(s.id.as_str());
+                let sid_open = s.id.clone();
+                let sid_del = s.id.clone();
+                rsx! {
+                    div { key: "sess-{s.id}", class: "card",
+                        div { class: "row space-between",
+                            div { class: "flex-1",
+                                strong { "{s.title}" }
+                                div { class: "muted", "{s.mode} • {s.message_count} messages" }
+                            }
+                            button {
+                                class: if is_active { "btn btn-sm btn-good" } else { "btn btn-sm" },
+                                onclick: move |_| {
+                                    state.load_session(sid_open.clone());
+                                    state.overlay.set(None);
+                                    state.tab.set(TabMode::Chat);
+                                },
+                                if is_active { "Active" } else { "Open" }
+                            }
+                            button {
+                                class: "btn btn-sm btn-danger",
+                                onclick: move |_| state.delete_session(sid_del.clone()),
+                                "Del"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ScenariosModal(mut state: AppState) -> Element {
+    let mut filter_level = use_signal(|| "All".to_owned());
+    let mut query = use_signal(String::new);
+    let scenarios = state.scenarios.read().clone();
+    let tiers = state.active_tiers();
+
+    let cur_level = filter_level.read().clone();
+    let cur_q = query.read().to_lowercase();
+
+    let filtered: Vec<Scenario> = scenarios
+        .into_iter()
+        .filter(|s| cur_level == "All" || s.level.eq_ignore_ascii_case(&cur_level))
+        .filter(|s| {
+            cur_q.is_empty()
+                || s.title_ja.to_lowercase().contains(&cur_q)
+                || s.en.to_lowercase().contains(&cur_q)
+                || s.goal.to_lowercase().contains(&cur_q)
+        })
+        .collect();
+
+    rsx! {
+        input {
+            class: "input",
+            placeholder: "Filter scenarios...",
+            value: "{query}",
+            oninput: move |e| query.set(e.value()),
+        }
+        div { class: "pill-row",
+            button {
+                class: if cur_level == "All" { "filter-pill active" } else { "filter-pill" },
+                onclick: move |_| filter_level.set("All".to_owned()),
+                "All"
+            }
+            for lvl in tiers {
+                {
+                    let lvl_click = lvl.clone();
+                    rsx! {
+                        button {
+                            class: if cur_level == lvl { "filter-pill active" } else { "filter-pill" },
+                            onclick: move |_| filter_level.set(lvl_click.clone()),
+                            "{lvl}"
+                        }
+                    }
+                }
+            }
+        }
+
+        button {
+            class: "btn",
+            onclick: move |_| state.create_session("Free chat".to_owned(), None),
+            "Free Talk (No Scenario)"
+        }
+
+        for sc in filtered {
+            {
+                let sc_pick = sc.clone();
+                let title = if sc.title_ja.is_empty() {
+                    sc.en.clone()
+                } else {
+                    sc.title_ja.clone()
+                };
+                rsx! {
+                    div { key: "sc-{sc.id}-{sc.en}", class: "card",
+                        div { class: "row space-between",
+                            strong { "{title}" }
+                            span { class: "tool-badge", "{sc.level}" }
+                        }
+                        div { class: "muted", "{sc.en}" }
+                        if !sc.goal.is_empty() {
+                            div { class: "muted", "Goal: {sc.goal}" }
+                        }
+                        button {
+                            class: "btn btn-primary btn-sm",
+                            onclick: move |_| {
+                                let t = if sc_pick.title_ja.is_empty() {
+                                    sc_pick.en.clone()
+                                } else {
+                                    sc_pick.title_ja.clone()
+                                };
+                                state.create_session(t, Some(sc_pick.clone()));
+                            },
+                            "Start Roleplay"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ProgressModal(mut state: AppState) -> Element {
+    let prog = state.progress.read().clone();
+    let cur_level = state.settings.read().level.clone();
+    let tiers = state.active_tiers();
+
+    rsx! {
+        div { class: "card",
+            div { class: "section-title", "Target Level" }
+            div { class: "pill-row",
+                for lvl in tiers {
+                    {
+                        let lvl_click = lvl.clone();
+                        rsx! {
+                            button {
+                                class: if cur_level == lvl { "filter-pill active" } else { "filter-pill" },
+                                onclick: move |_| state.set_level(lvl_click.clone()),
+                                "{lvl}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(p) = prog {
+            div { class: "card",
+                div { class: "section-title", "Vocabulary Stats" }
+                div { class: "scorecard-grid",
+                    div { class: "scorecard-cell",
+                        div { class: "scorecard-num", "{p.vocab.total}" }
+                        div { class: "muted", "Total" }
+                    }
+                    div { class: "scorecard-cell",
+                        div { class: "scorecard-num", "{p.vocab.due}" }
+                        div { class: "muted", "Due" }
+                    }
+                    div { class: "scorecard-cell",
+                        div { class: "scorecard-num", "{p.vocab.learning}" }
+                        div { class: "muted", "Learning" }
+                    }
+                    div { class: "scorecard-cell",
+                        div { class: "scorecard-num", "{p.vocab.mastered}" }
+                        div { class: "muted", "Mastered" }
+                    }
+                }
+            }
+
+            div { class: "section-title", "Active Weak Spots" }
+            {
+                let active: Vec<_> = p.errors.iter().filter(|e| !e.resolved).cloned().collect();
+                let resolved: Vec<_> = p.errors.iter().filter(|e| e.resolved).cloned().collect();
+                rsx! {
+                    if active.is_empty() {
+                        div { class: "muted", "No active error patterns logged yet." }
+                    }
+                    for err in active {
+                        {
+                            let pat = err.pattern.clone();
+                            rsx! {
+                                div { key: "err-a-{err.id}-{err.pattern}", class: "card",
+                                    div { class: "row space-between",
+                                        strong { "{err.pattern}" }
+                                        span { class: "tool-badge", "{err.category} ×{err.count}" }
+                                    }
+                                    if !err.last_example.is_empty() {
+                                        div { class: "muted", "Example: {err.last_example}" }
+                                    }
+                                    if !err.note.is_empty() {
+                                        div { class: "muted", "{err.note}" }
+                                    }
+                                    button {
+                                        class: "btn btn-sm btn-good",
+                                        onclick: move |_| state.resolve_error_pattern(pat.clone()),
+                                        "Mark Resolved"
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if !resolved.is_empty() {
+                        div { class: "section-title", "Resolved ({resolved.len()})" }
+                        for err in resolved {
+                            div { key: "err-r-{err.id}-{err.pattern}", class: "card-subtle",
+                                div { class: "row space-between",
+                                    span { "{err.pattern}" }
+                                    span { class: "muted", "{err.category}" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            div { class: "muted", "Loading progress..." }
+        }
+    }
+}
+
+#[component]
+fn SettingsModal(mut state: AppState) -> Element {
+    let init_s = state.settings.read().clone();
+    let init_llm = state.llm_config.read().clone();
+    let init_tts = state.tts_config.read().clone();
+
+    let mut server_url = use_signal(move || init_s.server_url);
+    let mut api_token = use_signal(move || init_s.api_token);
+    let mut voice = use_signal(move || init_s.voice);
+    let mut autoplay = use_signal(move || init_s.autoplay);
+
+    let mut llm_preset = use_signal(move || init_llm.preset);
+    let mut llm_base_url = use_signal(move || init_llm.base_url);
+    let mut llm_model = use_signal(move || init_llm.model);
+    let mut llm_api_key = use_signal(String::new);
+
+    let mut tts_backend = use_signal(move || {
+        if init_tts.backend.is_empty() {
+            "kokoro".to_owned()
+        } else {
+            init_tts.backend
+        }
+    });
+    let mut tts_base_url = use_signal(move || init_tts.base_url);
+    let mut tts_model = use_signal(move || init_tts.model);
+    let mut tts_voice = use_signal(move || init_tts.voice);
+    let mut tts_api_key = use_signal(String::new);
+
+    let presets_map = state.llm_config.read().presets.clone();
+    let has_key = state.llm_config.read().has_api_key;
+    let tts_backends_map = state.tts_config.read().backends.clone();
+    let tts_has_key = state.tts_config.read().has_api_key;
+    let packs = state.packs.read().clone();
+    let cur_source_lang = state.source_lang.read().clone();
+    let cur_target_lang = state.target_lang.read().clone();
+    let voices = state.active_voices();
+
+    rsx! {
+        div { class: "card",
+            div { class: "section-title", "Server & Audio" }
+
+            label { class: "field-label", "Server URL" }
+            input {
+                class: "input",
+                value: "{server_url}",
+                placeholder: "http://192.168.1.10:8765",
+                oninput: move |e| server_url.set(e.value()),
+            }
+
+            label { class: "field-label", "API Bearer Token (optional)" }
+            input {
+                class: "input",
+                r#type: "password",
+                value: "{api_token}",
+                placeholder: "Bearer token",
+                oninput: move |e| api_token.set(e.value()),
+            }
+
+            label { class: "field-label", "Tutor Voice" }
+            div { class: "pill-row",
+                for (id, label) in voices {
+                    {
+                        let id_click = id.clone();
+                        rsx! {
+                            button {
+                                class: if *voice.read() == id { "filter-pill active" } else { "filter-pill" },
+                                onclick: move |_| voice.set(id_click.clone()),
+                                "{label}"
+                            }
+                        }
+                    }
+                }
+            }
+
+            div { class: "row space-between",
+                span { "Autoplay Tutor Audio" }
+                button {
+                    class: if *autoplay.read() { "filter-pill active" } else { "filter-pill" },
+                    onclick: move |_| {
+                        let cur = *autoplay.read();
+                        autoplay.set(!cur);
+                    },
+                    if *autoplay.read() { "On" } else { "Off" }
+                }
+            }
+
+            button {
+                class: "btn btn-primary",
+                onclick: move |_| {
+                    {
+                        let mut s = state.settings.write();
+                        s.server_url = server_url.read().trim().to_owned();
+                        s.api_token = api_token.read().trim().to_owned();
+                        s.voice = voice.read().clone();
+                        s.autoplay = *autoplay.read();
+                        let _ = save_settings(&s);
+                    }
+                    state.status_notice.set(Some("Connection settings saved.".to_owned()));
+                    state.bootstrap();
+                },
+                "Save Connection Settings"
+            }
+        }
+
+        div { class: "card",
+            div { class: "section-title", "Language Pair" }
+            if packs.is_empty() {
+                div { class: "muted", "Connect to the server to load language packs." }
+            } else {
+                div { class: "muted",
+                    "Source ({cur_source_lang.to_uppercase()}) → Target ({cur_target_lang.to_uppercase()})"
+                }
+                label { class: "field-label", "Native / Source Language" }
+                div { class: "pill-row",
+                    for pack in packs.iter() {
+                        {
+                            let code = pack.code.clone();
+                            let tgt = cur_target_lang.clone();
+                            let label = if pack.english_name.is_empty() {
+                                pack.code.to_uppercase()
+                            } else {
+                                format!("{} ({})", pack.english_name, pack.code)
+                            };
+                            rsx! {
+                                button {
+                                    key: "src-{pack.code}",
+                                    class: if cur_source_lang == pack.code { "filter-pill active" } else { "filter-pill" },
+                                    onclick: move |_| state.set_language_pair(code.clone(), tgt.clone()),
+                                    "{label}"
+                                }
+                            }
+                        }
+                    }
+                }
+
+                label { class: "field-label", "Learning / Target Language" }
+                div { class: "pill-row",
+                    for pack in packs.iter() {
+                        {
+                            let src = cur_source_lang.clone();
+                            let code = pack.code.clone();
+                            let label = if pack.native_name.is_empty() {
+                                pack.english_name.clone()
+                            } else {
+                                format!("{} · {}", pack.native_name, pack.english_name)
+                            };
+                            rsx! {
+                                button {
+                                    key: "tgt-{pack.code}",
+                                    class: if cur_target_lang == pack.code { "filter-pill active" } else { "filter-pill" },
+                                    onclick: move |_| state.set_language_pair(src.clone(), code.clone()),
+                                    "{label}"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        div { class: "card",
+            div { class: "section-title", "TTS Backend (/api/config/tts)" }
+
+            div { class: "pill-row",
+                for (key, label) in TTS_BACKEND_ORDER {
+                    {
+                        let b_map = tts_backends_map.clone();
+                        rsx! {
+                            button {
+                                class: if *tts_backend.read() == key { "filter-pill active" } else { "filter-pill" },
+                                onclick: move |_| {
+                                    tts_backend.set(key.to_owned());
+                                    if let Some(meta) = b_map.get(key) {
+                                        tts_base_url.set(meta.default_url.clone());
+                                        if !meta.default_model.is_empty() {
+                                            tts_model.set(meta.default_model.clone());
+                                        }
+                                        if !meta.default_voice.is_empty() {
+                                            tts_voice.set(meta.default_voice.clone());
+                                        }
+                                    }
+                                },
+                                "{label}"
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let Some(meta) = tts_backends_map.get(tts_backend.read().as_str()) {
+                if !meta.notes.is_empty() {
+                    div { class: "muted", "{meta.notes}" }
+                }
+            }
+
+            label { class: "field-label", "TTS Base URL" }
+            input {
+                class: "input",
+                value: "{tts_base_url}",
+                placeholder: "http://127.0.0.1:8880/v1 (blank for local Kokoro)",
+                oninput: move |e| tts_base_url.set(e.value()),
+            }
+
+            label { class: "field-label", "TTS Model" }
+            input {
+                class: "input",
+                value: "{tts_model}",
+                placeholder: "hexgrad/Kokoro-82M",
+                oninput: move |e| tts_model.set(e.value()),
+            }
+
+            label { class: "field-label", "TTS Voice" }
+            input {
+                class: "input",
+                value: "{tts_voice}",
+                placeholder: "jf_alpha",
+                oninput: move |e| tts_voice.set(e.value()),
+            }
+
+            label { class: "field-label",
+                if tts_has_key { "TTS API Key (leave blank to keep existing)" } else { "TTS API Key (optional)" }
+            }
+            input {
+                class: "input",
+                r#type: "password",
+                value: "{tts_api_key}",
+                placeholder: "sk-...",
+                oninput: move |e| tts_api_key.set(e.value()),
+            }
+
+            button {
+                class: "btn btn-primary",
+                onclick: move |_| {
+                    let key_opt = {
+                        let k = tts_api_key.read().trim().to_owned();
+                        if k.is_empty() { None } else { Some(k) }
+                    };
+                    state.save_tts_config(
+                        tts_backend.read().clone(),
+                        tts_base_url.read().trim().to_owned(),
+                        tts_model.read().trim().to_owned(),
+                        tts_voice.read().trim().to_owned(),
+                        key_opt,
+                    );
+                    tts_api_key.set(String::new());
+                },
+                "Save TTS Config"
+            }
+        }
+
+        div { class: "card",
+            div { class: "section-title", "BYO-LLM Backend (/api/config/llm)" }
+
+            div { class: "pill-row",
+                for (key, label) in LLM_PRESET_ORDER {
+                    {
+                        let p_map = presets_map.clone();
+                        rsx! {
+                            button {
+                                class: if *llm_preset.read() == key { "filter-pill active" } else { "filter-pill" },
+                                onclick: move |_| {
+                                    llm_preset.set(key.to_owned());
+                                    if let Some(p) = p_map.get(key) {
+                                        if !p.base_url.is_empty() {
+                                            llm_base_url.set(p.base_url.clone());
+                                        }
+                                        if !p.model.is_empty() {
+                                            llm_model.set(p.model.clone());
+                                        }
+                                    }
+                                },
+                                "{label}"
+                            }
+                        }
+                    }
+                }
+            }
+
+            label { class: "field-label", "LLM Base URL" }
+            input {
+                class: "input",
+                value: "{llm_base_url}",
+                placeholder: "http://127.0.0.1:8088/v1",
+                oninput: move |e| llm_base_url.set(e.value()),
+            }
+
+            label { class: "field-label", "Model" }
+            input {
+                class: "input",
+                value: "{llm_model}",
+                placeholder: "kotoba",
+                oninput: move |e| llm_model.set(e.value()),
+            }
+
+            label { class: "field-label",
+                if has_key { "API Key (leave blank to keep existing)" } else { "API Key" }
+            }
+            input {
+                class: "input",
+                r#type: "password",
+                value: "{llm_api_key}",
+                placeholder: "sk-...",
+                oninput: move |e| llm_api_key.set(e.value()),
+            }
+
+            button {
+                class: "btn btn-primary",
+                onclick: move |_| {
+                    let key_opt = {
+                        let k = llm_api_key.read().trim().to_owned();
+                        if k.is_empty() { None } else { Some(k) }
+                    };
+                    state.save_llm_config(
+                        llm_preset.read().clone(),
+                        llm_base_url.read().trim().to_owned(),
+                        llm_model.read().trim().to_owned(),
+                        key_opt,
+                    );
+                    llm_api_key.set(String::new());
+                },
+                "Save LLM Config"
+            }
+        }
+    }
+}

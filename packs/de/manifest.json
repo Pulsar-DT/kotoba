@@ -1,0 +1,23 @@
+{
+  "code": "de",
+  "native_name": "Deutsch",
+  "english_name": "German",
+  "script": "latin",
+  "rtl": false,
+  "whisper_lang": "de",
+  "tts_lang_code": "d",
+  "tts_voices": [
+    "de_default"
+  ],
+  "tiers": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "default_tier": "A1",
+  "annotator": "none",
+  "dictionary": "deck_only"
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "Al bar",
+    "en": "Ordering espresso and pastry at an Italian bar",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "barista",
+    "learner_role": "customer",
+    "goal": "greet the barista, order an espresso or cappuccino with a cornetto at the counter, and ask how much it costs",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "Al mercato",
+    "en": "Shopping for fresh produce at an outdoor market",
+    "level": "A1",
+    "register": "casual",
+    "tutor_role": "market vendor",
+    "learner_role": "shopper",
+    "goal": "ask what is fresh today, request half a kilo of fruit or tomatoes, and pay",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "In stazione",
+    "en": "Buying a train ticket and checking the platform",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "ticket agent",
+    "learner_role": "traveler",
+    "goal": "buy a train ticket, confirm the departure time and platform (binario), and ask whether a transfer is needed",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "In trattoria",
+    "en": "Dining at a neighborhood trattoria",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "waiter",
+    "learner_role": "diner",
+    "goal": "ask for a table, inquire about daily specials and dietary preferences, order a first and second course, and request the bill",
+    "adult": false
+  }
+]

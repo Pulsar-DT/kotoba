@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "À la boulangerie",
+    "en": "Buying bread and pastries at a bakery",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "baker / counter clerk",
+    "learner_role": "customer",
+    "goal": "greet the baker politely, order a traditional baguette and two croissants, and pay",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "En terrasse au café",
+    "en": "Ordering on a café terrace",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "café waiter",
+    "learner_role": "customer",
+    "goal": "ask for a table outside, order a café crème and a glass of sparkling water, and ask for l'addition",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "Au guichet du métro",
+    "en": "Buying a metro ticket",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "metro ticket agent",
+    "learner_role": "traveler",
+    "goal": "buy a metro pass or tickets and ask which line and direction to take to reach the Louvre",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "À la pharmacie",
+    "en": "Visiting a French pharmacy",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "pharmacist",
+    "learner_role": "customer",
+    "goal": "explain a headache and mild seasonal allergies, ask for an over-the-counter remedy, and check dosage",
+    "adult": false
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "gender_der_die_das",
+    "name": "Grammatical gender & article agreement (der / die / das)",
+    "description": "Using the wrong definite or indefinite article (der, die, das, ein, eine) or failing to match noun gender."
+  },
+  {
+    "id": "case_akkusativ_dativ",
+    "name": "Nominative, accusative & dative case",
+    "description": "Incorrect case endings on articles, pronouns, or adjectives after transitive verbs, dative verbs (helfen, gefallen), or prepositions (mit, für, in/an/auf)."
+  },
+  {
+    "id": "case_genitiv",
+    "name": "Genitive case & possession",
+    "description": "Errors in genitive article/noun endings (des/der + -(e)s) or prepositions taking the genitive (wegen, während, trotz)."
+  },
+  {
+    "id": "verb_second_v2",
+    "name": "Verb-second (V2) word order",
+    "description": "Placing the conjugated verb in third position instead of second after a fronted time, place, or object phrase (e.g. 'Heute gehe ich...', not 'Heute ich gehe...')."
+  },
+  {
+    "id": "subordinate_verb_final",
+    "name": "Subordinate clause verb-final order",
+    "description": "Failing to send the conjugated verb to the very end of a subordinate clause introduced by weil, dass, obwohl, wenn, or ob."
+  },
+  {
+    "id": "separable_verbs",
+    "name": "Separable & inseparable prefix verbs",
+    "description": "Keeping a separable prefix attached in a V2 main clause (e.g. aufstehen, anrufen, einkaufen) or misplacing ge- in the past participle (aufgestanden vs. verstanden)."
+  },
+  {
+    "id": "modal_verbs",
+    "name": "Modal verbs & sentence bracket (Satzklammer)",
+    "description": "Errors in modal conjugation (kann, muss, möchte, darf, soll) or failing to place the dependent infinitive at the end of the clause."
+  },
+  {
+    "id": "du_sie_register",
+    "name": "Du / ihr vs. Sie register",
+    "description": "Mismatch between informal (du/ihr) and formal (Sie) pronouns, possessives (dein/Ihr), or verb endings for the social context."
+  },
+  {
+    "id": "vocab_choice",
+    "name": "Vocabulary choice & false friends",
+    "description": "Unnatural phrasing or English-German false cognates (e.g. bekommen vs. werden, aktuell vs. eigentlich, Gift vs. Geschenk)."
+  },
+  {
+    "id": "custom",
+    "name": "Other grammar note",
+    "description": "Any concrete German grammar or usage issue not covered by the canonical categories above."
+  }
+]

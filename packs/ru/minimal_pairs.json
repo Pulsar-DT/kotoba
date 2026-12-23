@@ -1,0 +1,128 @@
+[
+  {
+    "id": "ru_mat_matj",
+    "contrast": "palatalization_hard_soft",
+    "pattern": "palatalization_hard_soft",
+    "a": {
+      "text": "мат",
+      "reading": "mat",
+      "ipa": "mat",
+      "meaning": "checkmate / mat / profanity"
+    },
+    "b": {
+      "text": "мать",
+      "reading": "mat'",
+      "ipa": "matʲ",
+      "meaning": "mother"
+    },
+    "note": "Release the final /t/ plainly for мат, and press the tongue blade against the hard palate simultaneously on /tʲ/ for мать."
+  },
+  {
+    "id": "ru_brat_bratj",
+    "contrast": "palatalization_hard_soft",
+    "pattern": "palatalization_hard_soft",
+    "a": {
+      "text": "брат",
+      "reading": "brat",
+      "ipa": "brat",
+      "meaning": "brother"
+    },
+    "b": {
+      "text": "брать",
+      "reading": "brat'",
+      "ipa": "bratʲ",
+      "meaning": "to take"
+    },
+    "note": "Softening the final -ть turns the noun брат ('brother') into the infinitive verb брать ('to take')."
+  },
+  {
+    "id": "ru_byl_bil",
+    "contrast": "yery_vowel",
+    "pattern": "yery_vowel_y",
+    "a": {
+      "text": "был",
+      "reading": "byl",
+      "ipa": "bɨl",
+      "meaning": "was (masc.)"
+    },
+    "b": {
+      "text": "бил",
+      "reading": "bil",
+      "ipa": "bʲil",
+      "meaning": "beat / hit (masc. past)"
+    },
+    "note": "Keep б hard and retract the vowel to central /ɨ/ for был; palatalize б to /bʲ/ with high front /i/ for бил."
+  },
+  {
+    "id": "ru_myl_mil",
+    "contrast": "yery_vowel",
+    "pattern": "yery_vowel_y",
+    "a": {
+      "text": "мыл",
+      "reading": "myl",
+      "ipa": "mɨl",
+      "meaning": "washed (masc. past)"
+    },
+    "b": {
+      "text": "мил",
+      "reading": "mil",
+      "ipa": "mʲil",
+      "meaning": "sweet / dear (short adj. masc.)"
+    },
+    "note": "Contrast hard /m/ + retracted /ɨ/ in мыл against soft /mʲ/ + front /i/ in мил."
+  },
+  {
+    "id": "ru_luk_lyuk",
+    "contrast": "palatalization_hard_soft",
+    "pattern": "palatalization_hard_soft",
+    "a": {
+      "text": "лук",
+      "reading": "luk",
+      "ipa": "luk",
+      "meaning": "onion / bow"
+    },
+    "b": {
+      "text": "люк",
+      "reading": "lyuk",
+      "ipa": "lʲuk",
+      "meaning": "hatch / manhole"
+    },
+    "note": "Use a dark, hard /l/ in лук and a palatalized /lʲ/ (not separate 'l + y') gliding into fronted /u/ in люк."
+  },
+  {
+    "id": "ru_zamok_zamok",
+    "contrast": "vowel_reduction_akanie",
+    "pattern": "vowel_reduction_unstressed",
+    "a": {
+      "text": "замóк",
+      "reading": "za-MOK",
+      "ipa": "zɐˈmok",
+      "meaning": "lock"
+    },
+    "b": {
+      "text": "зáмок",
+      "reading": "ZA-mok",
+      "ipa": "ˈzamək",
+      "meaning": "castle"
+    },
+    "note": "Stress shifts both meaning and vowel quality: замóк keeps full /o/ in the second syllable, while зáмок reduces unstressed -ок to [ək]."
+  },
+  {
+    "id": "ru_rod_rot",
+    "contrast": "final_devoicing",
+    "pattern": "final_obstruent_devoicing",
+    "a": {
+      "text": "род",
+      "reading": "rot (gen. ro-da)",
+      "ipa": "rot",
+      "meaning": "kin / genus / grammatical gender"
+    },
+    "b": {
+      "text": "рот",
+      "reading": "rot (gen. rta)",
+      "ipa": "rot",
+      "meaning": "mouth"
+    },
+    "note": "Word-final devoicing neutralizes both род and рот to [rot] in isolation; avoid voicing final -д in род, as the /d/ only surfaces before a vowel (ро́да)."
+  }
+]

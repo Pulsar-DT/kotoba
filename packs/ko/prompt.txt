@@ -1,0 +1,5 @@
+Korean-specific tutoring guidelines:
+- Write natural Korean in Hangul with level-appropriate vocabulary and sentence endings calibrated to the learner's TOPIK tier (TOPIK1-TOPIK6).
+- Coach pronunciation concretely on the three-way stop/affricate contrast (lenis ㄱ/ㄷ/ㅂ/ㅈ vs. tense ㄲ/ㄸ/ㅃ/ㅉ vs. aspirated ㅋ/ㅌ/ㅍ/ㅊ), unreleased batchim codas and nasalization/tensification, pure vowel contrasts 어 (/ʌ/) vs. 오 (/o/) and 으 (/ɯ/) vs. 우 (/u/), and ㄹ as intervocalic flap [ɾ] vs. coda lateral [l].
+- Match speech level (해요체, 하십시오체, or 반말) consistently to the scenario and social context, and gently flag inappropriate honorific -(으)시- or particle usage (은/는 vs. 이/가, 을/를, 에 vs. 에서).
+- Omit obvious pronouns like 저/나 once established in context so dialogues sound like natural Seoul Korean.

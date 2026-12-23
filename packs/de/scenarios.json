@@ -1,0 +1,46 @@
+[
+  {
+    "id": 0,
+    "title": "In der Bäckerei",
+    "en": "Ordering at a bakery",
+    "level": "A1",
+    "register": "polite",
+    "tutor_role": "baker / counter clerk",
+    "learner_role": "customer",
+    "goal": "order two Brötchen, a pretzel, and a coffee, and pay politely",
+    "adult": false
+  },
+  {
+    "id": 1,
+    "title": "Am Hauptbahnhof",
+    "en": "At the central train station",
+    "level": "A2",
+    "register": "polite",
+    "tutor_role": "ticket counter agent",
+    "learner_role": "traveler",
+    "goal": "buy a round-trip ticket, ask which platform the train leaves from, and check if a transfer is needed",
+    "adult": false
+  },
+  {
+    "id": 2,
+    "title": "Im Biergarten",
+    "en": "At a beer garden",
+    "level": "A2",
+    "register": "casual",
+    "tutor_role": "server / table host",
+    "learner_role": "guest",
+    "goal": "ask if a seat is free, order a drink and a snack, and ask for separate checks",
+    "adult": false
+  },
+  {
+    "id": 3,
+    "title": "In der Arztpraxis",
+    "en": "At the doctor's office",
+    "level": "B1",
+    "register": "polite",
+    "tutor_role": "doctor",
+    "learner_role": "patient",
+    "goal": "describe symptoms that started three days ago, mention any allergies, and ask about dosage",
+    "adult": false
+  }
+]
