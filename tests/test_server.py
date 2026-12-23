@@ -324,3 +324,27 @@ def test_wav2vec2_backend_non_ja_transcript_fallback():
     assert rep["lang"] == "es"
     assert rep["score"] is not None and rep["score"] < 100
     assert any(it.get("type") == "dropped_word" for it in rep["issues"])
+
+
+def test_multilang_dictionary_pack_vocab_and_prompt_enrichment(tmp_path):
+    from server.db import KotobaDB
+    from server.dictionary import JapaneseDictionary
+    from server.packs import PackRegistry
+
+    db = KotobaDB(tmp_path / "ml.db")
+    reg = PackRegistry()
+    d = JapaneseDictionary(db, pack_registry=reg)
+
+    # Spanish lookup hits real-corpus frequency_vocab.json
+    res_es = d.lookup("gracias", limit=5, lang="es")
+    assert res_es["lang"] == "es"
+    assert any(e["word"].lower() == "gracias" for e in res_es["entries"])
+
+    # Mandarin lookup hits real-corpus frequency_vocab.json with tone-marked pinyin
+    res_zh = d.lookup("你好", limit=5, lang="zh")
+    assert any(e["word"] == "你好" and e["reading"] for e in res_zh["entries"])
+
+    # Prompt fragment includes register_rules and prosody_benchmarks
+    frag = reg.prompt_fragment_for("en", "es")
+    assert "Register rules" in frag
+    assert "Prosody benchmark" in frag

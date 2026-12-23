@@ -13,10 +13,11 @@ use kotoba_client::helpers::{
     greeting, pron_from_report, session_detail_to_chat_items, teacher_from_value,
 };
 use kotoba_client::models::{
-    ChatItem, ClientAction, LearnerProgress, LlmConfig, Overlay, PackSummary, PracticeSubMode,
-    PronResult, ReadingPassage, Scenario, SessionDetail, SessionSummary, Settings, TabMode,
-    TranslationGrade, TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history,
-    load_settings, save_history, save_settings,
+    ChatItem, ClientAction, LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary,
+    PackVocabItem, PairNote, PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest,
+    Scenario, SessionDetail, SessionSummary, Settings, TabMode, TranslationGrade,
+    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
+    save_history, save_settings,
 };
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
@@ -116,6 +117,7 @@ pub struct AppState {
     // Practice
     pub pron: Signal<PronunciationState>,
     pub pron_custom_input: Signal<String>,
+    pub minimal_pairs: Signal<Vec<MinimalPair>>,
     pub reading: Signal<ReadingState>,
     pub reading_topic_input: Signal<String>,
     pub reading_custom_input: Signal<String>,
@@ -123,9 +125,16 @@ pub struct AppState {
 
     // Vocab
     pub vocab: Signal<VocabState>,
+    pub vocab_show_pack: Signal<bool>,
+    pub pack_vocab: Signal<Vec<PackVocabItem>>,
+    pub pack_vocab_total: Signal<usize>,
+    pub pack_vocab_loading: Signal<bool>,
+    pub pack_vocab_added: Signal<Vec<String>>,
 
     // Progress, Language Packs, LLM & TTS Config
     pub progress: Signal<Option<LearnerProgress>>,
+    pub pair_notes: Signal<Vec<PairNote>>,
+    pub pair_notes_loading: Signal<bool>,
     pub llm_config: Signal<LlmConfig>,
     pub packs: Signal<Vec<PackSummary>>,
     pub source_lang: Signal<String>,
@@ -161,14 +170,22 @@ impl AppState {
 
             pron: use_signal(PronunciationState::default),
             pron_custom_input: use_signal(String::new),
+            minimal_pairs: use_signal(Vec::new),
             reading: use_signal(ReadingState::default),
             reading_topic_input: use_signal(String::new),
             reading_custom_input: use_signal(String::new),
             translator: use_signal(TranslatorState::default),
 
             vocab: use_signal(VocabState::default),
+            vocab_show_pack: use_signal(|| false),
+            pack_vocab: use_signal(Vec::new),
+            pack_vocab_total: use_signal(|| 0),
+            pack_vocab_loading: use_signal(|| false),
+            pack_vocab_added: use_signal(Vec::new),
 
             progress: use_signal(|| None),
+            pair_notes: use_signal(Vec::new),
+            pair_notes_loading: use_signal(|| false),
             llm_config: use_signal(LlmConfig::default),
             packs: use_signal(Vec::new),
             source_lang: use_signal(|| "en".to_owned()),
@@ -235,6 +252,8 @@ impl AppState {
         self.refresh_sessions(true);
         self.refresh_vocab();
         self.refresh_progress();
+        self.refresh_pair_notes();
+        self.refresh_minimal_pairs();
         self.refresh_llm_config();
     }
 
@@ -286,6 +305,7 @@ impl AppState {
                     state.target_lang.set(resp.target_lang);
                 }
                 state.packs.set(resp.packs);
+                state.refresh_minimal_pairs();
             }
         });
     }
@@ -331,6 +351,12 @@ impl AppState {
                     state.refresh_sessions(false);
                     state.refresh_vocab();
                     state.refresh_progress();
+                    state.refresh_pair_notes();
+                    state.refresh_minimal_pairs();
+                    state.pack_vocab_added.set(Vec::new());
+                    if *state.vocab_show_pack.read() {
+                        state.refresh_pack_vocab();
+                    }
                 }
                 Err(e) => state.status_notice.set(Some(e)),
             }
@@ -550,6 +576,118 @@ impl AppState {
             match run_blocking(move || client.post_json(&path, &body, 10)).await {
                 Ok(_) => state.refresh_progress(),
                 Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn refresh_pair_notes(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        self.pair_notes_loading.set(true);
+        spawn(async move {
+            match run_blocking(move || client.get_pair_notes()).await {
+                Ok(resp) => state.pair_notes.set(resp.notes),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.pair_notes_loading.set(false);
+        });
+    }
+
+    pub fn save_pair_note(&mut self, category: String, note: String) {
+        let trimmed = note.trim().to_owned();
+        if trimmed.is_empty() {
+            return;
+        }
+        let mut state = *self;
+        let client = self.client();
+        let req = SavePairNoteRequest {
+            category,
+            note: trimmed,
+            note_id: None,
+        };
+        spawn(async move {
+            match run_blocking(move || client.save_pair_note(&req)).await {
+                Ok(_) => state.refresh_pair_notes(),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn delete_pair_note(&mut self, note_id: i64) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.delete_pair_note(note_id)).await {
+                Ok(()) => state.pair_notes.write().retain(|n| n.id != note_id),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn refresh_minimal_pairs(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        let pack_code = self.target_lang.read().clone();
+        spawn(async move {
+            if let Ok(resp) = run_blocking(move || client.get_minimal_pairs(&pack_code, None)).await {
+                state.minimal_pairs.set(resp.minimal_pairs);
+            }
+        });
+    }
+
+    pub fn refresh_pack_vocab(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        let pack_code = self.target_lang.read().clone();
+        let query = self.vocab.read().search_query.trim().to_owned();
+        self.pack_vocab_loading.set(true);
+        self.vocab.write().error = None;
+        spawn(async move {
+            let res = run_blocking(move || {
+                let q_opt = if query.is_empty() { None } else { Some(query.as_str()) };
+                client.get_pack_vocab(&pack_code, q_opt, None, 40)
+            })
+            .await;
+            match res {
+                Ok(resp) => {
+                    state.pack_vocab.set(resp.items);
+                    state.pack_vocab_total.set(resp.total);
+                }
+                Err(e) => state.vocab.write().error = Some(e),
+            }
+            state.pack_vocab_loading.set(false);
+        });
+    }
+
+    pub fn add_pack_vocab_to_deck(&mut self, item: PackVocabItem) {
+        let mut state = *self;
+        let client = self.client();
+        let word_mark = item.word.clone();
+        spawn(async move {
+            let res = run_blocking(move || {
+                client.add_vocab(
+                    &item.word,
+                    &item.reading,
+                    &item.meaning,
+                    item.example.as_deref().unwrap_or(""),
+                    if item.tier.is_empty() { None } else { Some(item.tier.as_str()) },
+                )
+            })
+            .await;
+            match res {
+                Ok(_) => {
+                    {
+                        let mut added = state.pack_vocab_added.write();
+                        if !added.contains(&word_mark) {
+                            added.push(word_mark.clone());
+                        }
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Added \"{word_mark}\" to your deck.")));
+                    state.refresh_vocab();
+                }
+                Err(e) => state.vocab.write().error = Some(e),
             }
         });
     }

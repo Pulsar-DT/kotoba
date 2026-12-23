@@ -250,6 +250,88 @@ impl Kotoba {
 
         col = col.child(target_card);
 
+        // Compact Minimal Pairs drill strip (up to 6 pairs)
+        if !self.minimal_pairs.is_empty() {
+            let mut mp_box = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(12.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .text_size(px(11.5))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.secondary())
+                        .child("MINIMAL PAIRS · TAP TO DRILL CONTRASTS"),
+                );
+
+            let mut pairs_wrap = div().flex().flex_wrap().gap(px(6.));
+            for (idx, mp) in self.minimal_pairs.iter().take(6).enumerate() {
+                let a_text = mp.a.text.clone();
+                let a_reading = mp.a.reading.clone().unwrap_or_default();
+                let a_label = match &mp.a.gloss {
+                    Some(g) if !g.is_empty() => format!("{} ({g})", mp.a.text),
+                    _ => mp.a.text.clone(),
+                };
+                let b_text = mp.b.text.clone();
+                let b_reading = mp.b.reading.clone().unwrap_or_default();
+                let b_label = match &mp.b.gloss {
+                    Some(g) if !g.is_empty() => format!("{} ({g})", mp.b.text),
+                    _ => mp.b.text.clone(),
+                };
+                let focus_a = mp
+                    .contrast_note
+                    .clone()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| mp.pattern.replace('_', " "));
+                let focus_b = focus_a.clone();
+                let a_active = self.pron.target == mp.a.text;
+                let b_active = self.pron.target == mp.b.text;
+
+                pairs_wrap = pairs_wrap.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(4.))
+                        .p(px(4.))
+                        .rounded(px(12.))
+                        .bg(color(self.look.palette.foreground, 0.05))
+                        .child(self.pill_button(
+                            ("kotoba-mp-a", idx),
+                            a_label,
+                            a_active,
+                            cx,
+                            move |this, _, cx| {
+                                this.pron.set_target(a_text.clone(), a_reading.clone(), String::new());
+                                this.pron.focus_hint = focus_a.clone();
+                                cx.notify();
+                            },
+                        ))
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(self.secondary())
+                                .child("vs"),
+                        )
+                        .child(self.pill_button(
+                            ("kotoba-mp-b", idx),
+                            b_label,
+                            b_active,
+                            cx,
+                            move |this, _, cx| {
+                                this.pron.set_target(b_text.clone(), b_reading.clone(), String::new());
+                                this.pron.focus_hint = focus_b.clone();
+                                cx.notify();
+                            },
+                        )),
+                );
+            }
+            mp_box = mp_box.child(pairs_wrap);
+            col = col.child(mp_box);
+        }
+
         if let Some(err) = &self.pron.error {
             col = col.child(self.practice_error_card(max_w, err));
         }

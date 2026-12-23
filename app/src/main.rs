@@ -33,10 +33,11 @@ use kotoba_client::helpers::{
     pron_from_report, session_detail_to_chat_items, teacher_from_value,
 };
 use kotoba_client::models::{
-    ChatItem, ClientAction, LearnerProgress, LlmConfig, Overlay, PackSummary, PracticeSubMode,
-    PronResult, ReadingPassage, Scenario, SessionDetail, SessionSummary, Settings, TabMode,
-    TeacherMsg, TranslationGrade, TranslationPrompt, TtsConfig, VocabCard, VocabCounts,
-    load_history, load_settings, save_history, save_settings,
+    ChatItem, ClientAction, LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary,
+    PackVocabItem, PairNote, PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest,
+    Scenario, SessionDetail, SessionSummary, Settings, TabMode, TeacherMsg, TranslationGrade,
+    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
+    save_history, save_settings,
 };
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
@@ -83,16 +84,27 @@ pub struct Kotoba {
     // Practice & Vocab states
     pub(crate) pron: PronunciationState,
     pub(crate) pron_custom_input: Entity<TextInput>,
+    pub(crate) minimal_pairs: Vec<MinimalPair>,
+    pub(crate) minimal_pairs_loading: bool,
     pub(crate) reading: ReadingState,
     pub(crate) reading_custom_input: Entity<TextInput>,
     pub(crate) translator: TranslatorState,
     pub(crate) vocab: VocabState,
     pub(crate) vocab_search_input: Entity<TextInput>,
+    pub(crate) vocab_show_pack: bool,
+    pub(crate) pack_vocab: Vec<PackVocabItem>,
+    pub(crate) pack_vocab_total: usize,
+    pub(crate) pack_vocab_loading: bool,
+    pub(crate) pack_vocab_added: Vec<String>,
 
     // Progress & Settings overlays
     pub(crate) progress: Option<LearnerProgress>,
     pub(crate) progress_loading: bool,
     pub(crate) progress_error: Option<String>,
+    pub(crate) pair_notes: Vec<PairNote>,
+    pub(crate) pair_notes_loading: bool,
+    pub(crate) pair_note_input: Entity<TextInput>,
+    pub(crate) pair_note_saving: bool,
 
     pub(crate) settings_url_input: Entity<TextInput>,
     pub(crate) settings_token_input: Entity<TextInput>,
@@ -175,6 +187,8 @@ impl Kotoba {
         let tts_url_input = cx.new(|cx| TextInput::new("TTS URL (optional for local)", &look, 1, cx));
         let tts_model_input = cx.new(|cx| TextInput::new("TTS model", &look, 1, cx));
         let tts_key_input = cx.new(|cx| TextInput::new("Optional TTS API key", &look, 1, cx));
+        let pair_note_input =
+            cx.new(|cx| TextInput::new("Add a personal note for this language pair…", &look, 1, cx));
 
         let sub_chat = cx.subscribe_in(&input, window, |this, _, _: &Submitted, window, cx| {
             this.submit_composer(window, cx);
@@ -185,13 +199,22 @@ impl Kotoba {
             });
         let sub_vocab =
             cx.subscribe_in(&vocab_search_input, window, |this, _, _: &Submitted, _window, cx| {
-                this.refresh_vocab(cx);
+                if this.vocab_show_pack {
+                    this.refresh_pack_vocab(cx);
+                } else {
+                    this.refresh_vocab(cx);
+                }
+            });
+        let sub_pair_note =
+            cx.subscribe_in(&pair_note_input, window, |this, _, _: &Submitted, _window, cx| {
+                this.save_pair_note_from_input(cx);
             });
 
         let mut subs: Vec<Subscription> = insets.into_iter().collect();
         subs.push(sub_chat);
         subs.push(sub_pron);
         subs.push(sub_vocab);
+        subs.push(sub_pair_note);
 
         let mut view = Self {
             look,
@@ -217,14 +240,25 @@ impl Kotoba {
             auto_scroll: true,
             pron: PronunciationState::default(),
             pron_custom_input,
+            minimal_pairs: Vec::new(),
+            minimal_pairs_loading: false,
             reading: ReadingState::default(),
             reading_custom_input,
             translator: TranslatorState::default(),
             vocab: VocabState::default(),
             vocab_search_input,
+            vocab_show_pack: false,
+            pack_vocab: Vec::new(),
+            pack_vocab_total: 0,
+            pack_vocab_loading: false,
+            pack_vocab_added: Vec::new(),
             progress: None,
             progress_loading: false,
             progress_error: None,
+            pair_notes: Vec::new(),
+            pair_notes_loading: false,
+            pair_note_input,
+            pair_note_saving: false,
             settings_url_input,
             settings_token_input,
             settings_error: None,
@@ -262,6 +296,7 @@ impl Kotoba {
         view.refresh_scenarios(cx);
         view.refresh_sessions(cx);
         view.refresh_vocab(cx);
+        view.refresh_minimal_pairs(cx);
         window.focus(&view.focus_handle, cx);
         view
     }
@@ -299,6 +334,7 @@ impl Kotoba {
                     view.tts_url_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     view.tts_model_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     view.tts_key_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.pair_note_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     cx.notify();
                 })
                 .is_err()
@@ -737,6 +773,156 @@ impl Kotoba {
         .detach();
     }
 
+    pub(crate) fn refresh_pair_notes(&mut self, cx: &mut Context<Self>) {
+        self.pair_notes_loading = true;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_pair_notes() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.pair_notes_loading = false;
+                match result {
+                    Ok(resp) => this.pair_notes = resp.notes,
+                    Err(e) => this.progress_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn save_pair_note_from_input(&mut self, cx: &mut Context<Self>) {
+        if self.pair_note_saving {
+            return;
+        }
+        let text = self.pair_note_input.read(cx).text().trim().to_owned();
+        if text.is_empty() {
+            return;
+        }
+        self.pair_note_saving = true;
+        self.progress_error = None;
+        self.pair_note_input.update(cx, |f, cx| f.clear(cx));
+        cx.notify();
+        let client = self.client();
+        let req = SavePairNoteRequest {
+            category: "custom".to_owned(),
+            note: text,
+            note_id: None,
+        };
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.save_pair_note(&req) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.pair_note_saving = false;
+                match result {
+                    Ok(_) => this.refresh_pair_notes(cx),
+                    Err(e) => this.progress_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn delete_pair_note(&mut self, note_id: i64, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.delete_pair_note(note_id) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(()) => this.pair_notes.retain(|n| n.id != note_id),
+                    Err(e) => this.progress_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_minimal_pairs(&mut self, cx: &mut Context<Self>) {
+        self.minimal_pairs_loading = true;
+        let client = self.client();
+        let pack_code = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_minimal_pairs(&pack_code, None) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.minimal_pairs_loading = false;
+                if let Ok(resp) = result {
+                    this.minimal_pairs = resp.minimal_pairs;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_pack_vocab(&mut self, cx: &mut Context<Self>) {
+        self.pack_vocab_loading = true;
+        self.vocab.error = None;
+        let q_raw = self.vocab_search_input.read(cx).text().trim().to_owned();
+        cx.notify();
+        let client = self.client();
+        let pack_code = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let q_opt = if q_raw.is_empty() { None } else { Some(q_raw.as_str()) };
+                    client.get_pack_vocab(&pack_code, q_opt, None, 40)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.pack_vocab_loading = false;
+                match result {
+                    Ok(resp) => {
+                        this.pack_vocab = resp.items;
+                        this.pack_vocab_total = resp.total;
+                    }
+                    Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn add_pack_vocab_to_deck(&mut self, item: PackVocabItem, cx: &mut Context<Self>) {
+        let client = self.client();
+        let word_mark = item.word.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.add_vocab(
+                        &item.word,
+                        &item.reading,
+                        &item.meaning,
+                        item.example.as_deref().unwrap_or(""),
+                        if item.tier.is_empty() { None } else { Some(item.tier.as_str()) },
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(_) => {
+                        if !this.pack_vocab_added.contains(&word_mark) {
+                            this.pack_vocab_added.push(word_mark);
+                        }
+                        this.refresh_vocab(cx);
+                    }
+                    Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(crate) fn refresh_llm_config(&mut self, cx: &mut Context<Self>) {
         let client = self.client();
         cx.spawn(async move |this, cx| {
@@ -847,6 +1033,7 @@ impl Kotoba {
                         this.target_lang = resp.target_lang;
                     }
                     this.packs = resp.packs;
+                    this.refresh_minimal_pairs(cx);
                 }
                 cx.notify();
             });
@@ -901,6 +1088,12 @@ impl Kotoba {
                         this.refresh_sessions(cx);
                         this.refresh_vocab(cx);
                         this.refresh_progress(cx);
+                        this.refresh_pair_notes(cx);
+                        this.refresh_minimal_pairs(cx);
+                        this.pack_vocab_added.clear();
+                        if this.vocab_show_pack {
+                            this.refresh_pack_vocab(cx);
+                        }
                     }
                     Err(e) => this.settings_error = Some(e),
                 }
@@ -1656,6 +1849,9 @@ impl Kotoba {
         self.tab = TabMode::Practice;
         self.practice_sub = sub;
         self.overlay = None;
+        if sub == PracticeSubMode::Pronunciation && self.minimal_pairs.is_empty() && !self.minimal_pairs_loading {
+            self.refresh_minimal_pairs(cx);
+        }
         window.focus(&self.focus_handle, cx);
         cx.notify();
     }
@@ -1986,6 +2182,7 @@ impl Kotoba {
                     this.overlay = Some(Overlay::Progress);
                     this.sheet_scroll = ScrollHandle::new();
                     this.refresh_progress(cx);
+                    this.refresh_pair_notes(cx);
                     window.focus(&this.focus_handle, cx);
                     cx.notify();
                 },

@@ -25,11 +25,21 @@ def kana_and_romaji(text: str) -> tuple[str, str]:
 
 
 class JapaneseDictionary:
-    def __init__(self, db: KotobaDB):
+    def __init__(self, db: KotobaDB, pack_registry: Any | None = None):
         self.db = db
+        self._pack_registry = pack_registry
         self._jmd = None
         self._jmd_checked = False
         self._lock = threading.Lock()
+
+    def _get_registry(self):
+        if self._pack_registry is None:
+            try:
+                from server.packs import get_default_registry
+                self._pack_registry = get_default_registry()
+            except Exception:
+                self._pack_registry = False
+        return self._pack_registry if self._pack_registry else None
 
     def _get_jamdict(self):
         if self._jmd_checked:
@@ -48,16 +58,66 @@ class JapaneseDictionary:
     def jmdict_available(self) -> bool:
         return self._get_jamdict() is not None
 
-    def lookup(self, query: str, limit: int = 5) -> dict[str, Any]:
+    def _lookup_pack_vocab(self, q: str, lang: str, limit: int, deck_by_word: dict[str, dict]) -> list[dict[str, Any]]:
+        reg = self._get_registry()
+        if reg is None:
+            return []
+        pack = reg.get_pack(lang)
+        if pack is None or not pack.frequency_vocab:
+            return []
+        ql = q.lower()
+        exact: list[dict[str, Any]] = []
+        partial: list[dict[str, Any]] = []
+        for item in pack.frequency_vocab:
+            w = str(item.get("word") or "")
+            r = str(item.get("reading") or "")
+            m = str(item.get("meaning") or "")
+            if not w:
+                continue
+            wl, rl, ml = w.lower(), r.lower(), m.lower()
+            if ql == wl or (rl and ql == rl):
+                exact.append(item)
+            elif ql in wl or (rl and ql in rl) or (ml and ql in ml):
+                partial.append(item)
+        hits = (exact + partial)[:limit]
+        out: list[dict[str, Any]] = []
+        for item in hits:
+            w = str(item.get("word") or "")
+            r = str(item.get("reading") or "")
+            m = str(item.get("meaning") or "")
+            deck_card = deck_by_word.get(w) or self.db.get_vocab_by_word(w)
+            out.append({
+                "word": w,
+                "kanji_forms": [w],
+                "reading": r,
+                "romaji": r if lang != "ja" else kana_and_romaji(r or w)[1],
+                "senses": [{"glosses": [m], "pos": [str(item.get("pos") or "")]}] if m else [],
+                "meaning": m,
+                "tier": item.get("tier", ""),
+                "rank": item.get("rank"),
+                "zipf": item.get("zipf"),
+                "in_deck": deck_card is not None,
+                "srs": {
+                    "status": deck_card["status"],
+                    "reps": deck_card["reps"],
+                    "interval_days": deck_card["interval_days"],
+                    "due_at": deck_card["due_at"],
+                } if deck_card else None,
+            })
+        return out
+
+    def lookup(self, query: str, limit: int = 5, lang: str = "ja") -> dict[str, Any]:
         q = (query or "").strip()
+        lang_code = (lang or "ja").strip().lower()
         if not q:
-            return {"query": "", "entries": [], "deck_matches": [], "jmdict_available": self.jmdict_available}
+            return {"query": "", "lang": lang_code, "entries": [], "deck_matches": [], "jmdict_available": self.jmdict_available}
 
         deck_matches = self.db.list_vocab(query=q, limit=limit)
         deck_by_word = {c["word"]: c for c in deck_matches}
         entries: list[dict[str, Any]] = []
+        seen_words: set[str] = set()
 
-        jmd = self._get_jamdict()
+        jmd = self._get_jamdict() if lang_code == "ja" else None
         if jmd is not None:
             try:
                 res = jmd.lookup(q)
@@ -74,6 +134,7 @@ class JapaneseDictionary:
                     reading = kana[0] if kana else ""
                     _, romaji = kana_and_romaji(reading or headword)
                     deck_card = deck_by_word.get(headword) or self.db.get_vocab_by_word(headword)
+                    seen_words.add(headword)
                     entries.append({
                         "word": headword,
                         "kanji_forms": kanji,
@@ -92,7 +153,14 @@ class JapaneseDictionary:
             except Exception:
                 pass
 
-        # If JMdict isn't installed or had no match, still return reading + deck matches
+        # Search active language pack's real-corpus frequency_vocab (all 12 languages)
+        if len(entries) < limit:
+            for item in self._lookup_pack_vocab(q, lang_code, limit - len(entries), deck_by_word):
+                if item["word"] not in seen_words:
+                    seen_words.add(item["word"])
+                    entries.append(item)
+
+        # If neither JMdict nor pack vocab matched, still return deck matches or reading
         if not entries and deck_matches:
             for c in deck_matches[:limit]:
                 entries.append({
@@ -110,7 +178,7 @@ class JapaneseDictionary:
                         "due_at": c["due_at"],
                     },
                 })
-        elif not entries:
+        elif not entries and lang_code == "ja":
             hira, romaji = kana_and_romaji(q)
             if hira:
                 entries.append({
@@ -126,24 +194,28 @@ class JapaneseDictionary:
 
         return {
             "query": q,
-            "jmdict_available": jmd is not None,
+            "lang": lang_code,
+            "jmdict_available": self.jmdict_available,
             "entries": entries,
             "deck_matches": deck_matches,
         }
 
-    def enrich_vocab_fields(self, word: str, reading: str = "", meaning: str = "") -> tuple[str, str, str]:
-        """Fill missing (reading, romaji, meaning) from JMdict and pykakasi."""
+    def enrich_vocab_fields(self, word: str, reading: str = "", meaning: str = "", lang: str = "ja") -> tuple[str, str, str]:
+        """Fill missing (reading, romaji, meaning) from JMdict, pack vocab, and pykakasi."""
         r = (reading or "").strip()
         m = (meaning or "").strip()
+        lang_code = (lang or "ja").strip().lower()
         if not r or not m:
-            res = self.lookup(word, limit=1)
+            res = self.lookup(word, limit=1, lang=lang_code)
             if res["entries"]:
                 first = res["entries"][0]
                 if not r and first.get("reading"):
                     r = first["reading"]
                 if not m and first.get("meaning"):
                     m = first["meaning"]
-        hira, romaji = kana_and_romaji(r or word)
-        if not r:
-            r = hira
-        return r, romaji, m
+        if lang_code == "ja":
+            hira, romaji = kana_and_romaji(r or word)
+            if not r:
+                r = hira
+            return r, romaji, m
+        return r or word, r or word, m

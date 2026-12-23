@@ -430,6 +430,118 @@ pub struct TtsConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct PairNote {
+    #[serde(default)]
+    pub id: i64,
+    #[serde(default)]
+    pub pair_key: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub note: String,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct PairNotesResponse {
+    #[serde(default)]
+    pub pair_key: String,
+    #[serde(default)]
+    pub notes: Vec<PairNote>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct SavePairNoteRequest {
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub note: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct SavePairNoteResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub note: PairNote,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct MinimalPairSide {
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub reading: Option<String>,
+    #[serde(default)]
+    pub ipa: Option<String>,
+    #[serde(default)]
+    pub gloss: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct MinimalPair {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub pattern: String,
+    #[serde(default)]
+    pub a: MinimalPairSide,
+    #[serde(default)]
+    pub b: MinimalPairSide,
+    #[serde(default)]
+    pub contrast_note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct MinimalPairsResponse {
+    #[serde(default)]
+    pub pack: String,
+    #[serde(default)]
+    pub minimal_pairs: Vec<MinimalPair>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct PackVocabItem {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub rank: Option<i64>,
+    #[serde(default)]
+    pub word: String,
+    #[serde(default)]
+    pub reading: String,
+    #[serde(default)]
+    pub meaning: String,
+    #[serde(default)]
+    pub pos: Option<String>,
+    #[serde(default)]
+    pub tier: String,
+    #[serde(default)]
+    pub example: Option<String>,
+    #[serde(default)]
+    pub example_reading: Option<String>,
+    #[serde(default)]
+    pub zipf: Option<f64>,
+    #[serde(default)]
+    pub curated: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct PackVocabResponse {
+    #[serde(default)]
+    pub pack: String,
+    #[serde(default)]
+    pub total: usize,
+    #[serde(default)]
+    pub items: Vec<PackVocabItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct ReadingPassage {
     #[serde(default)]
     pub title: String,
@@ -866,5 +978,106 @@ mod tests {
         assert_eq!(parsed_tts.backends.len(), 2);
         assert_eq!(parsed_tts.backends["kokoro"].default_voice, "jf_alpha");
         assert_eq!(parsed_tts.backends["qwen3_tts"].languages, vec!["ja", "en", "zh"]);
+    }
+
+    #[test]
+    fn deserialize_pair_notes_minimal_pairs_and_pack_vocab() {
+        let notes_json = json!({
+            "pair_key": "en->ja",
+            "notes": [
+                {
+                    "id": 42,
+                    "pair_key": "en->ja",
+                    "category": "pronunciation_cue",
+                    "note": "Keep long vowels twice as long as short vowels.",
+                    "source": "tutor",
+                    "updated_at": "2026-01-10T12:00:00Z"
+                },
+                {
+                    "id": 43,
+                    "pair_key": "en->ja",
+                    "category": "custom",
+                    "note": "Practice polite keigo phrases before work.",
+                    "source": "user",
+                    "updated_at": null
+                }
+            ]
+        });
+        let parsed_notes: PairNotesResponse = serde_json::from_value(notes_json).unwrap();
+        assert_eq!(parsed_notes.pair_key, "en->ja");
+        assert_eq!(parsed_notes.notes.len(), 2);
+        assert_eq!(parsed_notes.notes[0].id, 42);
+        assert_eq!(parsed_notes.notes[0].category, "pronunciation_cue");
+        assert_eq!(parsed_notes.notes[0].source, "tutor");
+        assert_eq!(
+            parsed_notes.notes[0].updated_at.as_deref(),
+            Some("2026-01-10T12:00:00Z")
+        );
+        assert_eq!(parsed_notes.notes[1].source, "user");
+        assert!(parsed_notes.notes[1].updated_at.is_none());
+
+        let mp_json = json!({
+            "pack": "ja",
+            "minimal_pairs": [
+                {
+                    "id": "ja-mp-1",
+                    "pattern": "long_vowel",
+                    "a": {
+                        "text": "おばさん",
+                        "reading": "おばさん",
+                        "ipa": "obasaɴ",
+                        "gloss": "aunt"
+                    },
+                    "b": {
+                        "text": "おばあさん",
+                        "reading": "おばあさん",
+                        "ipa": "obaːsaɴ",
+                        "gloss": "grandmother"
+                    },
+                    "contrast_note": "Hold the 'a' for two morae."
+                }
+            ]
+        });
+        let parsed_mp: MinimalPairsResponse = serde_json::from_value(mp_json).unwrap();
+        assert_eq!(parsed_mp.pack, "ja");
+        assert_eq!(parsed_mp.minimal_pairs.len(), 1);
+        assert_eq!(parsed_mp.minimal_pairs[0].id.as_deref(), Some("ja-mp-1"));
+        assert_eq!(parsed_mp.minimal_pairs[0].pattern, "long_vowel");
+        assert_eq!(parsed_mp.minimal_pairs[0].a.text, "おばさん");
+        assert_eq!(parsed_mp.minimal_pairs[0].b.text, "おばあさん");
+        assert_eq!(parsed_mp.minimal_pairs[0].b.gloss.as_deref(), Some("grandmother"));
+        assert_eq!(
+            parsed_mp.minimal_pairs[0].contrast_note.as_deref(),
+            Some("Hold the 'a' for two morae.")
+        );
+
+        let vocab_json = json!({
+            "pack": "ja",
+            "total": 1200,
+            "items": [
+                {
+                    "id": "ja-v-1",
+                    "rank": 1,
+                    "word": "する",
+                    "reading": "する",
+                    "meaning": "to do",
+                    "pos": "verb",
+                    "tier": "N5",
+                    "example": "毎日勉強する。",
+                    "example_reading": "まいにちべんきょうする。",
+                    "zipf": 6.42,
+                    "curated": true
+                }
+            ]
+        });
+        let parsed_vocab: PackVocabResponse = serde_json::from_value(vocab_json).unwrap();
+        assert_eq!(parsed_vocab.pack, "ja");
+        assert_eq!(parsed_vocab.total, 1200);
+        assert_eq!(parsed_vocab.items.len(), 1);
+        assert_eq!(parsed_vocab.items[0].rank, Some(1));
+        assert_eq!(parsed_vocab.items[0].word, "する");
+        assert_eq!(parsed_vocab.items[0].tier, "N5");
+        assert_eq!(parsed_vocab.items[0].zipf, Some(6.42));
+        assert_eq!(parsed_vocab.items[0].curated, Some(true));
     }
 }

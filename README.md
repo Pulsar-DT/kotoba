@@ -118,11 +118,12 @@ ANDROID_NDK_HOME="$HOME/Android/Sdk/ndk/<version>" \
 ./scripts/build-android.sh
 ```
 
-### 5. Language Pack Validation
+### 5. Language Pack Corpus Builder & Validation
 
-Validate all 12 language packs under `packs/<lang>/` and pair overlays under `packs/pairs/*.json`:
+Rebuild real-corpus frequency-ranked `frequency_vocab.json` across all 12 packs (using `wordfreq`, offline JMdict + `pykakasi` for Japanese, and `pypinyin` for Mandarin while preserving curated starter cards) and validate all 24 pack/overlay targets:
 
 ```sh
+python scripts/build_pack_vocab.py --limit 300
 python scripts/validate_pack.py
 ```
 
@@ -147,7 +148,7 @@ OPENAI_API_KEY=... python train/gen_tool_data.py \
   - [Tool-Calling Specification](docs/tool-calling-spec.md) — native OpenAI `tools`/`tool_calls` contract, mode-scoped tool catalog, error taxonomy, and `[Learner Context]` injection.
   - [TTS Backends Guide](docs/tts-backends.md) — `kotoba-voice` sidecar/standalone setup and backend configuration (`kokoro`, `qwen3_tts`, `cosyvoice`, `chatterbox`, `piper`, `openai_compat`).
 - **Core API Routes** (`server/main.py`):
-  - Health & Config: `GET /health`, `GET /api/config`, `GET /api/packs`, `GET/PUT /api/config/llm`, `GET/PUT /api/config/tts`
+  - Health & Config: `GET /health`, `GET /api/config`, `GET /api/packs`, `GET /api/packs/{code}/minimal-pairs`, `GET /api/packs/{code}/vocab`, `GET/PUT /api/config/llm`, `GET/PUT /api/config/tts`
   - Sessions & Chat: `GET/POST /api/sessions`, `POST /api/chat`, `POST /api/correct`, `POST /api/speech/chat`
   - Pronunciation & Reading: `POST /api/pronounce`, `POST /api/reading/generate`, `POST /api/reading/evaluate`, `POST /api/transcribe`
   - Live Translator: `POST /api/translate/generate`, `POST /api/translate/evaluate`

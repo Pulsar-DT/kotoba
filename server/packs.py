@@ -266,11 +266,36 @@ class PackRegistry:
         return []
 
     def prompt_fragment_for(self, source_lang: str, target_lang: str) -> str:
-        """Assemble the target-language tutoring fragment + L1->L2 interference overlay."""
+        """Assemble the target-language tutoring fragment + register/prosody + L1->L2 overlay."""
         parts: list[str] = []
         pack = self.get_pack(target_lang)
-        if pack is not None and pack.prompt_fragment:
-            parts.append(pack.prompt_fragment)
+        if pack is not None:
+            if pack.prompt_fragment:
+                parts.append(pack.prompt_fragment)
+            if pack.register_rules:
+                default_reg = pack.register_rules.get("default_register", "polite")
+                regs = pack.register_rules.get("registers") or []
+                reg_bits = []
+                for r in regs[:3]:
+                    name = r.get("label") or r.get("id") or r.get("name", "")
+                    markers = ", ".join(str(m) for m in (r.get("markers") or [])[:3])
+                    if name and markers:
+                        reg_bits.append(f"{name}: {markers}")
+                if reg_bits:
+                    parts.append(f"Register rules (default: {default_reg}): {'; '.join(reg_bits)}.")
+            if pack.prosody_benchmarks:
+                timing = pack.prosody_benchmarks.get("timing_class", "")
+                unit = pack.prosody_benchmarks.get("unit", "syllable")
+                beg = pack.prosody_benchmarks.get("beginner_rate_per_sec")
+                nat = pack.prosody_benchmarks.get("native_rate_per_sec")
+                if timing:
+                    rate_parts = []
+                    if isinstance(beg, list) and len(beg) == 2:
+                        rate_parts.append(f"beginner {beg[0]}-{beg[1]}")
+                    if isinstance(nat, list) and len(nat) == 2:
+                        rate_parts.append(f"native {nat[0]}-{nat[1]}")
+                    rate_str = f" ({', '.join(rate_parts)} {unit}s/s)" if rate_parts else ""
+                    parts.append(f"Prosody benchmark: {timing} rhythm{rate_str}.")
         overlay = self.get_pair_overlay(source_lang, target_lang)
         if overlay is not None:
             if overlay.prompt_fragment:

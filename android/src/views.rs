@@ -29,6 +29,7 @@ pub fn TopBar(mut state: AppState) -> Element {
                     class: "icon-btn",
                     onclick: move |_| {
                         state.refresh_progress();
+                        state.refresh_pair_notes();
                         state.overlay.set(Some(Overlay::Progress));
                     },
                     "Progress"
@@ -350,6 +351,7 @@ fn PronunciationView(mut state: AppState) -> Element {
     let pron = state.pron.read().clone();
     let custom = state.pron_custom_input.read().clone();
     let recording = *state.recording_target.read() == Some(RecordingTarget::Pronunciation);
+    let minimal_pairs = state.minimal_pairs.read().clone();
 
     rsx! {
         div { class: "card",
@@ -414,6 +416,62 @@ fn PronunciationView(mut state: AppState) -> Element {
                     class: "btn",
                     onclick: move |_| state.pron.write().next_item(),
                     "Next"
+                }
+            }
+        }
+
+        if !minimal_pairs.is_empty() {
+            div { class: "card",
+                div { class: "section-title", "Minimal Pairs · Tap to Drill" }
+                div { class: "mp-strip",
+                    for (idx, mp) in minimal_pairs.iter().take(6).enumerate() {
+                        {
+                            let a_text = mp.a.text.clone();
+                            let a_read = mp.a.reading.clone().unwrap_or_default();
+                            let a_label = match &mp.a.gloss {
+                                Some(g) if !g.is_empty() => format!("{} ({g})", mp.a.text),
+                                _ => mp.a.text.clone(),
+                            };
+                            let b_text = mp.b.text.clone();
+                            let b_read = mp.b.reading.clone().unwrap_or_default();
+                            let b_label = match &mp.b.gloss {
+                                Some(g) if !g.is_empty() => format!("{} ({g})", mp.b.text),
+                                _ => mp.b.text.clone(),
+                            };
+                            let focus_a = mp
+                                .contrast_note
+                                .clone()
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or_else(|| mp.pattern.replace('_', " "));
+                            let focus_b = focus_a.clone();
+                            let a_active = pron.target == mp.a.text;
+                            let b_active = pron.target == mp.b.text;
+
+                            rsx! {
+                                div { key: "mp-{idx}", class: "mp-pair",
+                                    button {
+                                        class: if a_active { "filter-pill active" } else { "filter-pill" },
+                                        onclick: move |_| {
+                                            let mut p = state.pron.write();
+                                            p.set_target(a_text.clone(), a_read.clone(), String::new());
+                                            p.focus_hint = focus_a.clone();
+                                        },
+                                        "{a_label}"
+                                    }
+                                    span { class: "mp-vs", "vs" }
+                                    button {
+                                        class: if b_active { "filter-pill active" } else { "filter-pill" },
+                                        onclick: move |_| {
+                                            let mut p = state.pron.write();
+                                            p.set_target(b_text.clone(), b_read.clone(), String::new());
+                                            p.focus_hint = focus_b.clone();
+                                        },
+                                        "{b_label}"
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -838,21 +896,53 @@ pub fn VocabView(mut state: AppState) -> Element {
     }
 
     let filters = ["all", "due", "new", "learning", "mastered"];
+    let show_pack = *state.vocab_show_pack.read();
+    let pack_vocab = state.pack_vocab.read().clone();
+    let pack_total = *state.pack_vocab_total.read();
+    let pack_loading = *state.pack_vocab_loading.read();
+    let pack_added = state.pack_vocab_added.read().clone();
+    let target_lang = state.target_lang.read().clone();
 
     rsx! {
         div { class: "main-content",
+            div { class: "sub-tabs-2",
+                button {
+                    class: if !show_pack { "sub-tab active" } else { "sub-tab" },
+                    onclick: move |_| {
+                        state.vocab_show_pack.set(false);
+                        state.refresh_vocab();
+                    },
+                    "My Deck"
+                }
+                button {
+                    class: if show_pack { "sub-tab active" } else { "sub-tab" },
+                    onclick: move |_| {
+                        state.vocab_show_pack.set(true);
+                        state.refresh_pack_vocab();
+                    },
+                    "Pack Vocab ({target_lang.to_uppercase()})"
+                }
+            }
+
             div { class: "card",
-                div { class: "row space-between",
-                    div {
-                        div { class: "section-title", "Vocabulary Deck" }
-                        div { class: "muted",
-                            "{v.counts.total} total • {v.counts.due} due • {v.counts.mastered} mastered"
+                if !show_pack {
+                    div { class: "row space-between",
+                        div {
+                            div { class: "section-title", "Vocabulary Deck" }
+                            div { class: "muted",
+                                "{v.counts.total} total • {v.counts.due} due • {v.counts.mastered} mastered"
+                            }
+                        }
+                        button {
+                            class: "btn btn-primary",
+                            onclick: move |_| state.start_vocab_review(),
+                            "Review ({v.counts.due})"
                         }
                     }
-                    button {
-                        class: "btn btn-primary",
-                        onclick: move |_| state.start_vocab_review(),
-                        "Review ({v.counts.due})"
+                } else {
+                    div {
+                        div { class: "section-title", "Pack Frequency Vocab ({target_lang.to_uppercase()})" }
+                        div { class: "muted", "{pack_total} matching words" }
                     }
                 }
 
@@ -864,26 +954,38 @@ pub fn VocabView(mut state: AppState) -> Element {
                         oninput: move |e| state.vocab.write().search_query = e.value(),
                         onkeydown: move |e| {
                             if e.key() == Key::Enter {
-                                state.refresh_vocab();
+                                if *state.vocab_show_pack.read() {
+                                    state.refresh_pack_vocab();
+                                } else {
+                                    state.refresh_vocab();
+                                }
                             }
                         },
                     }
                     button {
                         class: "btn",
-                        onclick: move |_| state.refresh_vocab(),
+                        onclick: move |_| {
+                            if *state.vocab_show_pack.read() {
+                                state.refresh_pack_vocab();
+                            } else {
+                                state.refresh_vocab();
+                            }
+                        },
                         "Search"
                     }
                 }
 
-                div { class: "pill-row",
-                    for f in filters {
-                        button {
-                            class: if v.filter_status == f { "filter-pill active" } else { "filter-pill" },
-                            onclick: move |_| {
-                                state.vocab.write().filter_status = f.to_owned();
-                                state.refresh_vocab();
-                            },
-                            "{f}"
+                if !show_pack {
+                    div { class: "pill-row",
+                        for f in filters {
+                            button {
+                                class: if v.filter_status == f { "filter-pill active" } else { "filter-pill" },
+                                onclick: move |_| {
+                                    state.vocab.write().filter_status = f.to_owned();
+                                    state.refresh_vocab();
+                                },
+                                "{f}"
+                            }
                         }
                     }
                 }
@@ -893,37 +995,87 @@ pub fn VocabView(mut state: AppState) -> Element {
                 div { class: "error-banner", "{err}" }
             }
 
-            if v.loading {
-                div { class: "muted", "Loading vocabulary..." }
-            }
+            if show_pack {
+                if pack_loading {
+                    div { class: "muted", "Loading pack vocabulary..." }
+                } else if pack_vocab.is_empty() {
+                    div { class: "muted", "No pack vocabulary entries found." }
+                }
 
-            for card in v.cards.iter() {
-                {
-                    let word = card.word.clone();
-                    let reading = card.reading.clone();
-                    let word_tts = card.word.clone();
-                    rsx! {
-                        div { key: "vocab-{card.id}-{card.word}", class: "card",
-                            div { class: "row space-between",
-                                RubyText {
-                                    text: word,
-                                    reading: reading,
-                                    class_name: Some("jp-large".to_owned()),
-                                }
-                                div { class: "row",
-                                    if !card.level.is_empty() {
-                                        span { class: "tool-badge", "{card.level}" }
+                for (idx, item) in pack_vocab.iter().enumerate() {
+                    {
+                        let item_add = item.clone();
+                        let already_added = pack_added.contains(&item.word)
+                            || v.cards.iter().any(|c| c.word == item.word);
+                        let rank_str = item
+                            .rank
+                            .map(|r| format!("#{r}"))
+                            .unwrap_or_else(|| format!("#{}", idx + 1));
+                        rsx! {
+                            div { key: "pvocab-{idx}-{item.word}", class: "card",
+                                div { class: "row space-between",
+                                    div { class: "row",
+                                        span { class: "rank-badge", "{rank_str}" }
+                                        RubyText {
+                                            text: item.word.clone(),
+                                            reading: item.reading.clone(),
+                                            class_name: Some("jp-large".to_owned()),
+                                        }
                                     }
-                                    button {
-                                        class: "btn btn-sm",
-                                        onclick: move |_| state.play_tts(word_tts.clone(), None, 0.90),
-                                        "Hear"
+                                    div { class: "row",
+                                        if !item.tier.is_empty() {
+                                            span { class: "tool-badge", "{item.tier}" }
+                                        }
+                                        button {
+                                            class: if already_added { "btn btn-sm btn-good" } else { "btn btn-sm btn-primary" },
+                                            onclick: move |_| state.add_pack_vocab_to_deck(item_add.clone()),
+                                            if already_added { "Added" } else { "+ Deck" }
+                                        }
+                                    }
+                                }
+                                div { "{item.meaning}" }
+                                if let Some(ex) = &item.example {
+                                    if !ex.is_empty() {
+                                        div { class: "muted", "{ex}" }
                                     }
                                 }
                             }
-                            div { "{card.meaning}" }
-                            if !card.example.is_empty() {
-                                div { class: "muted", "{card.example}" }
+                        }
+                    }
+                }
+            } else {
+                if v.loading {
+                    div { class: "muted", "Loading vocabulary..." }
+                }
+
+                for card in v.cards.iter() {
+                    {
+                        let word = card.word.clone();
+                        let reading = card.reading.clone();
+                        let word_tts = card.word.clone();
+                        rsx! {
+                            div { key: "vocab-{card.id}-{card.word}", class: "card",
+                                div { class: "row space-between",
+                                    RubyText {
+                                        text: word,
+                                        reading: reading,
+                                        class_name: Some("jp-large".to_owned()),
+                                    }
+                                    div { class: "row",
+                                        if !card.level.is_empty() {
+                                            span { class: "tool-badge", "{card.level}" }
+                                        }
+                                        button {
+                                            class: "btn btn-sm",
+                                            onclick: move |_| state.play_tts(word_tts.clone(), None, 0.90),
+                                            "Hear"
+                                        }
+                                    }
+                                }
+                                div { "{card.meaning}" }
+                                if !card.example.is_empty() {
+                                    div { class: "muted", "{card.example}" }
+                                }
                             }
                         }
                     }
@@ -1124,6 +1276,11 @@ fn ProgressModal(mut state: AppState) -> Element {
     let prog = state.progress.read().clone();
     let cur_level = state.settings.read().level.clone();
     let tiers = state.active_tiers();
+    let pair_notes = state.pair_notes.read().clone();
+    let pair_notes_loading = *state.pair_notes_loading.read();
+    let src_lang = state.source_lang.read().clone();
+    let tgt_lang = state.target_lang.read().clone();
+    let mut note_input = use_signal(String::new);
 
     rsx! {
         div { class: "card",
@@ -1215,6 +1372,75 @@ fn ProgressModal(mut state: AppState) -> Element {
             }
         } else {
             div { class: "muted", "Loading progress..." }
+        }
+
+        div { class: "section-title",
+            "Living Pair Notes ({src_lang.to_uppercase()} → {tgt_lang.to_uppercase()}, {pair_notes.len()})"
+        }
+        div { class: "card",
+            div { class: "row",
+                input {
+                    class: "input flex-1",
+                    placeholder: "Add a personal note for this language pair...",
+                    value: "{note_input}",
+                    oninput: move |e| note_input.set(e.value()),
+                    onkeydown: move |e| {
+                        if e.key() == Key::Enter {
+                            let txt = note_input.read().trim().to_owned();
+                            if !txt.is_empty() {
+                                note_input.set(String::new());
+                                state.save_pair_note("custom".to_owned(), txt);
+                            }
+                        }
+                    },
+                }
+                button {
+                    class: "btn btn-primary btn-sm",
+                    disabled: note_input.read().trim().is_empty(),
+                    onclick: move |_| {
+                        let txt = note_input.read().trim().to_owned();
+                        if !txt.is_empty() {
+                            note_input.set(String::new());
+                            state.save_pair_note("custom".to_owned(), txt);
+                        }
+                    },
+                    "Add"
+                }
+            }
+
+            if pair_notes_loading {
+                div { class: "muted", "Loading pair notes..." }
+            } else if pair_notes.is_empty() {
+                div { class: "muted", "No living notes for this pair yet." }
+            } else {
+                for pn in pair_notes {
+                    {
+                        let note_id = pn.id;
+                        let cat_label = pn.category.replace('_', " ");
+                        let src_label = if pn.source.is_empty() {
+                            "tutor".to_owned()
+                        } else {
+                            pn.source.clone()
+                        };
+                        rsx! {
+                            div { key: "pnote-{pn.id}", class: "card-subtle note-item",
+                                div { class: "row space-between",
+                                    div { class: "row",
+                                        span { class: "tool-badge", "{cat_label}" }
+                                        span { class: "muted", "{src_label}" }
+                                    }
+                                    button {
+                                        class: "btn btn-sm btn-danger",
+                                        onclick: move |_| state.delete_pair_note(note_id),
+                                        "Del"
+                                    }
+                                }
+                                div { "{pn.note}" }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

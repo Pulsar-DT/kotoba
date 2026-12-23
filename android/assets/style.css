@@ -451,6 +451,16 @@ ruby.jp-ruby rt {
     border: 1px solid var(--border);
 }
 
+.sub-tabs-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+}
+
 .sub-tab {
     min-height: 40px;
     border: none;
@@ -673,4 +683,48 @@ ruby.jp-ruby rt {
 
 .audio-hidden {
     display: none;
+}
+
+/* Minimal Pairs & Pack Vocab & Living Pair Notes */
+.mp-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mp-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.mp-vs {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 0 2px;
+}
+
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.note-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }

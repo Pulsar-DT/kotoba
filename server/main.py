@@ -708,6 +708,35 @@ def api_pack_minimal_pairs(code: str, pattern: str | None = None):
     return {"pack": code, "minimal_pairs": packs.minimal_pairs_for(code, pattern=pattern)}
 
 
+@app.get("/api/packs/{code}/vocab")
+def api_pack_vocab(
+    code: str,
+    q: str = "",
+    tier: str | None = None,
+    curated_only: bool = False,
+    limit: int = 50,
+):
+    pack = packs.get_pack(code)
+    if not pack:
+        raise HTTPException(404, f"Language pack {code!r} not found.")
+    items = list(pack.frequency_vocab)
+    if curated_only:
+        items = [it for it in items if it.get("curated") or str(it.get("example") or "").strip()]
+    if tier:
+        t_up = tier.strip().upper()
+        items = [it for it in items if str(it.get("tier") or "").upper() == t_up]
+    if q.strip():
+        ql = q.strip().lower()
+        items = [
+            it for it in items
+            if ql in str(it.get("word") or "").lower()
+            or ql in str(it.get("reading") or "").lower()
+            or ql in str(it.get("meaning") or "").lower()
+        ]
+    capped = max(1, min(300, limit))
+    return {"pack": code, "total": len(items), "items": items[:capped]}
+
+
 @app.get("/api/config/llm")
 def api_get_llm_config():
     return db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=True)
@@ -1135,8 +1164,9 @@ def api_vocab_drill(req: VocabDrillRequest):
 
 
 @app.get("/api/dictionary/lookup")
-def api_dictionary_lookup(q: str = "", limit: int = 5):
-    return dictionary.lookup(q, limit=limit)
+def api_dictionary_lookup(q: str = "", limit: int = 5, lang: str | None = None):
+    active_lang = (lang or db.get_profile().get("target_lang", "ja")).strip().lower()
+    return dictionary.lookup(q, limit=limit, lang=active_lang)
 
 
 # ---- Progress & Weak Spots ----

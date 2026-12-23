@@ -367,7 +367,8 @@ class ToolExecutor:
     # ---- Read tools ----
     def _tool_lookup_word(self, args: dict, ctx: ToolRunContext) -> dict[str, Any]:
         q = str(args.get("query", "")).strip()
-        res = self.dictionary.lookup(q, limit=5)
+        lang = self.db.get_profile().get("target_lang", "ja")
+        res = self.dictionary.lookup(q, limit=5, lang=lang)
         ctx.tool_events.append({"tool": "lookup_word", "label": f"Looked up {q}"})
         return {"ok": True, **res}
 
@@ -398,10 +399,12 @@ class ToolExecutor:
     # ---- Mutation tools ----
     def _tool_add_vocab(self, args: dict, ctx: ToolRunContext) -> dict[str, Any]:
         word = str(args.get("word", "")).strip()
+        lang = self.db.get_profile().get("target_lang", "ja")
         reading, romaji, meaning = self.dictionary.enrich_vocab_fields(
             word,
             reading=str(args.get("reading", "")),
             meaning=str(args.get("meaning", "")),
+            lang=lang,
         )
         example = str(args.get("example", "")).strip()
         ex_reading, _ = kana_and_romaji(example) if example else ("", "")

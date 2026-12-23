@@ -7,7 +7,25 @@ use std::time::Duration;
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::models::{PacksResponse, TtsConfig};
+use crate::models::{
+    MinimalPairsResponse, PackVocabResponse, PacksResponse, PairNotesResponse,
+    SavePairNoteRequest, SavePairNoteResponse, TtsConfig,
+};
+
+fn encode_query_component(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char);
+            }
+            _ => {
+                out.push_str(&format!("%{:02X}", b));
+            }
+        }
+    }
+    out
+}
 
 fn agent(secs: u64) -> ureq::Agent {
     ureq::AgentBuilder::new()
@@ -230,5 +248,76 @@ impl KotobaClient {
         }
         let v = self.put_json("/api/config/tts", &body, 15)?;
         serde_json::from_value(v).map_err(|e| format!("Bad TTS config payload: {e}"))
+    }
+
+    pub fn get_pair_notes(&self) -> Result<PairNotesResponse, String> {
+        let v = self.get_json("/api/progress/notes", 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad pair notes payload: {e}"))
+    }
+
+    pub fn save_pair_note(&self, req: &SavePairNoteRequest) -> Result<SavePairNoteResponse, String> {
+        let body = serde_json::to_value(req).map_err(|e| format!("Bad pair note request: {e}"))?;
+        let v = self.post_json("/api/progress/notes", &body, 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad save pair note payload: {e}"))
+    }
+
+    pub fn delete_pair_note(&self, note_id: i64) -> Result<(), String> {
+        let path = format!("/api/progress/notes/{note_id}");
+        self.delete_json(&path, 10)?;
+        Ok(())
+    }
+
+    pub fn get_minimal_pairs(
+        &self,
+        pack_code: &str,
+        pattern: Option<&str>,
+    ) -> Result<MinimalPairsResponse, String> {
+        let code = encode_query_component(pack_code);
+        let mut path = format!("/api/packs/{code}/minimal-pairs");
+        if let Some(pat) = pattern.map(str::trim).filter(|s| !s.is_empty()) {
+            path.push_str(&format!("?pattern={}", encode_query_component(pat)));
+        }
+        let v = self.get_json(&path, 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad minimal pairs payload: {e}"))
+    }
+
+    pub fn get_pack_vocab(
+        &self,
+        pack_code: &str,
+        q: Option<&str>,
+        tier: Option<&str>,
+        limit: usize,
+    ) -> Result<PackVocabResponse, String> {
+        let code = encode_query_component(pack_code);
+        let mut params = vec![format!("limit={}", limit.max(1))];
+        if let Some(query) = q.map(str::trim).filter(|s| !s.is_empty()) {
+            params.push(format!("q={}", encode_query_component(query)));
+        }
+        if let Some(t) = tier.map(str::trim).filter(|s| !s.is_empty()) {
+            params.push(format!("tier={}", encode_query_component(t)));
+        }
+        let path = format!("/api/packs/{code}/vocab?{}", params.join("&"));
+        let v = self.get_json(&path, 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad pack vocab payload: {e}"))
+    }
+
+    pub fn add_vocab(
+        &self,
+        word: &str,
+        reading: &str,
+        meaning: &str,
+        example: &str,
+        level: Option<&str>,
+    ) -> Result<Value, String> {
+        let mut body = json!({
+            "word": word,
+            "reading": reading,
+            "meaning": meaning,
+            "example": example,
+        });
+        if let Some(lv) = level.map(str::trim).filter(|s| !s.is_empty()) {
+            body["level"] = json!(lv);
+        }
+        self.post_json("/api/vocab", &body, 12)
     }
 }

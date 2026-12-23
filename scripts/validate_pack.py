@@ -221,6 +221,60 @@ def validate_language_pack(pack_dir: Path) -> list[str]:
         elif scenarios is not None:
             errors.append(f"{pack_dir.name}/scenarios.json: root must be a JSON list")
 
+    # 7. frequency_vocab.json (optional, validated when present)
+    freq_path = pack_dir / "frequency_vocab.json"
+    if freq_path.is_file():
+        fvocab = _load_json(freq_path, errors)
+        if isinstance(fvocab, list):
+            if not fvocab:
+                errors.append(f"{pack_dir.name}/frequency_vocab.json: must be a non-empty list")
+            seen_vid: set[str] = set()
+            for idx, item in enumerate(fvocab):
+                if not isinstance(item, dict):
+                    errors.append(f"{pack_dir.name}/frequency_vocab.json: entry[{idx}] must be an object")
+                    continue
+                vid = item.get("id")
+                if not isinstance(vid, str) or not vid.strip():
+                    errors.append(f"{pack_dir.name}/frequency_vocab.json: entry[{idx}] missing 'id'")
+                elif vid in seen_vid:
+                    errors.append(f"{pack_dir.name}/frequency_vocab.json: duplicate id '{vid}'")
+                else:
+                    seen_vid.add(vid)
+                if not isinstance(item.get("word"), str) or not item["word"].strip():
+                    errors.append(f"{pack_dir.name}/frequency_vocab.json: entry[{idx}] missing 'word'")
+                if tiers and isinstance(item.get("tier"), str) and item["tier"] not in tiers:
+                    errors.append(
+                        f"{pack_dir.name}/frequency_vocab.json: entry[{idx}] tier '{item['tier']}' not in manifest tiers {sorted(tiers)}"
+                    )
+        elif fvocab is not None:
+            errors.append(f"{pack_dir.name}/frequency_vocab.json: root must be a JSON list")
+
+    # 8. register_rules.json (optional, validated when present)
+    reg_path = pack_dir / "register_rules.json"
+    if reg_path.is_file():
+        reg = _load_json(reg_path, errors)
+        if isinstance(reg, dict):
+            if not isinstance(reg.get("default_register"), str) or not reg["default_register"].strip():
+                errors.append(f"{pack_dir.name}/register_rules.json: missing 'default_register'")
+            if not isinstance(reg.get("registers"), list) or not reg["registers"]:
+                errors.append(f"{pack_dir.name}/register_rules.json: 'registers' must be a non-empty list")
+        elif reg is not None:
+            errors.append(f"{pack_dir.name}/register_rules.json: root must be a JSON object")
+
+    # 9. prosody_benchmarks.json (optional, validated when present)
+    pros_path = pack_dir / "prosody_benchmarks.json"
+    if pros_path.is_file():
+        pros = _load_json(pros_path, errors)
+        if isinstance(pros, dict):
+            if not isinstance(pros.get("timing_class"), str) or not pros["timing_class"].strip():
+                errors.append(f"{pack_dir.name}/prosody_benchmarks.json: missing 'timing_class'")
+            if not isinstance(pros.get("beginner_rate_per_sec"), list) or len(pros["beginner_rate_per_sec"]) != 2:
+                errors.append(f"{pack_dir.name}/prosody_benchmarks.json: 'beginner_rate_per_sec' must be a 2-element list")
+            if not isinstance(pros.get("native_rate_per_sec"), list) or len(pros["native_rate_per_sec"]) != 2:
+                errors.append(f"{pack_dir.name}/prosody_benchmarks.json: 'native_rate_per_sec' must be a 2-element list")
+        elif pros is not None:
+            errors.append(f"{pack_dir.name}/prosody_benchmarks.json: root must be a JSON object")
+
     return errors
 
 

@@ -404,6 +404,124 @@ impl Kotoba {
             }
         }
 
+        // Living Pair Notes section
+        body = body.child(
+            div()
+                .pt(px(6.))
+                .text_size(px(12.))
+                .font_weight(FontWeight::BOLD)
+                .text_color(self.secondary())
+                .child(format!(
+                    "LIVING PAIR NOTES ({} → {}, {})",
+                    self.source_lang.to_uppercase(),
+                    self.target_lang.to_uppercase(),
+                    self.pair_notes.len()
+                )),
+        );
+
+        // Quick-add input row for personal pair notes
+        body = body.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .h(px(44.))
+                        .px(px(10.))
+                        .rounded(px(12.))
+                        .bg(control_fill(&self.look))
+                        .flex()
+                        .items_center()
+                        .text_color(self.ink())
+                        .child(self.pair_note_input.clone()),
+                )
+                .child(self.pill_button(
+                    "kotoba-pair-note-add",
+                    if self.pair_note_saving { "Saving…" } else { "Add note" },
+                    true,
+                    cx,
+                    |this, _, cx| this.save_pair_note_from_input(cx),
+                )),
+        );
+
+        if self.pair_notes_loading {
+            body = body.child(
+                div()
+                    .py(px(8.))
+                    .text_size(px(13.))
+                    .text_color(self.secondary())
+                    .child("Loading pair notes…"),
+            );
+        } else if self.pair_notes.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(self.secondary())
+                    .child("No living notes for this language pair yet. Add one above or chat with your tutor."),
+            );
+        } else {
+            for (i, pn) in self.pair_notes.iter().enumerate() {
+                let note_id = pn.id;
+                let cat_label = pn.category.replace('_', " ");
+                let src_label = if pn.source.is_empty() {
+                    "tutor".to_owned()
+                } else {
+                    pn.source.clone()
+                };
+                body = body.child(
+                    div()
+                        .p(px(11.))
+                        .rounded(px(13.))
+                        .bg(control_fill(&self.look))
+                        .flex()
+                        .items_start()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(0.))
+                                .flex()
+                                .flex_col()
+                                .gap(px(4.))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.))
+                                        .flex_wrap()
+                                        .child(chip(&self.look).child(cat_label))
+                                        .child(
+                                            div()
+                                                .text_size(px(11.))
+                                                .text_color(self.secondary())
+                                                .child(src_label),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(13.5))
+                                        .line_height(relative(1.4))
+                                        .text_color(self.ink())
+                                        .child(pn.note.clone()),
+                                ),
+                        )
+                        .child(self.icon_button(
+                            ("kotoba-pair-note-del", i),
+                            Icon::Delete,
+                            40.0,
+                            16.0,
+                            color(self.look.palette.foreground, 0.06),
+                            self.error_color(),
+                            cx,
+                            move |this, _, cx| this.delete_pair_note(note_id, cx),
+                        )),
+                );
+            }
+        }
+
         let sheet = modal_sheet(&self.look)
             .id("kotoba-progress-sheet")
             .h(px(sheet_h))

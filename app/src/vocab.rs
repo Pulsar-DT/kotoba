@@ -80,7 +80,40 @@ impl Kotoba {
         if self.vocab.review_mode {
             col = self.append_vocab_review(col, max_w, cx);
         } else {
-            col = self.append_vocab_deck(col, max_w, cx);
+            // Sub-toggle: My Deck | Pack Vocab
+            let sub_toggle = div()
+                .w_full()
+                .max_w(px(max_w))
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .child(self.pill_button(
+                    "kotoba-vocab-tab-deck",
+                    "My Deck",
+                    !self.vocab_show_pack,
+                    cx,
+                    |this, _, cx| {
+                        this.vocab_show_pack = false;
+                        this.refresh_vocab(cx);
+                    },
+                ))
+                .child(self.pill_button(
+                    "kotoba-vocab-tab-pack",
+                    format!("Pack Vocab ({})", self.target_lang.to_uppercase()),
+                    self.vocab_show_pack,
+                    cx,
+                    |this, _, cx| {
+                        this.vocab_show_pack = true;
+                        this.refresh_pack_vocab(cx);
+                    },
+                ));
+            col = col.child(sub_toggle);
+
+            if self.vocab_show_pack {
+                col = self.append_pack_vocab(col, max_w, cx);
+            } else {
+                col = self.append_vocab_deck(col, max_w, cx);
+            }
         }
 
         div()
@@ -338,6 +371,150 @@ impl Kotoba {
                     self.accent_text(),
                     cx,
                     move |this, _, cx| this.play_tts_text(word.clone(), 0.88, "ja", cx),
+                ));
+            col = col.child(card_el);
+        }
+
+        col
+    }
+
+    fn append_pack_vocab(&self, mut col: Div, max_w: f32, cx: &mut Context<Self>) -> Div {
+        let search_card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(12.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .h(px(44.))
+                            .px(px(10.))
+                            .rounded(px(12.))
+                            .bg(control_fill(&self.look))
+                            .flex()
+                            .items_center()
+                            .text_color(self.ink())
+                            .child(self.vocab_search_input.clone()),
+                    )
+                    .child(self.icon_button(
+                        "kotoba-pack-vocab-search-btn",
+                        Icon::Search,
+                        44.0,
+                        18.0,
+                        control_fill(&self.look),
+                        self.ink(),
+                        cx,
+                        |this, _, cx| this.refresh_pack_vocab(cx),
+                    )),
+            )
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(self.secondary())
+                    .child(format!(
+                        "Frequency-ranked {} pack vocabulary ({} matches)",
+                        self.target_lang.to_uppercase(),
+                        self.pack_vocab_total
+                    )),
+            );
+        col = col.child(search_card);
+
+        if self.pack_vocab_loading {
+            col = col.child(
+                div()
+                    .py(px(16.))
+                    .text_size(px(13.5))
+                    .text_color(self.secondary())
+                    .child("Loading pack vocabulary…"),
+            );
+            return col;
+        }
+        if self.pack_vocab.is_empty() {
+            col = col.child(
+                div()
+                    .py(px(20.))
+                    .text_size(px(14.))
+                    .text_color(self.secondary())
+                    .child("No frequency vocabulary entries found for this pack."),
+            );
+            return col;
+        }
+
+        for (i, item) in self.pack_vocab.iter().enumerate() {
+            let item_add = item.clone();
+            let already_added = self.pack_vocab_added.contains(&item.word)
+                || self.vocab.cards.iter().any(|c| c.word == item.word);
+            let rank_str = item
+                .rank
+                .map(|r| format!("#{r}"))
+                .unwrap_or_else(|| format!("#{}", i + 1));
+
+            let card_el = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(12.))
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .child(
+                    div()
+                        .min_w(px(36.))
+                        .text_size(px(12.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.secondary())
+                        .child(rank_str),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_baseline()
+                                .gap(px(7.))
+                                .flex_wrap()
+                                .child(
+                                    div()
+                                        .text_size(px(17.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(item.word.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(12.5))
+                                        .text_color(self.secondary())
+                                        .child(item.reading.clone()),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(13.5))
+                                .line_height(relative(1.35))
+                                .text_color(self.ink())
+                                .child(item.meaning.clone()),
+                        ),
+                )
+                .child(chip(&self.look).child(item.tier.clone()))
+                .child(self.pill_button(
+                    ("kotoba-pack-vocab-add", i),
+                    if already_added { "Added" } else { "+ Deck" },
+                    !already_added,
+                    cx,
+                    move |this, _, cx| {
+                        this.add_pack_vocab_to_deck(item_add.clone(), cx);
+                    },
                 ));
             col = col.child(card_el);
         }
