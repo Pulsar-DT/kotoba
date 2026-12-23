@@ -19,10 +19,14 @@ jobs:
     name: Pre-release verification
     runs-on: [self-hosted, macOS, ARM64]
     steps:
-      - name: Ensure Homebrew & Cargo in PATH
+      - name: Ensure Homebrew & Rust toolchain
         run: |
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
 
       - uses: actions/checkout@v4
         with:
@@ -75,43 +79,35 @@ jobs:
   build-android:
     name: Build Android APK
     needs: verify
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     steps:
-      - name: Ensure Homebrew & Cargo in PATH
-        run: |
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
-
       - uses: actions/checkout@v4
 
-      - name: Ensure Android target & prebuilt dioxus-cli (dx)
-        run: |
-          rustup target add aarch64-linux-android
-          if ! command -v dx >/dev/null 2>&1; then
-            curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
-            cargo binstall -y dioxus-cli
-          fi
-          dx --version
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - name: Locate & configure Android SDK / NDK
+      - name: Configure Android SDK & NDK
         run: |
-          ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-          if [ ! -d "$ANDROID_HOME" ] && [ -d "/opt/homebrew/share/android-commandlinetools" ]; then
-            ANDROID_HOME="/opt/homebrew/share/android-commandlinetools"
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            if [ ! -d "$ANDROID_HOME/ndk/26.3.11579264" ]; then
-              "$SDKMANAGER" --install "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
-            fi
-          fi
-          NDK_DIR="$ANDROID_HOME/ndk/26.3.11579264"
-          if [ ! -d "$NDK_DIR" ]; then
-            NDK_DIR=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
-          fi
-          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android -> target
+
+      - name: Install prebuilt dioxus-cli (dx)
+        run: |
+          curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+          cargo binstall -y dioxus-cli
+          dx --version
 
       - name: Build Android release APK
         run: ./scripts/build-android.sh
@@ -139,10 +135,14 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - name: Ensure Homebrew & Cargo in PATH
+      - name: Ensure Homebrew & Rust toolchain
         run: |
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
 
       - uses: actions/checkout@v4
         with:
