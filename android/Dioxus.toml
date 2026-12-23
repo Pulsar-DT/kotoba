@@ -17,6 +17,3 @@ permissions = [
     "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
 ]
-
-[web.resource]
-style = ["assets/style.css"]
