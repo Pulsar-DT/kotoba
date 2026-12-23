@@ -13,35 +13,34 @@ permissions:
 jobs:
   verify:
     name: Pre-release verification
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v4
         with:
           path: kotoba
 
       - name: Clone Denial GPUI fork (workspace path dep)
-        run: git clone --depth 1 https://github.com/denialwm/gpui.git gpui-ashare
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: kotoba/requirements-server.txt
-
-      - name: Install Python test deps
         run: |
-          python -m pip install --upgrade pip
-          pip install fastapi httpx pydantic numpy scipy soundfile pykakasi jamdict jamdict-data uvicorn pytest
+          if [ -d gpui-ashare/.git ]; then
+            git -C gpui-ashare pull --ff-only || true
+          else
+            git clone --depth 1 https://github.com/denialwm/gpui.git gpui-ashare
+          fi
+
+      - name: Set up venv & install Python test deps
+        working-directory: kotoba
+        run: |
+          python3 -m venv .ci-venv
+          .ci-venv/bin/python -m pip install --upgrade pip
+          .ci-venv/bin/pip install fastapi httpx pydantic numpy scipy soundfile pykakasi jamdict jamdict-data uvicorn pytest
 
       - name: Validate language packs
         working-directory: kotoba
-        run: python scripts/validate_pack.py
+        run: .ci-venv/bin/python scripts/validate_pack.py
 
       - name: Run Python test suite
         working-directory: kotoba
-        run: PYTHONPATH=. pytest -v tests/
-
-      - uses: dtolnay/rust-toolchain@stable
+        run: PYTHONPATH=. .ci-venv/bin/pytest -v tests/
 
       - name: Test kotoba-client
         working-directory: kotoba
@@ -67,28 +66,38 @@ jobs:
   build-android:
     name: Build Android APK
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Configure Android SDK & NDK
+      - name: Ensure Android target & prebuilt dioxus-cli (dx)
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" --install "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android
+          if ! command -v dx >/dev/null 2>&1; then
+            curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+            cargo binstall -y dioxus-cli
+          fi
+          dx --version
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-
-      - name: Install dioxus-cli
-        run: cargo install dioxus-cli --locked
+      - name: Locate & configure Android SDK / NDK
+        run: |
+          ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          if [ ! -d "$ANDROID_HOME" ] && [ -d "/opt/homebrew/share/android-commandlinetools" ]; then
+            ANDROID_HOME="/opt/homebrew/share/android-commandlinetools"
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            if [ ! -d "$ANDROID_HOME/ndk/26.3.11579264" ]; then
+              "$SDKMANAGER" --install "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
+            fi
+          fi
+          NDK_DIR="$ANDROID_HOME/ndk/26.3.11579264"
+          if [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
 
       - name: Build Android release APK
         run: ./scripts/build-android.sh
@@ -131,6 +140,10 @@ jobs:
             libvulkan-dev libfontconfig1-dev libasound2-dev pkg-config
 
       - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kotoba -> target
 
       - name: Build kotoba-gpui release binary
         working-directory: kotoba
