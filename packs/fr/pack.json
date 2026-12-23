@@ -1,0 +1,67 @@
+{
+  "id": "fr",
+  "version": 1,
+  "name": "French",
+  "native_name": "Français",
+  "description": "French conversation, corrections, roleplays and transcript-based speaking practice.",
+  "locale": "fr-FR",
+  "direction": "ltr",
+  "tutor": {
+    "language": "French",
+    "script": "natural French (Latin alphabet with accents and punctuation such as ç, œ and accented vowels)",
+    "levels": ["A1", "A2", "B1"],
+    "default_level": "A1",
+    "level_prefix": "CEFR",
+    "level_guidance": "Learners range from CEFR A1 to B1. Match vocabulary, tenses and sentence length to the stated level.",
+    "instructions": [
+      "Pay attention to gender and agreement, article contraction (du, des, au, aux), verb conjugation, tu vs vous and liaison.",
+      "If the learner mixes in English or writes without accents, help them say it naturally in French.",
+      "Pronunciation scoring for this pack compares the speech-recognition transcript with the target; never invent acoustic measurements or scores that are not in the report."
+    ]
+  },
+  "reading": {
+    "engine": "none",
+    "label": ""
+  },
+  "speech": {
+    "asr": {
+      "language": "fr"
+    },
+    "tts": {
+      "engine": "kokoro",
+      "lang_code": "f",
+      "default_voice": "ff_siwis",
+      "voices": [
+        {"id": "ff_siwis", "name": "Siwis"}
+      ]
+    },
+    "pronunciation": {
+      "engine": "transcript",
+      "unit": "word",
+      "unit_plural": "words",
+      "description": "transcript comparison against the target sentence (no acoustic model)"
+    }
+  },
+  "ui": {
+    "glyph": "é",
+    "tagline": "Your local French tutor. Chat, get corrected, and practise speaking.",
+    "input_placeholder": "Type in French or English…",
+    "free_chat_hint": "Ask anything or just talk in French",
+    "speak_note": "Kotoba listens with Whisper and compares what you said with the target sentence. Acoustic scoring is not installed for French yet.",
+    "greeting": {
+      "reply": "Bonjour ! De quoi voulez-vous parler aujourd'hui ?",
+      "translation": "Hi! What would you like to talk about today?",
+      "tip": "Type or tap the mic. I'll correct your French as we chat, or pick a roleplay above."
+    },
+    "welcome_prompts": [
+      "Explain être vs avoir simply.",
+      "Correct my French: Je suis fatigué aujourd'hui.",
+      "Teach me how to order at a café.",
+      "How do I pronounce the French r?"
+    ]
+  },
+  "files": {
+    "scenarios": "scenarios.json",
+    "phrases": "phrases.json"
+  }
+}

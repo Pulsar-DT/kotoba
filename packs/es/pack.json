@@ -1,0 +1,70 @@
+{
+  "id": "es",
+  "version": 1,
+  "name": "Spanish",
+  "native_name": "Español",
+  "description": "Spanish conversation, corrections, roleplays and transcript-based speaking practice.",
+  "locale": "es-ES",
+  "direction": "ltr",
+  "tutor": {
+    "language": "Spanish",
+    "script": "natural Spanish (Latin alphabet with accents and punctuation such as ¿ and ¡)",
+    "levels": ["A1", "A2", "B1"],
+    "default_level": "A1",
+    "level_prefix": "CEFR",
+    "level_guidance": "Learners range from CEFR A1 to B1. Match vocabulary, tenses and sentence length to the stated level.",
+    "instructions": [
+      "Use natural Spanish from Spain and Latin America where they differ; mention regional variants only when relevant.",
+      "Pay attention to ser vs estar, gender and number agreement, verb conjugation, por vs para and accent marks.",
+      "If the learner mixes in English or writes without accents, help them say it naturally in Spanish.",
+      "Pronunciation scoring for this pack compares the speech-recognition transcript with the target; never invent acoustic measurements or scores that are not in the report."
+    ]
+  },
+  "reading": {
+    "engine": "none",
+    "label": ""
+  },
+  "speech": {
+    "asr": {
+      "language": "es"
+    },
+    "tts": {
+      "engine": "kokoro",
+      "lang_code": "e",
+      "default_voice": "ef_dora",
+      "voices": [
+        {"id": "ef_dora", "name": "Dora"},
+        {"id": "em_alex", "name": "Alex"},
+        {"id": "em_santa", "name": "Santa"}
+      ]
+    },
+    "pronunciation": {
+      "engine": "transcript",
+      "unit": "word",
+      "unit_plural": "words",
+      "description": "transcript comparison against the target sentence (no acoustic model)"
+    }
+  },
+  "ui": {
+    "glyph": "ñ",
+    "tagline": "Your local Spanish tutor. Chat, get corrected, and practise speaking.",
+    "input_placeholder": "Type in Spanish or English…",
+    "free_chat_hint": "Ask anything or just talk in Spanish",
+    "speak_note": "Kotoba listens with Whisper and compares what you said with the target sentence. Acoustic scoring is not installed for Spanish yet.",
+    "greeting": {
+      "reply": "¡Hola! ¿De qué te gustaría hablar hoy?",
+      "translation": "Hi! What would you like to talk about today?",
+      "tip": "Type or tap the mic. I'll correct your Spanish as we chat, or pick a roleplay above."
+    },
+    "welcome_prompts": [
+      "Explain ser vs estar simply.",
+      "Correct my Spanish: Yo soy cansado hoy.",
+      "Teach me how to order at a café.",
+      "How do I pronounce the Spanish rr?"
+    ]
+  },
+  "files": {
+    "scenarios": "scenarios.json",
+    "phrases": "phrases.json"
+  }
+}

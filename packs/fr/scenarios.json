@@ -1,0 +1,16 @@
+{
+  "scenarios": [
+    {"id": 0, "title": "Commander dans un café", "en": "Ordering at a café", "level": "A1", "register": "formal", "tutor_role": "café staff", "learner_role": "customer", "goal": "order a drink and a snack"},
+    {"id": 1, "title": "Commander au restaurant", "en": "Ordering at a restaurant", "level": "A1", "register": "formal", "tutor_role": "waiter", "learner_role": "customer", "goal": "order a meal and ask for water"},
+    {"id": 2, "title": "Acheter un billet de train", "en": "Buying a train ticket", "level": "A1", "register": "formal", "tutor_role": "station attendant", "learner_role": "traveler", "goal": "buy a ticket to the next city"},
+    {"id": 3, "title": "Demander son chemin", "en": "Asking for directions", "level": "A1", "register": "formal", "tutor_role": "passerby", "learner_role": "lost tourist", "goal": "find the nearest pharmacy"},
+    {"id": 4, "title": "Arrivée à l'hôtel", "en": "Hotel check-in", "level": "A1", "register": "formal", "tutor_role": "hotel receptionist", "learner_role": "guest", "goal": "check in and ask about breakfast"},
+    {"id": 5, "title": "Se présenter", "en": "Introducing yourself", "level": "A1", "register": "informal", "tutor_role": "new classmate", "learner_role": "exchange student", "goal": "introduce yourself and ask their name"},
+    {"id": 6, "title": "Parler de sa famille", "en": "Talking about family", "level": "A1", "register": "informal", "tutor_role": "friend", "learner_role": "friend", "goal": "describe your family and ask about theirs"},
+    {"id": 7, "title": "Au marché", "en": "Shopping at a market", "level": "A2", "register": "informal", "tutor_role": "market vendor", "learner_role": "customer", "goal": "buy fruit and ask the price"},
+    {"id": 8, "title": "Chez le médecin", "en": "At the doctor's office", "level": "A2", "register": "formal", "tutor_role": "doctor", "learner_role": "patient", "goal": "describe a headache and ask for medicine"},
+    {"id": 9, "title": "Prévoir une sortie", "en": "Making weekend plans", "level": "A2", "register": "informal", "tutor_role": "friend", "learner_role": "friend", "goal": "agree on a time and place to meet"},
+    {"id": 10, "title": "Un problème à l'hôtel", "en": "A problem at the hotel", "level": "B1", "register": "formal", "tutor_role": "hotel receptionist", "learner_role": "guest", "goal": "report that the air conditioning is not working"},
+    {"id": 11, "title": "Entretien d'embauche", "en": "Job interview", "level": "B1", "register": "formal", "tutor_role": "interviewer", "learner_role": "candidate", "goal": "explain your experience and why you want the job"}
+  ]
+}

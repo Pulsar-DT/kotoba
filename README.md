@@ -1,9 +1,12 @@
-# Kotoba — a local Japanese tutor
+# Kotoba — a local language tutor
 
-Kotoba is a small local LLM fine-tuned to teach Japanese, plus the speech stack and touch UI needed to actually practise with it:
+> Maintained under the **Pulsar-DT** organization: <https://github.com/Pulsar-DT/kotoba>
 
-- **Practice conversations**: 90 roleplay scenarios (JLPT N5–N3) or free chat. The tutor stays in character, replies in short natural Japanese, translates, and corrects your Japanese in a structured card.
-- **Speak & correct**: Whisper transcribes what you said, a Japanese speech model checks every mora, and acoustic checks measure small っ, long vowels and rhythm. You get a score, a per-mora strip, concrete physical hints (how to move your tongue/lips), and an English coaching note.
+Kotoba keeps its name and branding while growing from a Japanese tutor into a local language-learning app: **one core fine-tuned tutor LLM + pluggable language packs**. The flagship **Japanese** pack is the fully polished experience; starter **Spanish** and **French** packs use the same app shell, backend and speech stack.
+
+- **Practice conversations**: roleplay scenarios or free chat. The Japanese pack ships 90 scenarios (JLPT N5–N3); the starter Spanish and French packs ship 12 each (CEFR A1–B1). The tutor stays in character, replies in short natural target-language text, translates, and corrects you in a structured card.
+- **Speak & correct**: Whisper transcribes what you said and the active pack picks the language and pronunciation engine. Japanese uses a wav2vec2 model that checks every mora plus acoustic small っ, long-vowel and rhythm checks; packs without an acoustic model compare the transcript against the target at word level and never invent acoustic scores. You get a score, concrete hints and an English coaching note.
+- **Language packs**: each pack under `packs/<id>/` supplies the target language, proficiency levels, tutor prompt fragment, UI strings, speech/voice config, scenarios and phrases. Pick a pack in Settings; the core LLM and server stay language-agnostic.
 - **Runs locally**: llama.cpp (Vulkan), whisper.cpp (Vulkan), Kokoro TTS and wav2vec2 all run on your own hardware. The phone talks to the desktop backend on the LAN or an SSH forward.
 
 | Welcome | Roleplay corrections | Pronunciation coaching |
@@ -19,11 +22,11 @@ Kotoba is a small local LLM fine-tuned to teach Japanese, plus the speech stack 
 ```
 ┌────────────────────────────┐        HTTP/JSON        ┌──────────────────────────────────────────────┐
 │ Kotoba GPUI app            │  ───────────────────▶   │ FastAPI backend  :8765                       │
-│ (desktop + Denial phone)   │  ◀───────────────────   │                                              │
+│ (desktop + Denial phone)   │  ◀───────────────────   │  packs.py: selected language pack per request│
 │ denial-look-gpui materials │   JSON + WAV(base64)    │  tutor    llama.cpp :8088  Kotoba-2B Q4_K_M  │
 │ pw-record / pw-play        │                         │  ASR      whisper.cpp :8178 large-v3-turbo   │
-└────────────────────────────┘                         │  pron     wav2vec2-hiragana + acoustics       │
-                                                       │  TTS      Kokoro-82M Japanese voices          │
+└────────────────────────────┘                         │  pron     pack engine (ja mora / transcript) │
+                                                       │  TTS      Kokoro-82M per-pack voices         │
                                                        └──────────────────────────────────────────────┘
 ```
 
@@ -32,6 +35,7 @@ Everything is local: no cloud APIs, no API keys. On the phone the app is a nativ
 ## Quick start (desktop)
 
 ```sh
+git clone https://github.com/Pulsar-DT/kotoba.git ~/kotoba
 cd ~/kotoba
 scripts/run_server.sh          # backend on :8765; starts llama-server + whisper-server if needed
 ```
@@ -50,8 +54,8 @@ The backend spawns:
 | Service | Default | Notes |
 | --- | --- | --- |
 | llama.cpp tutor | `127.0.0.1:8088` | `models/gguf/kotoba-2b-q4_k_m.gguf`, alias `kotoba`, 4k context, Vulkan |
-| whisper.cpp ASR | `127.0.0.1:8178` | `models/whisper/ggml-large-v3-turbo-q5_0.bin`, language `ja` |
-| FastAPI | `0.0.0.0:8765` | serves the app and all endpoints |
+| whisper.cpp ASR | `127.0.0.1:8178` | `models/whisper/ggml-large-v3-turbo-q5_0.bin`; language comes from the active pack per request |
+| FastAPI | `0.0.0.0:8765` | serves the app and all endpoints; multilingual TTS via per-pack Kokoro voices |
 
 A systemd user unit is in `packaging/kotoba.service`:
 
@@ -65,16 +69,17 @@ systemctl --user enable --now kotoba.service
 
 | Endpoint | Body | Returns |
 | --- | --- | --- |
-| `GET /health` | – | component status (LLM/ASR/TTS/pronunciation) |
-| `GET /api/config`, `GET /api/scenarios` | – | voices, levels, 90 scenarios |
-| `POST /api/chat` | `{messages, scenario?, speak, voice, temperature?}` | `{reply, translation, corrections[{you_said,better,why}], tip, reading, romaji, assistant_json, audio_wav_b64, audio_ms}` |
-| `POST /api/correct` | `{text, level?, speak?, voice?}` | same teacher shape |
-| `POST /api/tts` | `{text, voice?, speed?}` | `audio/wav` bytes |
-| `POST /api/speech/chat` | `{audio_b64, messages, scenario?, speak, voice}` | transcript, ASR confidence, pronunciation report, teacher reply (with audio) |
-| `POST /api/pronounce` | `{audio_b64, target, voice?}` | transcript, score, mora strip, issues (with ms measurements), fluency, coach reply |
-| `POST /api/transcribe` | multipart `file` or raw audio | ASR + free-mode pronunciation report |
+| `GET /health` | – | component status (LLM/ASR/TTS/pronunciation), `default_pack`, installed pack ids |
+| `GET /api/packs` | – | installed language-pack summaries |
+| `GET /api/config`, `GET /api/scenarios`, `GET /api/phrases` | `?pack=<id>` (optional, default `ja`) | pack UI/voices/levels, pack scenarios, speaking-drill phrases |
+| `POST /api/chat` | `{messages, pack?, scenario?, speak, voice, temperature?}` | `{reply, translation, corrections[{you_said,better,why}], tip, reading, romaji, assistant_json, audio_wav_b64, audio_ms}` |
+| `POST /api/correct` | `{text, pack?, level?, speak?, voice?}` | same teacher shape |
+| `POST /api/tts` | `{text, pack?, voice?, speed?}` | `audio/wav` bytes |
+| `POST /api/speech/chat` | `{audio_b64, messages, pack?, scenario?, speak, voice}` | transcript, ASR confidence, pronunciation report, teacher reply (with audio) |
+| `POST /api/pronounce` | `{audio_b64, target, pack?, voice?}` | transcript, score, unit strip (Japanese mora or words), issues, fluency, coach reply |
+| `POST /api/transcribe` | multipart `file` or raw audio, `pack?` | ASR + free-mode pronunciation report |
 
-Messages from the client are OpenAI-style roles. Assistant history should be the `assistant_json` string returned previously, so the model sees its own JSON format.
+Every endpoint that takes a `pack` parameter falls back to `KOTOBA_DEFAULT_PACK` (default `ja`). Messages from the client are OpenAI-style roles. Assistant history should be the `assistant_json` string returned previously, so the model sees its own JSON format.
 
 ### The JSON contract
 
@@ -89,9 +94,9 @@ The model always replies with one compact object (enforced by a JSON response fo
 }
 ```
 
-- Conversation `reply` = in-character Japanese; explanations/pronunciation coaching `reply` = English.
+- Conversation `reply` = in-character target language for the active pack; explanations/pronunciation coaching `reply` = English.
 - `corrections` only contains real errors. `you_said == better` entries are rejected by both the data builder and server.
-- `reading`/`romaji` are added by the server (pykakasi) for display and are not generated by the model.
+- `reading`/`romaji` are added by the server (pykakasi for the Japanese pack) for display and are not generated by the model; other packs return empty strings.
 
 ## Model
 
@@ -105,7 +110,7 @@ The model always replies with one compact object (enforced by a JSON response fo
 
 ### Training data
 
-Built by `train/build_dataset.py` from four sources:
+The flagship Japanese pack's data is built by `train/build_dataset.py` from four sources:
 
 | Category | Source | Train / eval | Purpose |
 | --- | --- | --- | --- |
@@ -117,7 +122,7 @@ Built by `train/build_dataset.py` from four sources:
 
 Total: 2,744 examples (2,588 train / 156 eval). After tokenization with max length 864, 2,497 train and 155 eval sequences are kept (long general-Japanese answers are skipped, and the oldest turns of long dialogues are dropped first).
 
-Bulk-generated grammar explanations from the 27B teacher were **not** used as training targets: spot-checking found too many subtle factual mistakes (particle rules, verb groups, pitch accent). They remain in `data/gen/meta/` for reference only; `train/build_dataset.py` reads `data/curated_meta.json` instead.
+Bulk-generated grammar explanations from the 27B teacher were **not** used as training targets: spot-checking found too many subtle factual mistakes (particle rules, verb groups, pitch accent). They remain in `data/gen/meta/` for reference only; `train/build_dataset.py` reads the hand-written `packs/ja/meta.json` instead.
 
 Held-out splits are grouped (whole dialogues, not turns) and stored in `data/eval.jsonl`.
 
@@ -139,20 +144,24 @@ The raw dialogue/meta/pron generator is `train/gen_data.py` (resumable; talks to
 ## Speech and pronunciation
 
 ### ASR
-Whisper `large-v3-turbo` q5_0 through a local whisper.cpp server on Vulkan. The transcript is used for chat, for correction, and as one of two inputs to pronunciation scoring.
+Whisper `large-v3-turbo` q5_0 through a local whisper.cpp server on Vulkan. The transcript is used for chat, for correction, and as one of two inputs to pronunciation scoring. Whisper runs with `-l auto` and the backend sends the active pack's language code on each request (for example `ja`, `es`, `fr`).
 
-### Pronunciation analyzer (`server/pronunciation.py`)
-1. `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (CTC, 86-token hiragana vocabulary) runs on the audio.
-2. The target reading comes from pykakasi (kanji → hiragana); mora are split into consonant+vowel units (きょ, っ, ん, ー, …).
-3. **Transcript evidence**: Whisper's kana reading is aligned to the target with Levenshtein alignment. Dropped/changed mora become issues via context-aware classification (ら行, つ, ふ, ん, long vowels, small っ, yōon, generic substitution).
-4. **CTC forced alignment**: Viterbi alignment of the target kana gives posterior-weighted mora centres and a per-mora clarity score. If Whisper heard the target correctly, a CTC blind spot (commonly っ or a long vowel) is not treated as a learner error.
-5. **Acoustic checks**: from 10 ms RMS frames, each small っ is checked for a real silent closure between its neighbours (clipping it below 0.82 base mora is flagged, high below 0.45); long vowels are measured across the neighbouring mora centres and flagged below 82% of two base mora. Rhythm variation (CV of normal mora intervals) and speech rate are reported separately.
-6. The report goes to the LLM as structured analyzer data, and the coach prompt forbids inventing scores not in the report. If the LLM is unavailable the UI falls back to the top analyzer hint.
+### Pronunciation analyzers
+The active pack chooses the analyzer via `speech.pronunciation.engine`:
 
-This is a real signal-based coach, not an exam-grade pronunciation certificate; pitch accent is shown in hints and taught in the meta answers, but automatic pitch-accent scoring is intentionally not claimed.
+- **`ja-mora` (Japanese pack)** — wav2vec2 + acoustic checks:
+  1. `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (CTC, 86-token hiragana vocabulary) runs on the audio.
+  2. The target reading comes from pykakasi (kanji → hiragana); mora are split into consonant+vowel units (きょ, っ, ん, ー, …).
+  3. **Transcript evidence**: Whisper's kana reading is aligned to the target with Levenshtein alignment. Dropped/changed mora become issues via context-aware classification (ら行, つ, ふ, ん, long vowels, small っ, yōon, generic substitution).
+  4. **CTC forced alignment**: Viterbi alignment of the target kana gives posterior-weighted mora centres and a per-mora clarity score. If Whisper heard the target correctly, a CTC blind spot (commonly っ or a long vowel) is not treated as a learner error.
+  5. **Acoustic checks**: from 10 ms RMS frames, each small っ is checked for a real silent closure between its neighbours (clipping it below 0.82 base mora is flagged, high below 0.45); long vowels are measured across the neighbouring mora centres and flagged below 82% of two base mora. Rhythm variation (CV of normal mora intervals) and speech rate are reported separately.
+  6. The report goes to the LLM as structured analyzer data, and the coach prompt forbids inventing scores not in the report. If the LLM is unavailable the UI falls back to the top analyzer hint.
+- **`transcript` (starter Spanish/French packs)** — `server/pronunciation_transcript.py` aligns the Whisper transcript with the target at the word level and reports concrete substitutions, dropped and extra words, plus a speech-rate estimate. It never claims acoustic measurements, mora timing or phoneme scores.
+
+This is a real signal-based coach for Japanese, not an exam-grade pronunciation certificate; pitch accent is shown in hints and taught in the meta answers, but automatic pitch-accent scoring is intentionally not claimed. Other packs can plug in a future G2P/acoustic analyzer in their manifest.
 
 ### TTS
-Kokoro-82M Japanese voices via `kokoro`/`misaki[ja]`: `jf_alpha` (default), `jm_kumo`, `jf_nezumi`, `jf_tebukuro`, `jf_gongitsune`. Audio is cached in memory on the server; the app saves WAVs under `$XDG_RUNTIME_DIR/kotoba/` for `pw-play`.
+Kokoro-82M voices are configured per pack and cached per Kokoro language code. The Japanese pack uses `jf_alpha` (default), `jm_kumo`, `jf_nezumi`, `jf_tebukuro`, `jf_gongitsune`; Spanish uses `ef_dora` (default), `em_alex`, `em_santa`; French uses `ff_siwis`. Audio is cached in memory on the server; the app saves WAVs under `$XDG_RUNTIME_DIR/kotoba/` for `pw-play`.
 
 ## Evaluation
 
@@ -240,10 +249,16 @@ On a normal LAN where the desktop port is reachable, just set `"server_url": "ht
   app/                       GPUI client crate (`kotoba-gpui`) + app README/screenshots
   vendor/                    vendored denial-look and denial-look-gpui libraries
   Cargo.toml, Cargo.lock    standalone Cargo workspace (GPUI from ../gpui-ashare)
-  prompts.py                 shared system prompt + output contract
-  server/                    FastAPI backend, ASR, TTS, LLM client, pronunciation analyzer
-  train/                     data generation, dataset builder, tokenizer, LoRA trainer, eval
-  data/                      curated + generated datasets, scenarios
+  packs.py                   stdlib-only language-pack loader shared by server, prompts and training
+  packs/                     language packs: `ja` (flagship), `es`, `fr` (starter)
+    ja/pack.json             manifest: tutor prompt, levels, reading, ASR/TTS/pronunciation, UI
+    ja/scenarios.json        90 Japanese roleplays (JLPT N5–N3)
+    ja/phrases.json          speaking-drill sentences
+    ja/meta.json             curated Japanese teaching notes
+  prompts.py                 pack-aware shared system prompt + output contract
+  server/                    FastAPI backend, multilingual ASR/TTS, LLM client, pronunciation analyzers
+  train/                     Japanese-pack data generation, dataset builder, tokenizer, LoRA trainer, eval
+  data/                      curated + generated datasets, raw caches
   models/                    base HF weights, merged model, GGUF quants, whisper, wav2vec2 (gitignored)
   tools/                     whisper.cpp, llama.cpp conversion script (gitignored)
   scripts/                   run_server.sh, export_gguf.sh, install_phone.sh
@@ -252,11 +267,14 @@ On a normal LAN where the desktop port is reachable, just set `"server_url": "ht
   logs/                      training, generation and eval logs (eval JSON is tracked)
 ```
 
+See `packs/README.md` for the language-pack layout and how to add a new language.
+
 ## Known limitations
 
 - 2B models are fast and fit on a phone, but they are not a human teacher: trust the gold correction data and analyzer over an overconfident explanation.
-- The app UI is English-first; Japanese explanations in `reply` are supported by the model but not localized in the UI yet.
-- Chat history and pronunciation history are in-memory in the client (scenarios are saved server-side in `data/scenarios.json`).
+- The app UI is English-first; explanations in `reply` are supported by the model but not localized in the UI yet.
+- The Japanese pack is the only fully polished pack: it has the 90-scenario library, acoustic mora analyzer and reading display. Spanish and French are starter packs with 12 scenarios each, transcript-level pronunciation feedback, no reading annotation and no pack-specific fine-tune yet.
+- Chat history and pronunciation history are in-memory in the client (scenarios are saved per pack in `packs/<id>/scenarios.json`).
 - The phone build talks to the backend over HTTP on the LAN (or an SSH forward). If the desktop is off, the phone app has no offline brain yet.
 - `scripts/run_server.sh` expects the existing llama.cpp binary at `~/llm/llamacpp/llama-b12810/llama-server`; override with `KOTOBA_LLAMA_BIN` if yours lives elsewhere.
 
@@ -264,6 +282,8 @@ On a normal LAN where the desktop port is reachable, just set `"server_url": "ht
 
 - Base model: `Qwen/Qwen3.5-2B`, Apache-2.0; fine-tune base by `huihui-ai`.
 - Correction data: `huytd189/japanese-grammar-correction`; general Japanese instructions: `CausalLM/GPT-4-Self-Instruct-Japanese` (CC-BY-4.0).
+- Starter Spanish/French packs are original scenario/prompt content for this repo; Kokoro provides the matching Spanish and French voices.
+- Maintained under the **Pulsar-DT** organization: <https://github.com/Pulsar-DT/kotoba>.
 - ASR: whisper.cpp (MIT), Whisper large-v3-turbo (MIT).
 - TTS: Kokoro-82M (Apache-2.0) via `kokoro` and `misaki`.
 - Pronunciation model: `vumichien/wav2vec2-large-xlsr-japanese-hiragana` (Apache-2.0).

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Start the Kotoba backend. It auto-starts the local llama.cpp tutor server
-# (models/gguf/kotoba-2b-q4_k_m.gguf on :8088) and Whisper ASR (:8178) if they
-# are not already running.
+# (models/gguf/kotoba-2b-q4_k_m.gguf on :8088) and multilingual Whisper ASR
+# (:8178) if they are not already running. Select the language pack per request
+# (default: KOTOBA_DEFAULT_PACK=ja).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export KOTOBA_LLM_GGUF="${KOTOBA_LLM_GGUF:-$PWD/models/gguf/kotoba-2b-q4_k_m.gguf}"

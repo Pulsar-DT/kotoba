@@ -10,11 +10,10 @@ from typing import Any
 
 import httpx
 
-DEFAULT_SYSTEM_ADDENDUM = (
-    "\nStay in character. Your Japanese reply must be idiomatic, natural Japanese that a native speaker would actually say here: "
-    "1-2 short sentences, no stiff textbook lines, no unnecessary repetition of what the learner just said, and no out-of-character remarks. "
-    "Correct real errors briefly inside the JSON; do not derail the roleplay."
-)
+from packs import get_pack  # noqa: E402
+from prompts import scenario_addendum  # noqa: E402
+
+DEFAULT_SYSTEM_ADDENDUM = scenario_addendum(get_pack())
 
 
 def extract_json(text: str) -> Any:

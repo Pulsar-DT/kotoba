@@ -26,11 +26,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from prompts import SYSTEM_PROMPT, pronunciation_prompt, scenario_note  # noqa: E402
+from packs import get_pack  # noqa: E402
+from prompts import build_system_prompt, dialogue_system_prompt, pronunciation_prompt  # noqa: E402
 try:
     from scenarios import SCENARIOS  # noqa: E402
 except ImportError:  # imported as train.gen_data
     from train.scenarios import SCENARIOS  # noqa: E402
+
+PACK = get_pack("ja")
+SYSTEM_PROMPT = build_system_prompt(PACK)
 
 BASE = os.environ.get("TEACHER_URL", "http://127.0.0.1:8092/v1").rstrip("/")
 GEN = ROOT / "data" / "gen"
@@ -341,13 +345,7 @@ def inject_error(sc: dict, line: str) -> tuple[str, str] | None:
 
 
 def dialogue_system(sc: dict) -> str:
-    return (
-        SYSTEM_PROMPT
-        + scenario_note(sc["title_ja"], sc["tutor_role"], sc["level"], sc["register"], sc["goal"])
-        + "\nStay in character. Your Japanese reply must be idiomatic, natural Japanese that a native speaker would actually say here: "
-        "1-2 short sentences, no stiff textbook lines, no unnecessary repetition of what the learner just said, and no out-of-character remarks. "
-        "Correct real errors briefly inside the JSON; do not derail the roleplay."
-    )
+    return dialogue_system_prompt(PACK, sc)
 
 
 def generate_turn(sc: dict, history: list[dict], user_line: str, expect_error: bool) -> dict | None:
@@ -737,7 +735,7 @@ def run_pron(limit: int | None = None) -> None:
             "issues": issues,
             "fluency": {"speech_rate_mora_s": 4.2 + (i % 5) * 0.6, "pause_count": i % 3},
         }
-        prompt = pronunciation_prompt(target, heard, report)
+        prompt = pronunciation_prompt(target, heard, report, PACK["tutor"]["language"])
         log(f"PRON {i + 1}/{len(PRON_CASES)}: {target}")
         ok = False
         for attempt in range(3):

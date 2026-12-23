@@ -1,0 +1,76 @@
+{
+  "id": "ja",
+  "version": 1,
+  "name": "Japanese",
+  "native_name": "日本語",
+  "description": "Japanese conversation, corrections, roleplays and mora-level pronunciation coaching.",
+  "locale": "ja-JP",
+  "direction": "ltr",
+  "tutor": {
+    "language": "Japanese",
+    "script": "natural Japanese (hiragana, katakana and kanji; no romaji in conversation replies)",
+    "levels": ["N5", "N4", "N3"],
+    "default_level": "N5",
+    "level_prefix": "JLPT",
+    "level_guidance": "Learners range from JLPT N5 to N3. Match vocabulary, grammar and kanji to the stated level.",
+    "instructions": [
+      "If the learner uses romaji or mixes in English, help them say it in natural Japanese.",
+      "In speech practice the learner's line comes from speech recognition and may contain recognition errors; correct what they clearly meant, and if the analyzer report is present, use its measurements as evidence. Never invent scores that are not in the report.",
+      "When coaching pronunciation, cover the concrete issue: vowel length, mora timing, small っ (sokuon), ん, devoiced vowels, ら行, つ, ふ, pitch accent, or katakana English.",
+      "Kana readings and Hepburn romaji are added by the server (pykakasi) for display; do not generate them in the JSON."
+    ]
+  },
+  "reading": {
+    "engine": "pykakasi",
+    "label": "Romaji"
+  },
+  "speech": {
+    "asr": {
+      "language": "ja"
+    },
+    "tts": {
+      "engine": "kokoro",
+      "lang_code": "j",
+      "default_voice": "jf_alpha",
+      "voices": [
+        {"id": "jf_alpha", "name": "Alpha"},
+        {"id": "jm_kumo", "name": "Kumo"},
+        {"id": "jf_nezumi", "name": "Nezumi"},
+        {"id": "jf_tebukuro", "name": "Tebukuro"},
+        {"id": "jf_gongitsune", "name": "Gongitsune"}
+      ]
+    },
+    "pronunciation": {
+      "engine": "ja-mora",
+      "model": "models/wav2vec2-hiragana",
+      "unit": "mora",
+      "unit_plural": "mora",
+      "description": "wav2vec2 hiragana CTC with acoustic mora timing, small っ and long-vowel checks"
+    }
+  },
+  "ui": {
+    "glyph": "こ",
+    "tagline": "Your local Japanese tutor. Chat, get corrected, and nail your pronunciation.",
+    "input_placeholder": "Type in Japanese or English…",
+    "free_chat_hint": "Ask anything or just talk in Japanese",
+    "speak_note": "Kotoba listens with Whisper, checks each mora with a Japanese speech model, and measures っ and long vowels from the waveform.",
+    "greeting": {
+      "reply": "こんにちは！今日は何を話しましょうか。",
+      "translation": "Hi! What would you like to talk about today?",
+      "tip": "Type or tap the mic. I'll correct your Japanese as we chat, or pick a roleplay above.",
+      "reading": "こんにちは！きょうはなにをはなしましょうか。",
+      "romaji": "konnichiwa! kyō wa nani o hanashimashō ka."
+    },
+    "welcome_prompts": [
+      "Explain は vs が simply.",
+      "Correct my Japanese: 私はコーヒーが飲みたいです。",
+      "Teach me how to order at an izakaya.",
+      "How do I pronounce らりるれろ?"
+    ]
+  },
+  "files": {
+    "scenarios": "scenarios.json",
+    "phrases": "phrases.json",
+    "meta": "meta.json"
+  }
+}

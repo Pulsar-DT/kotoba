@@ -1,8 +1,9 @@
-//! Kotoba — a local Japanese tutor for Denial phones and the desktop.
+//! Kotoba — a local language tutor for Denial phones and the desktop.
 //!
 //! The app is a thin, touch-first client for the local Kotoba backend:
-//! roleplay chat with corrections, voice input, pronunciation drills with
-//! mora-level coaching, and spoken teacher replies.
+//! roleplay chat with corrections, voice input, pronunciation drills and
+//! spoken teacher replies. The tutor language comes from server-side Kotoba
+//! language packs, so the same app works with Japanese, Spanish, French, …
 
 mod api;
 mod audio;
@@ -38,6 +39,10 @@ struct Scenario {
     #[serde(default)]
     id: usize,
     #[serde(default)]
+    title: String,
+    #[serde(default)]
+    title_native: String,
+    #[serde(default)]
     title_ja: String,
     #[serde(default)]
     en: String,
@@ -54,9 +59,23 @@ struct Scenario {
 }
 
 impl Scenario {
+    fn display_title(&self) -> String {
+        if !self.title.is_empty() {
+            self.title.clone()
+        } else if !self.title_native.is_empty() {
+            self.title_native.clone()
+        } else if !self.title_ja.is_empty() {
+            self.title_ja.clone()
+        } else {
+            self.en.clone()
+        }
+    }
+
     fn to_api(&self) -> Value {
         json!({
             "id": self.id,
+            "title": self.display_title(),
+            "title_native": self.title_native,
             "title_ja": self.title_ja,
             "en": self.en,
             "level": self.level,
@@ -66,6 +85,30 @@ impl Scenario {
             "goal": self.goal,
         })
     }
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct PackInfo {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    native_name: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    glyph: String,
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct Phrase {
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    reading: String,
+    #[serde(default)]
+    romanization: String,
 }
 
 #[derive(Clone, Serialize, Deserialize, Default)]
@@ -206,6 +249,8 @@ struct Settings {
     autoplay: bool,
     #[serde(default = "default_level")]
     level: String,
+    #[serde(default = "default_pack")]
+    pack: String,
 }
 
 fn default_server() -> String {
@@ -220,10 +265,19 @@ fn default_true() -> bool {
 fn default_level() -> String {
     "N5".to_owned()
 }
+fn default_pack() -> String {
+    "ja".to_owned()
+}
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { server_url: default_server(), voice: default_voice(), autoplay: true, level: default_level() }
+        Self {
+            server_url: default_server(),
+            voice: default_voice(),
+            autoplay: true,
+            level: default_level(),
+            pack: default_pack(),
+        }
     }
 }
 
@@ -314,7 +368,7 @@ fn compact_teacher_json(m: &TeacherMsg) -> String {
     json!({"reply": m.reply, "translation": m.translation, "corrections": corrections, "tip": m.tip}).to_string()
 }
 
-fn greeting() -> TeacherMsg {
+fn default_greeting() -> TeacherMsg {
     let mut msg = TeacherMsg {
         reply: "こんにちは！今日は何を話しましょうか。".into(),
         translation: "Hi! What would you like to talk about today?".into(),
@@ -326,6 +380,17 @@ fn greeting() -> TeacherMsg {
     };
     msg.assistant_json = compact_teacher_json(&msg);
     msg
+}
+
+fn fallback_phrases() -> Vec<Phrase> {
+    PHRASES
+        .iter()
+        .map(|(t, r, ro)| Phrase { text: (*t).to_owned(), reading: (*r).to_owned(), romanization: (*ro).to_owned() })
+        .collect()
+}
+
+fn fallback_voices() -> Vec<(String, String)> {
+    VOICES.iter().map(|(id, name)| ((*id).to_owned(), (*name).to_owned())).collect()
 }
 
 fn mostly_japanese(text: &str) -> bool {
@@ -363,6 +428,21 @@ pub struct Kotoba {
     viewport: (f32, f32),
 
     settings: Settings,
+    packs: Vec<PackInfo>,
+    pack_name: String,
+    pack_glyph: String,
+    pack_tagline: String,
+    pack_placeholder: String,
+    pack_free_hint: String,
+    pack_speak_note: String,
+    pack_level_prefix: String,
+    pack_reading_label: String,
+    pack_unit: String,
+    pack_welcome: Vec<String>,
+    pack_voices: Vec<(String, String)>,
+    pack_levels: Vec<String>,
+    pack_phrases: Vec<Phrase>,
+    pack_greeting: TeacherMsg,
     scenarios: Vec<Scenario>,
     scenario: Option<Scenario>,
     scenario_level: String,
@@ -433,6 +513,21 @@ impl Kotoba {
             viewport: (540.0, 1100.0),
             scenario_level: settings.level.clone(),
             settings,
+            packs: Vec::new(),
+            pack_name: "Japanese".into(),
+            pack_glyph: "こ".into(),
+            pack_tagline: "Your local Japanese tutor. Chat, get corrected, and nail your pronunciation.".into(),
+            pack_placeholder: "Type in Japanese or English…".into(),
+            pack_free_hint: "Ask anything or just talk in Japanese".into(),
+            pack_speak_note: "Kotoba listens with Whisper, checks each mora with a Japanese speech model, and measures っ and long vowels from the waveform.".into(),
+            pack_level_prefix: "JLPT".into(),
+            pack_reading_label: "Romaji".into(),
+            pack_unit: "mora".into(),
+            pack_welcome: WELCOME_PROMPTS.iter().map(|s| (*s).to_owned()).collect(),
+            pack_voices: fallback_voices(),
+            pack_levels: vec!["N5".into(), "N4".into(), "N3".into()],
+            pack_phrases: fallback_phrases(),
+            pack_greeting: default_greeting(),
             scenarios: Vec::new(),
             scenario: None,
             mode: Mode::Chat,
@@ -459,9 +554,23 @@ impl Kotoba {
             _settings: cx.spawn(async move |this, cx| Self::follow_settings(this, cx).await),
             _subs: subs,
         };
+        view.refresh_packs(cx);
         view.refresh_scenarios(cx);
+        let initial_pack = view.settings.pack.clone();
+        view.load_pack_config(initial_pack, true, cx);
         window.focus(&view.focus_handle, cx);
         view
+    }
+
+    fn greeting(&self) -> TeacherMsg {
+        if !self.pack_greeting.reply.is_empty() {
+            let mut msg = self.pack_greeting.clone();
+            if msg.assistant_json.is_empty() {
+                msg.assistant_json = compact_teacher_json(&msg);
+            }
+            return msg;
+        }
+        default_greeting()
     }
 
     async fn follow_settings(this: WeakEntity<Self>, cx: &mut AsyncApp) {
@@ -534,8 +643,179 @@ impl Kotoba {
 
     // ------------------------------------------------------------ networking
 
+    fn refresh_packs(&mut self, cx: &mut Context<Self>) {
+        let url = format!("{}/api/packs", self.base_url());
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { api::get_json(&url, 8) }).await;
+            if let Ok(v) = result {
+                let list: Vec<PackInfo> = v
+                    .get("packs")
+                    .cloned()
+                    .and_then(|x| serde_json::from_value(x).ok())
+                    .unwrap_or_default();
+                let _ = this.update(cx, |this, cx| {
+                    if !list.is_empty() {
+                        this.packs = list;
+                    }
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    fn load_pack_config(&mut self, pack_id: String, reset_speak: bool, cx: &mut Context<Self>) {
+        let base = self.base_url();
+        let config_url = format!("{base}/api/config?pack={pack_id}");
+        let phrases_url = format!("{base}/api/phrases?pack={pack_id}");
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let cfg = api::get_json(&config_url, 8)?;
+                    let phrases = api::get_json(&phrases_url, 8).unwrap_or(Value::Null);
+                    Ok::<(Value, Value), String>((cfg, phrases))
+                })
+                .await;
+            if let Ok((cfg, phrases)) = result {
+                let _ = this.update(cx, |this, cx| {
+                    this.apply_pack_config(&pack_id, &cfg, &phrases, reset_speak, cx);
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    fn apply_pack_config(&mut self, pack_id: &str, cfg: &Value, phrases_resp: &Value, reset_speak: bool, cx: &mut Context<Self>) {
+        let pack = cfg.get("pack").cloned().unwrap_or(Value::Null);
+        let ui = cfg.get("ui").cloned().unwrap_or(Value::Null);
+        let pack_code = {
+            let s = as_str(&pack, "id");
+            if s.is_empty() { pack_id.to_owned() } else { s }
+        };
+        self.settings.pack = pack_code.clone();
+
+        self.pack_name = as_str(&pack, "name");
+        self.pack_glyph = as_str(&pack, "glyph");
+        if self.pack_glyph.is_empty() {
+            self.pack_glyph = as_str(&ui, "glyph");
+        }
+        if self.pack_glyph.is_empty() {
+            self.pack_glyph = "こ".into();
+        }
+        self.pack_tagline = as_str(&ui, "tagline");
+        self.pack_placeholder = as_str(&ui, "input_placeholder");
+        self.pack_free_hint = as_str(&ui, "free_chat_hint");
+        self.pack_speak_note = as_str(&ui, "speak_note");
+        self.pack_level_prefix = as_str(cfg, "level_prefix");
+
+        let reading_label = cfg.get("reading").map(|r| as_str(r, "label")).unwrap_or_default();
+        if !reading_label.is_empty() {
+            self.pack_reading_label = reading_label;
+        }
+        let unit = cfg
+            .get("pronunciation")
+            .map(|p| as_str(p, "unit"))
+            .unwrap_or_default();
+        if !unit.is_empty() {
+            self.pack_unit = unit;
+        }
+
+        let voices: Vec<(String, String)> = cfg
+            .get("voice_options")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| {
+                        let id = as_str(v, "id");
+                        if id.is_empty() {
+                            None
+                        } else {
+                            let name = as_str(v, "name");
+                            Some((id, if name.is_empty() { String::new() } else { name }))
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !voices.is_empty() {
+            self.pack_voices = voices;
+        }
+        if !self.pack_voices.iter().any(|(id, _)| id == &self.settings.voice) {
+            let default_voice = {
+                let v = as_str(cfg, "default_voice");
+                if v.is_empty() { self.pack_voices.first().map(|(id, _)| id.clone()).unwrap_or_default() } else { v }
+            };
+            self.settings.voice = default_voice;
+        }
+
+        let levels: Vec<String> = cfg
+            .get("levels")
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
+            .unwrap_or_default();
+        if !levels.is_empty() {
+            self.pack_levels = levels;
+        }
+        if !self.pack_levels.iter().any(|l| l == &self.settings.level) {
+            let default_level = {
+                let l = as_str(cfg, "default_level");
+                if l.is_empty() { self.pack_levels.first().cloned().unwrap_or_else(default_level) } else { l }
+            };
+            self.settings.level = default_level;
+        }
+        if !self.pack_levels.iter().any(|l| l == &self.scenario_level) && self.scenario_level != "All" {
+            self.scenario_level = self.settings.level.clone();
+        }
+
+        let welcome: Vec<String> = ui
+            .get("welcome_prompts")
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
+            .unwrap_or_default();
+        if !welcome.is_empty() {
+            self.pack_welcome = welcome;
+        }
+        if let Some(greeting) = ui.get("greeting").filter(|g| g.is_object()) {
+            if let Ok(mut msg) = serde_json::from_value::<TeacherMsg>(greeting.clone()) {
+                if !msg.reply.is_empty() {
+                    if msg.assistant_json.is_empty() {
+                        msg.assistant_json = compact_teacher_json(&msg);
+                    }
+                    self.pack_greeting = msg;
+                }
+            }
+        }
+
+        let phrases: Vec<Phrase> = phrases_resp
+            .get("phrases")
+            .cloned()
+            .and_then(|x| serde_json::from_value(x).ok())
+            .unwrap_or_default();
+        let phrases: Vec<Phrase> = phrases.into_iter().filter(|p| !p.text.is_empty()).collect();
+        if !phrases.is_empty() {
+            self.pack_phrases = phrases;
+        }
+        if reset_speak || self.pron_target.is_empty() {
+            self.speak_index = 0;
+            if let Some(p) = self.pack_phrases.first() {
+                self.pron_target = p.text.clone();
+                self.pron_reading = p.reading.clone();
+                self.pron_romaji = p.romanization.clone();
+            }
+            self.pron_result = None;
+            self.speak_error = None;
+        }
+        if !self.pack_placeholder.is_empty() {
+            let placeholder = self.pack_placeholder.clone();
+            self.input.update(cx, |input, cx| input.set_placeholder(placeholder, cx));
+        }
+        save_settings(&self.settings);
+        self.refresh_scenarios(cx);
+    }
+
     fn refresh_scenarios(&mut self, cx: &mut Context<Self>) {
-        let url = format!("{}/api/scenarios", self.base_url());
+        let url = format!("{}/api/scenarios?pack={}", self.base_url(), self.settings.pack);
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move { api::get_json(&url, 8) }).await;
             if let Ok(v) = result {
@@ -551,6 +831,25 @@ impl Kotoba {
             }
         })
         .detach();
+    }
+
+    fn select_pack(&mut self, pack_id: String, cx: &mut Context<Self>) {
+        if self.recording.is_some() {
+            return;
+        }
+        if pack_id == self.settings.pack {
+            return;
+        }
+        self.settings.pack = pack_id.clone();
+        self.scenario = None;
+        self.items.clear();
+        self.pending = None;
+        self.pron_result = None;
+        self.speak_error = None;
+        self.scenarios.clear();
+        save_settings(&self.settings);
+        self.load_pack_config(pack_id, true, cx);
+        cx.notify();
     }
 
     fn history_payload(&self, extra_user: Option<&str>) -> Vec<Value> {
@@ -581,10 +880,12 @@ impl Kotoba {
 
     fn chat_payload(&self, extra_user: Option<&str>) -> Value {
         json!({
+            "pack": self.settings.pack,
             "messages": self.history_payload(extra_user),
             "scenario": self.scenario.as_ref().map(|s| s.to_api()),
             "speak": self.settings.autoplay,
             "voice": self.settings.voice,
+            "level": self.settings.level,
             "temperature": 0.55,
         })
     }
@@ -662,7 +963,7 @@ impl Kotoba {
         self.overlay = None;
         self.scenario = None;
         self.mode = Mode::Chat;
-        self.items = vec![ChatItem::Teacher(greeting())];
+        self.items = vec![ChatItem::Teacher(self.greeting())];
         self.pron_result = None;
         self.speak_error = None;
         self.scroll.scroll_to_bottom();
@@ -745,6 +1046,7 @@ impl Kotoba {
         cx.notify();
         let url = format!("{}/api/speech/chat", self.base_url());
         let payload = json!({
+            "pack": self.settings.pack,
             "audio_b64": audio_b64,
             "messages": self.history_payload(None),
             "scenario": self.scenario.as_ref().map(|s| s.to_api()),
@@ -807,7 +1109,8 @@ impl Kotoba {
         cx.notify();
         let url = format!("{}/api/pronounce", self.base_url());
         let voice = self.settings.voice.clone();
-        let payload = json!({"audio_b64": audio_b64, "target": target, "voice": voice});
+        let pack = self.settings.pack.clone();
+        let payload = json!({"pack": pack, "audio_b64": audio_b64, "target": target, "voice": voice});
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move { api::post_json(&url, &payload, 180) }).await;
             let _ = this.update(cx, |this, cx| {
@@ -842,11 +1145,14 @@ impl Kotoba {
         if self.recording.is_some() || self.pron_pending {
             return;
         }
-        self.speak_index = (self.speak_index + 1) % PHRASES.len();
-        let (t, r, ro) = PHRASES[self.speak_index];
-        self.pron_target = t.to_owned();
-        self.pron_reading = r.to_owned();
-        self.pron_romaji = ro.to_owned();
+        if self.pack_phrases.is_empty() {
+            self.pack_phrases = fallback_phrases();
+        }
+        self.speak_index = (self.speak_index + 1) % self.pack_phrases.len();
+        let p = &self.pack_phrases[self.speak_index];
+        self.pron_target = p.text.clone();
+        self.pron_reading = p.reading.clone();
+        self.pron_romaji = p.romanization.clone();
         self.pron_result = None;
         self.speak_error = None;
         cx.notify();
@@ -870,7 +1176,8 @@ impl Kotoba {
         cx.notify();
         let url = format!("{}/api/tts", self.base_url());
         let voice = self.settings.voice.clone();
-        let payload = json!({"text": text, "voice": voice, "speed": 0.85});
+        let pack = self.settings.pack.clone();
+        let payload = json!({"pack": pack, "text": text, "voice": voice, "speed": 0.85});
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move { api::post_bytes(&url, &payload, 90) }).await;
             let _ = this.update(cx, |this, cx| {
@@ -895,10 +1202,14 @@ impl Kotoba {
         }
         self.mode = Mode::Speak;
         if self.pron_target.is_empty() {
-            let (t, r, ro) = PHRASES[self.speak_index];
-            self.pron_target = t.to_owned();
-            self.pron_reading = r.to_owned();
-            self.pron_romaji = ro.to_owned();
+            if self.pack_phrases.is_empty() {
+                self.pack_phrases = fallback_phrases();
+            }
+            if let Some(p) = self.pack_phrases.get(self.speak_index).or_else(|| self.pack_phrases.first()) {
+                self.pron_target = p.text.clone();
+                self.pron_reading = p.reading.clone();
+                self.pron_romaji = p.romanization.clone();
+            }
         }
         self.overlay = None;
         self.speak_error = None;
@@ -960,6 +1271,9 @@ impl Kotoba {
         save_settings(&self.settings);
         self.settings_error = None;
         self.overlay = None;
+        self.refresh_packs(cx);
+        let pack_id = self.settings.pack.clone();
+        self.load_pack_config(pack_id, false, cx);
         self.refresh_scenarios(cx);
         window.focus(&self.focus_handle, cx);
         cx.notify();
@@ -969,12 +1283,16 @@ impl Kotoba {
         if self.recording.is_some() {
             return;
         }
-        self.settings.level = match self.settings.level.as_str() {
-            "N5" => "N4",
-            "N4" => "N3",
-            _ => "N5",
+        if self.pack_levels.is_empty() {
+            self.pack_levels = vec!["N5".into(), "N4".into(), "N3".into()];
         }
-        .to_owned();
+        let pos = self
+            .pack_levels
+            .iter()
+            .position(|l| l == &self.settings.level)
+            .map(|i| (i + 1) % self.pack_levels.len())
+            .unwrap_or(0);
+        self.settings.level = self.pack_levels[pos].clone();
         self.scenario_level = self.settings.level.clone();
         save_settings(&self.settings);
         cx.notify();
@@ -991,7 +1309,7 @@ impl Kotoba {
     /// A small pill button. `active` paints it in the accent color.
     fn pill_button<F>(
         &self,
-        id: &'static str,
+        id: impl Into<SharedString>,
         label: impl Into<SharedString>,
         active: bool,
         cx: &mut Context<Self>,
@@ -1001,6 +1319,7 @@ impl Kotoba {
         F: Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     {
         let label = label.into();
+        let id: SharedString = id.into();
         let (bg, fg) = if active {
             (self.accent(), self.on_accent())
         } else {
@@ -1058,7 +1377,13 @@ impl Kotoba {
             Mode::Speak => "Pronunciation drill · read it aloud".to_owned(),
             Mode::Chat => match &self.scenario {
                 Some(sc) => format!("{} · {} · {}", sc.en, sc.level, sc.register),
-                None => format!("Free chat · JLPT {}", self.settings.level),
+                None => {
+                    if self.pack_level_prefix.is_empty() {
+                        format!("Free chat · {}", self.settings.level)
+                    } else {
+                        format!("Free chat · {} {}", self.pack_level_prefix, self.settings.level)
+                    }
+                }
             },
         };
         glass_group(&self.look)
@@ -1083,7 +1408,7 @@ impl Kotoba {
                     .text_size(px(19.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(self.on_accent())
-                    .child("こ"),
+                    .child(self.pack_glyph.clone()),
             )
             .child(
                 div()
@@ -1116,8 +1441,8 @@ impl Kotoba {
 
     fn chip_strip(&self, cx: &mut Context<Self>) -> Div {
         let scenario_label = match &self.scenario {
-            Some(sc) => sc.title_ja.clone(),
-            None => "Free chat".to_owned(),
+            Some(sc) => sc.display_title(),
+            None => format!("Free chat · {}", self.pack_name),
         };
         let scenario_pill = {
             let fill = if self.scenario.is_some() { self.accent_text() } else { self.secondary() };
@@ -1205,22 +1530,23 @@ impl Kotoba {
                         .text_size(px(11.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(self.on_accent())
-                        .child("こ"),
+                        .child(self.pack_glyph.clone()),
                 )
                 .child(div().text_size(px(11.5)).text_color(self.secondary()).child("Kotoba")),
         );
         let reply_is_jp = mostly_japanese(&msg.reply);
+        let reply_is_target = reply_is_jp || (self.settings.pack != "ja" && !msg.translation.is_empty());
         if !msg.reply.is_empty() {
             card = card.child(
                 div()
-                    .text_size(px(if reply_is_jp { 19.0 } else { 15.5 }))
-                    .font_weight(if reply_is_jp { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                    .text_size(px(if reply_is_target { 19.0 } else { 15.5 }))
+                    .font_weight(if reply_is_target { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
                     .line_height(relative(1.45))
                     .text_color(self.ink())
                     .child(msg.reply.clone()),
             );
         }
-        if !msg.reading.is_empty() && reply_is_jp {
+        if !msg.reading.is_empty() && reply_is_target {
             card = card.child(div().text_size(px(13.)).line_height(relative(1.4)).text_color(self.secondary()).child(msg.reading.clone()));
         }
         if !msg.translation.is_empty() {
@@ -1297,7 +1623,8 @@ impl Kotoba {
         }
         let audio = msg.audio_wav_b64.clone();
         let has_audio = !audio.is_empty();
-        let can_practice = reply_is_jp && msg.reply.chars().count() <= 80;
+        let can_practice = reply_is_target
+            && msg.reply.chars().count() <= if self.settings.pack == "ja" { 80 } else { 140 };
         let reply = msg.reply.clone();
         let reading = msg.reading.clone();
         let romaji = msg.romaji.clone();
@@ -1537,7 +1864,7 @@ impl Kotoba {
                     .text_size(px(28.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(self.on_accent())
-                    .child("こ"),
+                    .child(self.pack_glyph.clone()),
             )
             .child(div().text_size(px(24.)).font_weight(FontWeight::SEMIBOLD).child("Kotoba"))
             .child(
@@ -1545,7 +1872,7 @@ impl Kotoba {
                     .text_size(px(14.))
                     .text_color(self.secondary())
                     .text_align(gpui::TextAlign::Center)
-                    .child("Your local Japanese tutor. Chat, get corrected, and nail your pronunciation."),
+                    .child(self.pack_tagline.clone()),
             )
     }
 
@@ -1575,8 +1902,9 @@ impl Kotoba {
         }));
         col = col.child(row);
         let mut prompts = div().w_full().flex().flex_col().gap(px(6.));
-        for (i, p) in WELCOME_PROMPTS.iter().enumerate() {
-            let prompt = *p;
+        for (i, prompt) in self.pack_welcome.iter().enumerate() {
+            let prompt = prompt.clone();
+            let send_prompt = prompt.clone();
             prompts = prompts.child(
                 div()
                     .id(("kotoba-welcome-prompt", i))
@@ -1597,7 +1925,7 @@ impl Kotoba {
                             this.mode = Mode::Chat;
                             window.focus(&this.focus_handle, cx);
                         }
-                        this.send_text(prompt.to_owned(), cx);
+                        this.send_text(send_prompt.clone(), cx);
                     }))
                     .child(prompt),
             );
@@ -1740,9 +2068,10 @@ impl Kotoba {
                                     .text_size(px(12.5))
                                     .text_color(self.secondary())
                                     .child(format!(
-                                        "{} · {:.1} mora/s · {} pause{}",
+                                        "{} · {:.1} {}/s · {} pause{}",
                                         if res.heard.trim().is_empty() { "no speech recognized" } else { res.heard.trim() },
                                         res.fluency.mora_per_second,
+                                        self.pack_unit,
                                         res.fluency.pause_count,
                                         if res.fluency.pause_count == 1 { "" } else { "s" }
                                     )),
@@ -1897,8 +2226,10 @@ impl Kotoba {
             let mut frow = div().flex().items_center().justify_center().gap(px(6.)).flex_wrap();
             frow = frow
                 .child(self.stat_chip(format!("{} ms", res.fluency.duration_ms)))
-                .child(self.stat_chip(format!("{:.1} mora/s", res.fluency.mora_per_second)))
-                .child(self.stat_chip(format!("mora ≈ {} ms", res.fluency.base_mora_ms)));
+                .child(self.stat_chip(format!("{:.1} {}/s", res.fluency.mora_per_second, self.pack_unit)));
+            if res.fluency.base_mora_ms > 0 {
+                frow = frow.child(self.stat_chip(format!("{} ≈ {} ms", self.pack_unit, res.fluency.base_mora_ms)));
+            }
             if res.fluency.longest_pause_ms > 0 {
                 frow = frow.child(self.stat_chip(format!("longest pause {} ms", res.fluency.longest_pause_ms)));
             }
@@ -1919,7 +2250,7 @@ impl Kotoba {
                     .line_height(relative(1.4))
                     .text_color(self.secondary())
                     .text_align(gpui::TextAlign::Center)
-                    .child("Kotoba listens with Whisper, checks each mora with a Japanese speech model, and measures っ and long vowels from the waveform."),
+                    .child(self.pack_speak_note.clone()),
             );
         }
         div()
@@ -2029,18 +2360,14 @@ impl Kotoba {
         }
         let sheet_h = (vh * 0.78).clamp(320.0, 760.0);
         let level = self.scenario_level.clone();
-        let levels = ["All", "N5", "N4", "N3"];
+        let mut levels: Vec<String> = vec!["All".to_owned()];
+        levels.extend(self.pack_levels.iter().cloned());
         let mut level_row = div().flex().items_center().gap(px(6.)).flex_wrap();
         for lv in levels {
             let active = (lv == "All" && level == "All") || level == lv;
-            let lv_s = lv.to_owned();
+            let lv_s = lv.clone();
             let pill = self.pill_button(
-                match lv {
-                    "All" => "kotoba-lv-all",
-                    "N5" => "kotoba-lv-n5",
-                    "N4" => "kotoba-lv-n4",
-                    _ => "kotoba-lv-n3",
-                },
+                format!("kotoba-lv-{}", lv.to_lowercase()),
                 lv,
                 active,
                 cx,
@@ -2084,7 +2411,7 @@ impl Kotoba {
                         .flex()
                         .flex_col()
                         .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child("Free chat"))
-                        .child(div().text_size(px(12.)).text_color(self.secondary()).truncate().child("Ask anything or just talk in Japanese")),
+                        .child(div().text_size(px(12.)).text_color(self.secondary()).truncate().child(self.pack_free_hint.clone())),
                 )
                 .child(chip(&self.look).child("Any level")),
         );
@@ -2108,7 +2435,7 @@ impl Kotoba {
         }
         for sc in items {
             let level_s = sc.level.clone();
-            let title = sc.title_ja.clone();
+            let title = sc.display_title();
             let subtitle = format!("{} · {}", sc.en, sc.role_hint());
             let sc_id = sc.id;
             let sc_for_click = sc.clone();
@@ -2196,6 +2523,36 @@ impl Kotoba {
             col = col.child(div().text_size(px(13.)).text_color(self.error_color()).child(err.clone()));
         }
 
+        if !self.packs.is_empty() {
+            let packs = self.packs.clone();
+            let mut row = div().flex().items_center().gap(px(6.)).flex_wrap();
+            for p in packs {
+                let label = if p.native_name.is_empty() || p.native_name == p.name {
+                    p.name.clone()
+                } else {
+                    format!("{} · {}", p.name, p.native_name)
+                };
+                let pack_id = p.id.clone();
+                row = row.child(self.pill_button(
+                    format!("kotoba-pack-{}", p.id),
+                    label,
+                    self.settings.pack == p.id,
+                    cx,
+                    move |this, _window, cx| {
+                        this.select_pack(pack_id.clone(), cx);
+                    },
+                ));
+            }
+            col = col.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(div().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).text_color(self.secondary()).child("LANGUAGE PACK"))
+                    .child(row),
+            );
+        }
+
         col = col.child(
             div()
                 .flex()
@@ -2204,17 +2561,13 @@ impl Kotoba {
                 .child(div().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).text_color(self.secondary()).child("TEACHER VOICE"))
                 .child({
                     let mut row = div().flex().items_center().gap(px(6.)).flex_wrap();
-                    for (id, name) in VOICES {
-                        let v = id.to_owned();
+                    let voices = self.pack_voices.clone();
+                    for (id, name) in voices {
+                        let v = id.clone();
+                        let label = if name.is_empty() { id.clone() } else { name };
                         row = row.child(self.pill_button(
-                            match id {
-                                "jf_alpha" => "kotoba-voice-alpha",
-                                "jm_kumo" => "kotoba-voice-kumo",
-                                "jf_nezumi" => "kotoba-voice-nezumi",
-                                "jf_tebukuro" => "kotoba-voice-tebukuro",
-                                _ => "kotoba-voice-gongitsune",
-                            },
-                            name,
+                            format!("kotoba-voice-{}", id),
+                            label,
                             self.settings.voice == id,
                             cx,
                             move |this, _window, cx| {
@@ -2245,7 +2598,7 @@ impl Kotoba {
                         .flex_col()
                         .gap(px(2.))
                         .child(div().text_size(px(14.5)).font_weight(FontWeight::SEMIBOLD).child("Autoplay teacher's voice"))
-                        .child(div().text_size(px(12.)).text_color(self.secondary()).child("Speak Japanese replies aloud as they arrive.")),
+                        .child(div().text_size(px(12.)).text_color(self.secondary()).child(format!("Speak {} replies aloud as they arrive.", self.pack_name))),
                 )
                 .child(self.pill_button(
                     "kotoba-autoplay",
@@ -2265,7 +2618,10 @@ impl Kotoba {
                 .text_size(px(12.))
                 .line_height(relative(1.4))
                 .text_color(self.secondary())
-                .child("Level chip cycles N5 → N4 → N3. Roleplays can be filtered by level in the scenario sheet."),
+                .child(format!(
+                    "Level chip cycles {}. Roleplays can be filtered by level in the scenario sheet.",
+                    self.pack_levels.join(" → ")
+                )),
         );
         col = col.child(div().flex_1());
         col = col.child(

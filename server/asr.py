@@ -1,4 +1,7 @@
-"""Whisper.cpp server client + auto-start for Japanese ASR."""
+"""Whisper.cpp server client + auto-start for multilingual ASR.
+
+The language is selected per request from the active Kotoba language pack.
+"""
 from __future__ import annotations
 
 import atexit
@@ -50,7 +53,7 @@ class WhisperASR:
         log = open(ROOT / "logs" / "whisper-server.log", "ab")
         self._proc = subprocess.Popen(
             [self.server_bin, "-m", self.model_path, "--host", host, "--port", str(port),
-             "-t", str(self.threads), "-l", "ja", "-nt"],
+             "-t", str(self.threads), "-l", "auto", "-nt"],
             stdout=log, stderr=log,
         )
         atexit.register(self.stop)
@@ -71,7 +74,7 @@ class WhisperASR:
                 self._proc.kill()
         self._proc = None
 
-    def transcribe(self, audio16: np.ndarray) -> dict:
+    def transcribe(self, audio16: np.ndarray, language: str = "ja") -> dict:
         """Transcribe float32 16 kHz mono audio. Returns text, confidence and raw segments."""
         if not self.ensure_started():
             raise RuntimeError("Whisper ASR is not available (server could not be started).")
@@ -84,7 +87,7 @@ class WhisperASR:
                 r = self.client.post(
                     f"{self.base_url}/inference",
                     files={"file": ("audio.wav", f, "audio/wav")},
-                    data={"response_format": "verbose_json", "language": "ja", "temperature": "0.0"},
+                    data={"response_format": "verbose_json", "language": language or "auto", "temperature": "0.0"},
                 )
             if r.status_code >= 400:
                 raise RuntimeError(f"ASR HTTP {r.status_code}: {r.text[:200]}")

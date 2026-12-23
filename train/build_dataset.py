@@ -20,8 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from prompts import SYSTEM_PROMPT, pronunciation_prompt, scenario_note  # noqa: E402
+from packs import get_pack  # noqa: E402
+from prompts import build_system_prompt, pronunciation_prompt  # noqa: E402
 from train.gen_data import dialogue_system  # noqa: E402
+
+PACK = get_pack("ja")
+SYSTEM_PROMPT = build_system_prompt(PACK)
 
 DATA = ROOT / "data"
 GEN = DATA / "gen"
@@ -124,14 +128,17 @@ def load_meta() -> list[dict]:
     The 27B teacher used for bulk generation made too many subtle factual
     mistakes in free-form explanations (grammar, pitch accent, articulation)
     for them to be safe training targets. The meta set is therefore hand-written
-    in data/curated_meta.json. Generated answers are ignored unless their index
-    is explicitly listed in data/meta_whitelist.json after review.
+    in the pack's meta.json (packs/ja/meta.json). Generated answers are ignored
+    unless their index is explicitly listed in data/meta_whitelist.json after
+    review.
     """
     out = []
-    cpath = DATA / "curated_meta.json"
-    if not cpath.exists():
-        return out
-    curated = json.loads(cpath.read_text(encoding="utf-8"))
+    curated = PACK.get("meta") or {}
+    if not isinstance(curated, dict) or not curated:
+        cpath = DATA / "curated_meta.json"
+        if not cpath.exists():
+            return out
+        curated = json.loads(cpath.read_text(encoding="utf-8"))
     whitelist = set()
     wpath = DATA / "meta_whitelist.json"
     if wpath.exists():
@@ -178,7 +185,7 @@ def load_pron() -> list[dict]:
         target, heard, report, a = d.get("target"), d.get("heard"), d.get("report"), d.get("assistant")
         if not target or not isinstance(a, dict) or not a.get("reply"):
             continue
-        user = pronunciation_prompt(target, heard, report) + '\n\n(Put the coaching in reply, as English text with Japanese/romaji examples. translation is "". corrections is []. tip is one short retry instruction.)'
+        user = pronunciation_prompt(target, heard, report, PACK["tutor"]["language"]) + f'\n\n(Put the coaching in reply, as English text with {PACK["tutor"]["language"]}/romaji examples. translation is "". corrections is []. tip is one short retry instruction.)'
         out.append({**ex("pron", user, a), "group": f"pron-{path.parent.name}-{path.stem}"})
     return out
 

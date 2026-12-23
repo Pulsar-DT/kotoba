@@ -19,7 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from prompts import SYSTEM_PROMPT  # noqa: E402
+from packs import get_pack  # noqa: E402
+from prompts import build_system_prompt  # noqa: E402
 from train.build_dataset import jdump  # noqa: E402
 
 REFUSAL_PATTERNS = [
@@ -107,9 +108,11 @@ def main():
     ap.add_argument("--url", default="http://127.0.0.1:8088/v1")
     ap.add_argument("--model", default="kotoba")
     ap.add_argument("--name", default="tuned")
+    ap.add_argument("--pack", default="ja")
     ap.add_argument("--max-eval", type=int, default=90)
     ap.add_argument("--temperature", type=float, default=0.35)
     args = ap.parse_args()
+    system_prompt = build_system_prompt(get_pack(args.pack))
     url = args.url.rstrip("/")
     ev = [json.loads(l) for l in open(ROOT / "data" / "eval.jsonl", encoding="utf-8")]
     by_cat = defaultdict(list)
@@ -173,7 +176,7 @@ def main():
 
     for name, question in PROBES:
         msgs = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": question + '\n\n(Answer as Kotoba. Put your explanation in reply. translation is "". corrections is []. tip is one short tip or "".)'},
         ]
         raw, dt = run(msgs, max_tokens=768, temp=0.45)
