@@ -16,9 +16,9 @@ from fastapi.responses import HTMLResponse
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = ROOT / "logs"
-TRAIN_JSONL = LOG_DIR / "train_gemma12_log.jsonl"
-TRAIN_OUT = LOG_DIR / "train_gemma12.out"
-CONVERT_LOG = LOG_DIR / "convert-gemma12-base.log"
+TRAIN_JSONL = LOG_DIR / "train_phone_log.jsonl"
+TRAIN_OUT = LOG_DIR / "train_phone.out"
+CONVERT_LOG = LOG_DIR / "gen_multilang.log"
 PENPEN = Path("/run/media/infinitek/PenPen")
 
 app = FastAPI(title="Kotoba training monitor")
@@ -164,7 +164,7 @@ def status():
         elapsed_min = round(avg_sec * step / 60.0, 1)
 
     best_eval = min((e.get("eval_loss") for e in evals if e.get("eval_loss") is not None), default=None)
-    proc = _proc_running("train_gemma12.py")
+    proc = _proc_running("train/train_lora.py")
     conv_proc = _proc_running("convert_hf_to_gguf.py")
     try:
         mtime = TRAIN_JSONL.stat().st_mtime if TRAIN_JSONL.exists() else None
@@ -210,7 +210,7 @@ HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kotoba · Gemma 12B training</title>
+<title>Kotoba · Phone 2B training</title>
 <style>
 :root{--bg:#0b0f14;--panel:#121923;--line:#1f2b3a;--text:#e6edf3;--muted:#8b9bb0;--accent:#5eead4;--accent2:#f59e0b;--danger:#fb7185;--good:#34d399}
 *{box-sizing:border-box}
@@ -248,7 +248,7 @@ th{color:var(--muted);font-weight:500}
 <body>
 <div class="wrap">
 <header>
-  <div><h1>Kotoba · Gemma 4 12B QLoRA</h1><div class="sub" id="sub">loading…</div></div>
+  <div><h1>Kotoba · Phone 2B · multi-language tool calling</h1><div class="sub" id="sub">loading…</div></div>
   <div class="pills">
     <span class="pill" id="pill-status">…</span>
     <span class="pill" id="pill-gpu">GPU …</span>
@@ -293,7 +293,7 @@ th{color:var(--muted);font-weight:500}
     <pre class="log" id="log">…</pre>
   </div>
   <div class="card">
-    <div class="k">Base GGUF conversion</div>
+    <div class="k">Dataset generation / notes</div>
     <pre class="log" id="conv" style="max-height:140px">…</pre>
     <div class="k" style="margin-top:16px">Run</div>
     <div id="runinfo" class="muted" style="font-size:12px;line-height:1.8"></div>

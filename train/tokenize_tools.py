@@ -184,6 +184,8 @@ def main():
     ap.add_argument("--old-eval", default=str(ROOT / "data" / "eval.jsonl"))
     ap.add_argument("--out-train", default=str(ROOT / "data" / "tools_train_tok.jsonl"))
     ap.add_argument("--out-eval", default=str(ROOT / "data" / "tools_eval_tok.jsonl"))
+    ap.add_argument("--out-raw-eval", default=str(ROOT / "data" / "tools_eval_raw.jsonl"))
+    ap.add_argument("--out-raw-train", default=str(ROOT / "data" / "tools_train_raw.jsonl"))
     ap.add_argument("--max-len", type=int, default=3072)
     ap.add_argument("--max-tools", type=int, default=4, help="compact tool catalog size for training (0 = full runtime catalog)")
     ap.add_argument("--seed", type=int, default=42)
@@ -238,6 +240,7 @@ def main():
     rng.shuffle(all_specs)
     # Keep eval separate; write both files
     outputs = {"train": [], "eval": []}
+    raw_outputs = {"train": [], "eval": []}
     for rec, split in all_specs:
         res, err = encode_record(tok, rec, args.max_len, args.max_tools)
         if res is None:
@@ -262,6 +265,7 @@ def main():
             "input_ids": ids,
             "labels": labels,
         })
+        raw_outputs[split].append(rec)
     for split, path in (("train", args.out_train), ("eval", args.out_eval)):
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -269,6 +273,12 @@ def main():
             for r in outputs[split]:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         stats[f"{split}_written"] = len(outputs[split])
+    for split, path in (("train", args.out_raw_train), ("eval", args.out_raw_eval)):
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("w", encoding="utf-8") as f:
+            for r in raw_outputs[split]:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
     lens = sorted(stats.pop("lens"))
     if lens:
         stats["mean_len"] = round(sum(lens) / len(lens), 1)

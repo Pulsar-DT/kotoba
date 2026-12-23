@@ -207,7 +207,7 @@ def ensure_llm_server() -> bool:
     log = open(logpath, "ab")
     cmd = [
         LLAMA_BIN, "-m", LLM_GGUF, "--host", "127.0.0.1", "--port", port, "-ngl", "99",
-        "-c", "4096", "-t", "8", "--jinja", "--alias", llm.model,
+        "-c", os.environ.get("KOTOBA_LLM_CTX", "8192"), "-t", "8", "--jinja", "--alias", llm.model,
     ]
     cmd += shlex.split(os.environ.get("KOTOBA_LLM_ARGS", ""))
     _llm_proc = subprocess.Popen(cmd, stdout=log, stderr=log)

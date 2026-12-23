@@ -47,6 +47,13 @@ from train.gen_tool_data import (  # noqa: E402
 
 VALID_MODES = ("chat", "pronunciation", "reading", "translation", "vocab_review")
 NON_JA_SKIP_TOOLS = {"log_error", "resolve_error", "set_level", "next_translation_prompt", "speak_example"}
+TEACHER_TOOLS_BY_MODE = {
+    "chat": ["lookup_word", "add_vocab", "record_vocab_review", "get_due_vocab", "start_drill", "start_scenario", "complete_scenario_goal", "get_learner_profile"],
+    "pronunciation": ["repeat_drill_item", "advance_drill_item", "end_drill", "log_error", "resolve_error", "get_learner_profile"],
+    "reading": ["generate_reading_passage", "highlight_reading_segment", "end_drill", "record_vocab_review"],
+    "translation": ["grade_translation", "record_vocab_review", "end_drill"],
+    "vocab_review": ["record_vocab_review", "next_vocab_card", "add_vocab", "end_drill"],
+}
 
 
 @dataclass
@@ -531,7 +538,9 @@ async def run_episode(ep: Episode, teacher: TeacherClient, pack, rng: random.Ran
             scenarios_fn=lambda: list(pack.scenarios),
         )
         tools_full = tools_for_mode(ep.mode)
-        tools_teacher = [t for t in tools_full if not (pack.code != "ja" and t["function"]["name"] in NON_JA_SKIP_TOOLS)]
+        allowed_t = set(TEACHER_TOOLS_BY_MODE.get(ep.mode, []))
+        tools_teacher = [t for t in tools_full if t["function"]["name"] in allowed_t
+                         and not (pack.code != "ja" and t["function"]["name"] in NON_JA_SKIP_TOOLS)]
         ctx = ToolRunContext(mode=ep.mode)
         # Rebuild system prompt with real seeded profile weak spots / due vocab.
         scenario = ep.meta.get("scenario")
