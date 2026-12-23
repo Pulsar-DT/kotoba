@@ -1,0 +1,38 @@
+{
+ "train": {
+  "total": 2588,
+  "kept": 2482,
+  "too_long": 106,
+  "dropped_turns": 140,
+  "assistant_tokens": 234730,
+  "mean_len": 552.7,
+  "p50": 501,
+  "p95": 815,
+  "max": 864,
+  "by_category_mean_len": {
+   "correction_gold": 496.3,
+   "dialogue": 742.4,
+   "general_ja": 797.3,
+   "pron": 781.9,
+   "meta": 673.3
+  }
+ },
+ "eval": {
+  "total": 156,
+  "kept": 153,
+  "too_long": 3,
+  "dropped_turns": 19,
+  "assistant_tokens": 16672,
+  "mean_len": 586.2,
+  "p50": 505,
+  "p95": 830,
+  "max": 860,
+  "by_category_mean_len": {
+   "dialogue": 750.2,
+   "correction_gold": 498.0,
+   "pron": 762.0,
+   "general_ja": 811.0,
+   "meta": 680.0
+  }
+ }
+}

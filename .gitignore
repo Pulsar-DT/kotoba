@@ -17,6 +17,7 @@ logs/*.log
 logs/*.jsonl
 data/train_tok.jsonl
 data/eval_tok.jsonl
+data/gemma12_*_tok.jsonl
 data/raw/
 
 # Editor / OS cruft
