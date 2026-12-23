@@ -1,0 +1,10 @@
+{
+ "index": 16,
+ "question": "How do I form and use the causative (使役形)?",
+ "assistant": {
+  "reply": "The causative form indicates someone makes another person do something. For Group 3 verbs, change the final ます-stem vowel to い (e.g., 食べる → 食べさせる). For Group 1 and 2 verbs, insert さ before ます (e.g., 飲む → 飲ませる, 見る → 見せる). Structure: Subject (causer) + は/が + Object (doer) + に + Verb (causative) + ます. Example: 先生は学生に宿題を書かせます (The teacher makes the students write homework). Use it for commands, permission, or natural ability.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the particle に marking the person being made to act, as this is the most common mistake."
+ }
+}

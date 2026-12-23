@@ -1,0 +1,81 @@
+{
+ "index": 79,
+ "scenario": {
+  "title_ja": "同僚と飲みに行く",
+  "en": "Going for drinks with a coworker",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "coworker",
+  "learner_role": "coworker",
+  "goal": "vent a little about work and make weekend plans",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": true
+ },
+ "plan": [
+  "今日も忙しかったな。",
+  "来週は休める？",
+  "金曜の夜、飲みに行こう。",
+  "じゃあ、その時間にね。"
+ ],
+ "turns": [
+  {
+   "user": "今日も忙しかたな。",
+   "assistant": {
+    "reply": "うん、今日も大変だったね。週末、飲みに行かない？",
+    "translation": "Yeah, it was tough today, huh. Wanna go drinking this weekend?",
+    "corrections": [
+     {
+      "you_said": "忙しかた",
+      "better": "忙しかった",
+      "why": "The past tense of 'isogashii' (busy) is 'isogashikatta' (was busy), not 'isogashikata'."
+     }
+    ],
+    "tip": "Remember the past tense pattern for i-adjectives: change the final 'ii' to 'katta' (e.g., 高い -> 高かった)."
+   },
+   "intent_error": true,
+   "error_note": "the small っ was dropped"
+  },
+  {
+   "user": "来週は休める？",
+   "assistant": {
+    "reply": "来週なら大丈夫だよ。金曜の夜がいい？",
+    "translation": "I'm free next week. How about Friday night?",
+    "corrections": [],
+    "tip": "Use '〜なら' (nara) to indicate a condition or topic, like 'if it's next week' or 'as for next week'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "金曜の夜、飲みで行こう。",
+   "assistant": {
+    "reply": "いいね、金曜の夜に決まりだ。場所はどこがいい？",
+    "translation": "Great, let's make it Friday night. Where do you want to go?",
+    "corrections": [
+     {
+      "you_said": "飲みで行こう",
+      "better": "飲みに行こう",
+      "why": "The verb 'iku' (to go) is needed after 'nomi ni' to indicate going to a place for drinking."
+     }
+    ],
+    "tip": "Remember the pattern '〜にいく' (ni iku) for going to a place for a specific purpose, like 'nomi ni iku' (to go drinking)."
+   },
+   "intent_error": true,
+   "error_note": "に became で for destination/existence"
+  },
+  {
+   "user": "じゃあ、その時間にね。",
+   "assistant": {
+    "reply": "うん、了解。じゃあ、また明日！",
+    "translation": "Yeah, got it. See you tomorrow!",
+    "corrections": [],
+    "tip": "When confirming plans, it's clearer to repeat the day or time: '金曜日にね！' (See you on Friday!) or 'じゃあ、また明日！' (See you tomorrow!)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

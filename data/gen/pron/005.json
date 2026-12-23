@@ -1,0 +1,28 @@
+{
+ "index": 5,
+ "target": "つくえの上にあります。",
+ "heard": "すくえのうえにあります。",
+ "report": {
+  "score": 59,
+  "kana_target": "つくえの上にあります。",
+  "heard": "すくえのうえにあります。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "つ",
+    "romaji": "tsu",
+    "hint": "つ was heard as す. Put the tongue tip on the ridge for the t, then release into a short u."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.2,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort! Your main issue is the first sound: you said す (su) instead of つ (tsu). To fix this, place your tongue tip firmly on the ridge behind your upper teeth for the 't' sound, then release it quickly into a short 'u'. Don't let it slide into a smooth 's'. Try again: 'tsu-ku-e no ue ni arimasu.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the sharp, stopped 't' release for つ."
+ }
+}

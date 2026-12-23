@@ -1,0 +1,34 @@
+{
+ "index": 14,
+ "target": "ゆっくり話してください。",
+ "heard": "ゆくりはなしてください。",
+ "report": {
+  "score": 88,
+  "kana_target": "ゆっくり話してください。",
+  "heard": "ゆくりはなしてください。",
+  "issues": [
+   {
+    "type": "sokuon",
+    "kana": "っ",
+    "romaji": "Q",
+    "hint": "ゆっくり lost its small っ. Hold the stop before く."
+   },
+   {
+    "type": "mora_timing",
+    "kana": "ゆっくり",
+    "romaji": "yukkuri",
+    "hint": "Aim for four even mora: yu - (pause) - ku - ri."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.6,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but the small っ in ゆっくり was missing. You said 'yukuri' instead of 'yukkuri'. To fix this, hold the 'k' sound briefly before releasing it. Think of it as a tiny pause in the middle of 'ku'. Try saying 'yukku-ri' slowly first, then speed up. Now, retry the full sentence: ゆっくり話してください.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the stop: say 'yukku-ri' with a clear, short hold on the 'k' sound."
+ }
+}

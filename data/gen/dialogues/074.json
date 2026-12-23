@@ -1,0 +1,81 @@
+{
+ "index": 74,
+ "scenario": {
+  "title_ja": "区役所で手続き",
+  "en": "At the city office",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "city office clerk",
+  "learner_role": "resident",
+  "goal": "ask how to register a change of address",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、住所変更の手続きはここですか。",
+  "はい、先週引っ越してきたばかりです。",
+  "必要な書類や手数料を教えてください。",
+  "わかりました。こちらで記入しますね。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、住所変更の手続きはここですか。",
+   "assistant": {
+    "reply": "はい、ここです。お名前と、引っ越し前の住所を教えてください。",
+    "translation": "Yes, this is the place. Please tell me your name and your previous address.",
+    "corrections": [],
+    "tip": "In formal settings like a city office, you can also use '失礼します' (shitsurei shimasu) when entering a room or starting a conversation to show extra politeness."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、先週引っ越してきたばかりだ。",
+   "assistant": {
+    "reply": "なるほど、先週ですね。お名前と、前の住所を教えてください。",
+    "translation": "I see, last week. Please tell me your name and your previous address.",
+    "corrections": [
+     {
+      "you_said": "引っ越してきたばかりだ",
+      "better": "引っ越してきたばかりです",
+      "why": "In a polite conversation with a clerk, the plain form 'da' is too casual; use 'desu'."
+     }
+    ],
+    "tip": "When stating facts in polite speech, always end with 'です' (desu) instead of 'だ' (da) to maintain the appropriate level of formality."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "必要な書類や手数料を教えてください。",
+   "assistant": {
+    "reply": "必要な書類は、住民票とマイナンバーカード、または運転免許証です。手数料は無料です。",
+    "translation": "The required documents are a certificate of residence and a My Number card, or a driver's license. The fee is free.",
+    "corrections": [],
+    "tip": "In Japanese, 'free' is often expressed as '無料です' (muryou desu) rather than '手数料はゼロです' (the fee is zero)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。こちらで記入するね。",
+   "assistant": {
+    "reply": "はい、こちらです。お名前と、前の住所を記入してください。",
+    "translation": "Yes, here it is. Please fill in your name and your previous address.",
+    "corrections": [
+     {
+      "you_said": "記入するね",
+      "better": "記入しますね",
+      "why": "The plain form 'suru ne' is too casual for a city office; use the polite 'shimasu ne'."
+     }
+    ],
+    "tip": "When asking someone to do something in polite speech, use the 'te-form + kudasai' pattern, like 'shite kudasai' (please do) or 'kikite kudasai' (please fill in/write)."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

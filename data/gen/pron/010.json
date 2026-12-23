@@ -1,0 +1,28 @@
+{
+ "index": 10,
+ "target": "新幹線で大阪に行きます。",
+ "heard": "しんかんせんでおおさかにいきます。",
+ "report": {
+  "score": 60,
+  "kana_target": "新幹線で大阪に行きます。",
+  "heard": "しんかんせんでおおさかにいきます。",
+  "issues": [
+   {
+    "type": "pitch_accent",
+    "kana": "おおさか",
+    "romaji": "oosaka",
+    "hint": "おおさか was flat across all four mora; it should drop after おお."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.2,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good rhythm and clear consonants. Focus on 大阪 (Ōsaka). The pitch should drop after the second お: HIGH on おお, then LOW on さか. You kept it flat. Physically, raise your voice slightly on the first two syllables, then let it fall naturally. Try: 'Shinkansen de Ōsaka ni ikimasu.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry focusing on the high-high-low pattern for Ōsaka."
+ }
+}

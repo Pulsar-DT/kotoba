@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Kotoba
+Name[ja]=ことば
+Comment=Local Japanese tutor: conversation practice, corrections and pronunciation coaching
+Comment[ja]=ローカル日本語チューター：会話練習・添削・発音指導
+Exec=/usr/lib/kotoba-gpui/kotoba-gpui
+Icon=io.github.coffeecode3d.Kotoba
+Terminal=false
+Categories=Education;Languages;
+Keywords=japanese;language;learn;tutor;pronunciation;日本語;
+StartupNotify=true

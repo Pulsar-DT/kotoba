@@ -1,0 +1,81 @@
+{
+ "index": 44,
+ "scenario": {
+  "title_ja": "友達とレストランで割り勘",
+  "en": "Splitting the bill",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "work out who pays what",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "ごちそうさまでした！",
+  "はい、割り勘にしようか。",
+  "じゃあ、二人で半分ずつだね。",
+  "おつりはよろしくね。"
+ ],
+ "turns": [
+  {
+   "user": "ごちそうさまでした！",
+   "assistant": {
+    "reply": "うん、ごちそうさま！今日はごめんね、割り勘にしようか？",
+    "translation": "Yeah, thanks for the meal! Sorry for today, let's split the bill, okay?",
+    "corrections": [],
+    "tip": "Use 'ごちそうさま' (gochisousama) without the ending 'でした' when eating with friends to keep the tone casual and friendly."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わい、割り勘にしようか。",
+   "assistant": {
+    "reply": "うん、いいよ。じゃあ、いくらだったっけ？",
+    "translation": "Yeah, that's fine. So, how much was it?",
+    "corrections": [
+     {
+      "you_said": "わい",
+      "better": "うん",
+      "why": "'Wai' is a very casual masculine 'I/we' (like 'we' in 'we're splitting it'), but 'un' is a more natural, neutral response to an agreement."
+     }
+    ],
+    "tip": "In casual speech, 'un' (うん) is a very common, soft way to say 'yes' or 'I see' to a friend."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "じゃあ、二人で半分ずつだね。",
+   "assistant": {
+    "reply": "うん、そうだね。じゃあ、いくらだったっけ？",
+    "translation": "Yeah, that's right. So, how much was it?",
+    "corrections": [],
+    "tip": "Use '〜だね' (da ne) to confirm an idea with your friend. It sounds natural and friendly in casual conversation."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "おつりわよろしくね。",
+   "assistant": {
+    "reply": "あ、ごめんごめん。それ、おつりじゃなくて「お会計」だね。",
+    "translation": "Ah, sorry sorry. That's not 'change' (otsuri), it's 'the bill' (o-kaikei).",
+    "corrections": [
+     {
+      "you_said": "おつり",
+      "better": "お会計",
+      "why": "'Otsuri' is the change you get back after paying, while 'o-kaikei' is the total bill."
+     }
+    ],
+    "tip": "Remember: 'o-kaikei' (お会計) is the bill, and 'otsuri' (おつり) is the change."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

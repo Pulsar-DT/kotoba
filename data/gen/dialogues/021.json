@@ -1,0 +1,81 @@
+{
+ "index": 21,
+ "scenario": {
+  "title_ja": "本屋で本を探す",
+  "en": "Looking for a book",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "bookstore clerk",
+  "learner_role": "customer",
+  "goal": "find a Japanese textbook",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、日本語の教科書を探しています。",
+  "N5レベルの本はどこに売っていますか。",
+  "はい、こちらですね。ありがとうございます。",
+  "それでは、これでお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、日本語の教科書を探するています。",
+   "assistant": {
+    "reply": "はい、こちらにございますよ。",
+    "translation": "Yes, we have them right here.",
+    "corrections": [
+     {
+      "you_said": "探するています",
+      "better": "探しています",
+      "why": "The verb 'sagasu' (to search) is conjugated to 'sagashite imasu' in polite form, not 'sagasu te imasu'."
+     }
+    ],
+    "tip": "Remember that 'sagasu' becomes 'sagashite' in the te-form, which is used with 'imasu' to show an ongoing action."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "N5レベルの本はどこに売っていますか。",
+   "assistant": {
+    "reply": "N5レベルの本ですか。あそこ、一番奥の棚にありますよ。",
+    "translation": "N5 level books? They are on the shelf at the very back over there.",
+    "corrections": [],
+    "tip": "Use 'arimasu' (to exist/be located) when asking about the position of items in a store."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、こちらですね。ありがとうございます。",
+   "assistant": {
+    "reply": "はい、どうぞ。",
+    "translation": "Yes, please.",
+    "corrections": [],
+    "tip": "Use 'dōzo' to politely hand something to someone or invite them to proceed."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "それでは、これでお願いするます。",
+   "assistant": {
+    "reply": "はい、承りました。",
+    "translation": "Yes, noted.",
+    "corrections": [
+     {
+      "you_said": "お願いするます",
+      "better": "お願いします",
+      "why": "'Onegai shimasu' is a natural set phrase for 'please' in this context; 'onegai suru masu' is grammatically awkward."
+     }
+    ],
+    "tip": "Use 'onegai shimasu' as a fixed polite expression for requests."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

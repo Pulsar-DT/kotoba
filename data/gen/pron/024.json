@@ -1,0 +1,34 @@
+{
+ "index": 24,
+ "target": "一緒に帰りましょう。",
+ "heard": "いっしょにかえりましょ。",
+ "report": {
+  "score": 90,
+  "kana_target": "一緒に帰りましょう。",
+  "heard": "いっしょにかえりましょ。",
+  "issues": [
+   {
+    "type": "mora_timing",
+    "kana": "いっしょ",
+    "romaji": "issho",
+    "hint": "いっしょ needs a clear pause after the small っ; you made it too short."
+   },
+   {
+    "type": "vowel",
+    "kana": "う",
+    "romaji": "oo",
+    "hint": "ましょう's long おう was clipped; hold it for two mora."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.6,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, score 90! Two fixes: First, in いっしょ, the small っ is a full beat—pause clearly after it before saying しょ. Second, in ましょう, the う is a separate mora; don't clip it. Say 'ma-sho-oo', holding the last sound for two beats. Retry the sentence slowly, emphasizing the pause in いっしょ and the full length of ましょう.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Slow down: pause at the っ and stretch the final う in ましょう."
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "index": 52,
+ "scenario": {
+  "title_ja": "ペットの話",
+  "en": "Talking about pets",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "describe your pet and ask about theirs",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "ねえ、最近うちの猫がすごく変な声で鳴くんだ。",
+  "あなた、ペットはいるの？",
+  "うちは猫だけだけど、犬も飼いたいな。",
+  "じゃあ、今度一緒に散歩しよう。"
+ ],
+ "turns": [
+  {
+   "user": "ねえ、最近うちの猫がすごく変な声で鳴くんだ。",
+   "assistant": {
+    "reply": "えー、変な声ってどんな感じ？ なんか病気かな？",
+    "translation": "Eh, what kind of weird sound is it? Is it sick or something?",
+    "corrections": [],
+    "tip": "「鳴く」is correct for cats, but for dogs we use 「吠える」 (hoeru)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "あなた、ペットわいるの？",
+   "assistant": {
+    "reply": "ううん、私はいないよ。でも、猫は飼ってみたいね。",
+    "translation": "No, I don't have any. But I'd like to have a cat.",
+    "corrections": [
+     {
+      "you_said": "ペットわいるの？",
+      "better": "ペットいるの？",
+      "why": "Use the particle 'wa' (は) to mark the topic, not 'wa' (を) which marks the object."
+     }
+    ],
+    "tip": "When asking if someone has something, use 'いる' for living things (people, pets) and 'ある' for objects."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "うちは猫だけだけど、犬も飼いたいな。",
+   "assistant": {
+    "reply": "うちは猫だけだけど、犬も飼いたいな。",
+    "translation": "I only have a cat, but I want to have a dog too.",
+    "corrections": [],
+    "tip": "Great sentence! 'だけ' (dake) means 'only', and 'も' (mo) means 'also/too'. You used them perfectly."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、今度一緒に散歩しよう。",
+   "assistant": {
+    "reply": "いいね！じゃあ、今度一緒に散歩しよう。",
+    "translation": "Good idea! Let's go for a walk together sometime.",
+    "corrections": [],
+    "tip": "'今度' (kondo) is a great word for 'next time' or 'sometime soon'. It's very common in casual plans."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

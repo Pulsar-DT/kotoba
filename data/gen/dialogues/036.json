@@ -1,0 +1,81 @@
+{
+ "index": 36,
+ "scenario": {
+  "title_ja": "道で友達に会う",
+  "en": "Running into a friend",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "old friend",
+  "learner_role": "old friend",
+  "goal": "catch up and talk about recent news",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "あ、久しぶり！元気？",
+  "最近、どうしてた？",
+  "俺、来月東京に行くんだ。",
+  "じゃあ、また今度ね。"
+ ],
+ "turns": [
+  {
+   "user": "あ、久しぶり！元気？",
+   "assistant": {
+    "reply": "うん、元気だよ！あなたも元気そうね。最近どう？",
+    "translation": "Yeah, I'm doing well! You look well too. How have you been lately?",
+    "corrections": [],
+    "tip": "Use '元気？' (genki?) for casual 'How are you?' among friends. It's natural and common in spoken Japanese."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "最近、どうするてた？",
+   "assistant": {
+    "reply": "あ、ごめん、聞き間違い？「どうしてた？」ってこと？\n私は最近、新しいカフェでバイト始めたの。暇だったから。",
+    "translation": "Ah, sorry, did I hear that wrong? You mean 'What have you been doing?'? I recently started part-time work at a new cafe. I was bored.",
+    "corrections": [
+     {
+      "you_said": "どうするてた",
+      "better": "どうしてた",
+      "why": "The verb 'する' (to do) becomes 'してた' (was doing) in the past progressive form, not 'するてた'."
+     }
+    ],
+    "tip": "To ask 'What have you been doing?', use 'どうしてた？' (dou shiteta?). It's the casual past form of 'どうする' (what to do)."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "俺、来月東京で行くんだ。",
+   "assistant": {
+    "reply": "え、東京？どこ行くの？\n俺、今度東京行くんだ。",
+    "translation": "Eh, Tokyo? Where are you going? I'm going to Tokyo soon too.",
+    "corrections": [
+     {
+      "you_said": "東京で行く",
+      "better": "東京に行く",
+      "why": "Use the particle 'に' (ni) to mark the destination when using the verb '行く' (to go)."
+     }
+    ],
+    "tip": "When talking about going to a place, use 'に' (ni) before the destination: '東京に行く' (to go to Tokyo)."
+   },
+   "intent_error": true,
+   "error_note": "に became で for destination/existence"
+  },
+  {
+   "user": "じゃあ、また今度ね。",
+   "assistant": {
+    "reply": "うん、またね！東京楽しみだね。",
+    "translation": "Yeah, see you later! Have fun in Tokyo.",
+    "corrections": [],
+    "tip": "Use 'またね' (mata ne) for a casual goodbye among friends. It's short and natural."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

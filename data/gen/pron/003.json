@@ -1,0 +1,28 @@
+{
+ "index": 3,
+ "target": "わたしは学生です。",
+ "heard": "わたしわがくせいです。",
+ "report": {
+  "score": 79,
+  "kana_target": "わたしは学生です。",
+  "heard": "わたしわがくせいです。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "は",
+    "romaji": "wa",
+    "hint": "The topic particle は is read わ, not は."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.0,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good speed and flow. Your main issue is the topic particle. You read は as 'ha', but it must be pronounced 'wa'. Keep your mouth shape for 'wa' (like 'wah') but remember it is the particle は. The rest of the sentence was clear. Try again, focusing on that 'wa' sound after わたし.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the sentence, ensuring the particle は sounds like 'wa'."
+ }
+}

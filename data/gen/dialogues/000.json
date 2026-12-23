@@ -1,0 +1,81 @@
+{
+ "index": 0,
+ "scenario": {
+  "title_ja": "カフェで注文",
+  "en": "Ordering at a cafe",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "cafe staff",
+  "learner_role": "customer",
+  "goal": "order a drink and a snack",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、カフェラテをください。",
+  "あと、スコーンも一つください。",
+  "はい、ここで食べます。",
+  "はい、席で待っています。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、カフェラテをください。",
+   "assistant": {
+    "reply": "はい、カフェラテですね。それと、何かお菓子もいかがですか？",
+    "translation": "Yes, a cafe latte. And would you like a snack with that?",
+    "corrections": [],
+    "tip": "Use 'ください' to politely request items in a shop."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "あと、スコンも一つください。",
+   "assistant": {
+    "reply": "かしこまりました。カフェラテとスコーンですね。",
+    "translation": "Understood. A cafe latte and a scone, right?",
+    "corrections": [
+     {
+      "you_said": "スコン",
+      "better": "スコーン",
+      "why": "The katakana for 'scone' is スコーン (sukōn), not スコン (sukon)."
+     }
+    ],
+    "tip": "Remember that long vowels in katakana are often written with ー, like スコーン."
+   },
+   "intent_error": true,
+   "error_note": "a long vowel was shortened"
+  },
+  {
+   "user": "はい、ここで食べます。",
+   "assistant": {
+    "reply": "はい、こちらで召し上がりますね。お待たせします。",
+    "translation": "Yes, you'll eat here, right? Please wait a moment.",
+    "corrections": [],
+    "tip": "Use 'こちらで' (kochira de) to indicate 'here' in a polite way."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、席で待っている。",
+   "assistant": {
+    "reply": "はい、どうぞ。お席でお待ちください。",
+    "translation": "Yes, please. Please wait at your seat.",
+    "corrections": [
+     {
+      "you_said": "待っている",
+      "better": "お待ちください",
+      "why": "In polite conversation, use the humble form 'お待ちください' instead of the plain '待っている'."
+     }
+    ],
+    "tip": "Use 'お待ちください' to politely ask someone to wait."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  }
+ ]
+}

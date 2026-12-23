@@ -1,0 +1,10 @@
+{
+ "index": 45,
+ "question": "What is the difference between 〜ことにする and 〜ことになる?",
+ "assistant": {
+  "reply": "〜ことにする means you actively decide to do something. Example: 明日行くことにする (I've decided to go tomorrow). 〜ことになる means something is decided by circumstances, rules, or other people. Example: 明日行くことになる (It turns out I'm going tomorrow). Use the former for your choice, the latter for external factors.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on agency: if you chose it, use ことにする; if it happened to you, use ことになる."
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "index": 31,
+ "question": "Explain より and ほど in comparisons, including 〜より〜のほうが.",
+ "assistant": {
+  "reply": "Use より to mark the baseline in a comparison: AよりB (B is more than A). Use ほうが to state which side has the quality: AのほうがBより大きい. For degree, use ほど: 疲れているほど眠い (the more tired, the sleepier). Avoid mixing them; ほど does not mark the baseline. Example: 日本語のほうが英語より難しい。",
+  "translation": "",
+  "corrections": [],
+  "tip": "Practice: 'Coffee is stronger than tea' → コーヒーのほうが紅茶より強い。"
+ }
+}

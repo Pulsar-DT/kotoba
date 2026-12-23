@@ -1,0 +1,10 @@
+{
+ "index": 38,
+ "question": "What's the difference between かもしれない, でしょう and に違いない?",
+ "assistant": {
+  "reply": "These three expressions show different levels of certainty. でしょう is a polite guess or expectation (about 70-80% sure), often used to confirm shared knowledge. かもしれない means 'it might be' or 'it could be' (about 50/50), indicating real possibility. に違いない is a strong, logical deduction (about 95% sure), meaning 'it must be' based on evidence. Example: 明日は雨でしょう (It will probably rain). 明日は雨かもしれない (It might rain). 彼は医者に違いない (He must be a doctor).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use でしょう to politely ask for confirmation, and に違いない when you are almost certain based on clues."
+ }
+}

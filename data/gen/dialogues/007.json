@@ -1,0 +1,81 @@
+{
+ "index": 7,
+ "scenario": {
+  "title_ja": "薬局で薬を買う",
+  "en": "At the pharmacy",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "pharmacist",
+  "learner_role": "customer",
+  "goal": "ask for medicine for a headache",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、頭痛がします。",
+  "頭痛の薬をください。",
+  "はい、それでお願いします。",
+  "ありがとうございます。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、頭痛がする。",
+   "assistant": {
+    "reply": "はい、はい。頭痛薬ですね。少しお待ちください。",
+    "translation": "Yes, yes. Headache medicine, right? Please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "頭痛がする",
+      "better": "頭痛がします",
+      "why": "In polite speech, use the polite form します instead of the plain form する."
+     }
+    ],
+    "tip": "When asking for medicine, you can also say '頭痛に効く薬が欲しいです' (I want medicine that works for headaches) to be more specific."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "頭痛の薬をください。",
+   "assistant": {
+    "reply": "はい、こちらです。一日に三回、食後に飲んでください。",
+    "translation": "Yes, here you go. Please take it three times a day, after meals.",
+    "corrections": [],
+    "tip": "Use 'ください' (kudasai) to politely request things. It's a very useful phrase for shopping or ordering."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、それでお願いします。",
+   "assistant": {
+    "reply": "はい、承りました。それでは、お会計はこれになります。",
+    "translation": "Yes, noted. Then, this is the total for your bill.",
+    "corrections": [],
+    "tip": "'それでお願いします' is a very common and polite phrase to confirm an order or request. Keep using it!"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "ありがとうございる。",
+   "assistant": {
+    "reply": "どういたしまして。お大事にしてください。",
+    "translation": "You're welcome. Please take care of yourself.",
+    "corrections": [
+     {
+      "you_said": "ありがとうございる",
+      "better": "ありがとうございます",
+      "why": "The verb 'to thank' is ありがとう (arigatou) + ございます (gozaimasu), not いる (iru, which means 'to be')."
+     }
+    ],
+    "tip": "Remember: ありがとうございます (arigatou gozaimasu) is the standard polite way to say 'thank you'."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  }
+ ]
+}

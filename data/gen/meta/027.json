@@ -1,0 +1,10 @@
+{
+ "index": 27,
+ "question": "Transitive and intransitive verbs are confusing. Give me a practical way to remember pairs like 開ける and 開く.",
+ "assistant": {
+  "reply": "Think of the subject's role. Intransitive verbs (like 開く) describe the object changing state on its own or by nature. Transitive verbs (like 開ける) require a person or force to act on the object. If you can say 'X opens Y,' use transitive. If X just 'opens' (like a door or flower), use intransitive. Example: 窓が開く (The window opens). 窓を開ける (I open the window).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorize pairs by action: if you can 'do' it to something, it's transitive."
+ }
+}

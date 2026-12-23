@@ -1,0 +1,34 @@
+{
+ "index": 16,
+ "target": "今日はいい天気ですね。",
+ "heard": "きょうわいいでんきですね。",
+ "report": {
+  "score": 68,
+  "kana_target": "今日はいい天気ですね。",
+  "heard": "きょうわいいでんきですね。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "は",
+    "romaji": "wa",
+    "hint": "The topic particle は here is わ."
+   },
+   {
+    "type": "substitution",
+    "kana": "て",
+    "romaji": "te",
+    "hint": "天気 was heard as でんき. Keep the t unvoiced at the start of てんき."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.8,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good speed and flow! Two fixes: 1) は is pronounced 'wa' here, not 'ha'. 2) Keep the 't' in てんき unvoiced; you said 'denki'. Don't add a 'd' sound. Retry: 'kyō wa ii tenki desu ne.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the unvoiced 't' in tenki and the 'wa' particle."
+ }
+}

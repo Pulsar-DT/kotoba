@@ -1,0 +1,81 @@
+{
+ "index": 67,
+ "scenario": {
+  "title_ja": "ニュースについて議論",
+  "en": "Discussing the news",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "share your opinion on a recent news story",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "あ、昨日のニュース見た？",
+  "あの事件、ちょっと意外だったね。",
+  "私は犯人の動機が理解できなかったな。",
+  "また新しい情報が出たら教えてね。"
+ ],
+ "turns": [
+  {
+   "user": "あ、昨日のニュス見た？",
+   "assistant": {
+    "reply": "うん、見た見た。あの件、正直ちょっと驚いたよ。",
+    "translation": "Yeah, I saw it. Honestly, I was a bit surprised about that matter.",
+    "corrections": [
+     {
+      "you_said": "ニュス",
+      "better": "ニュース",
+      "why": "The word for 'news' is ニュース (nyuusu), not ニュス (nyusu)."
+     }
+    ],
+    "tip": "Be careful with the 's' sound in ニュース. It's a soft 's' after the 'u', not a hard 's' like in English 'news'."
+   },
+   "intent_error": true,
+   "error_note": "a long vowel was shortened"
+  },
+  {
+   "user": "あの事件、ちょっと意外だったね。",
+   "assistant": {
+    "reply": "うん、私もそう思った。もっと早く発表されるかと思ったのに。",
+    "translation": "Yeah, I thought so too. I thought it would be announced sooner.",
+    "corrections": [],
+    "tip": "Use 件 (ken) for general news items or matters, and 事件 (jiken) specifically for accidents, crimes, or serious incidents."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "私は犯人の動機が理解できなかたな。",
+   "assistant": {
+    "reply": "うん、私も。あの動機、ちょっと無理があるなって思ったよ。",
+    "translation": "Yeah, me too. I felt like that motive was a bit of a stretch.",
+    "corrections": [
+     {
+      "you_said": "理解できなかたな",
+      "better": "理解できなかったな",
+      "why": "The past tense of できる (can/do) is できた, so the negative is できなかった. The form できなかた is a mix-up of the negative and past tense endings."
+     }
+    ],
+    "tip": "When negating a potential verb like できる in the past tense, use できなかった. Don't mix the negative ending ない with the past tense かった directly on the stem."
+   },
+   "intent_error": true,
+   "error_note": "the small っ was dropped"
+  },
+  {
+   "user": "また新しい情報が出たら教えてね。",
+   "assistant": {
+    "reply": "了解！出てきたらすぐLINEするね。",
+    "translation": "Got it! I'll send you a LINE as soon as it comes out.",
+    "corrections": [],
+    "tip": "In casual conversation, 了解 (ryoukai) is a common, slightly cool way to say 'understood' or 'got it', often used between friends or in work settings."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

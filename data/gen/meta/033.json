@@ -1,0 +1,10 @@
+{
+ "index": 33,
+ "question": "What is the difference between まで and までに?",
+ "assistant": {
+  "reply": "まで marks a destination or endpoint (time, place, range). までに marks a deadline, meaning 'by' a certain time. For example: 駅まで行きます (I go to the station) vs. 5時までに来てください (Please come by 5 o'clock). You cannot use までに for physical destinations.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: まで = until/to, までに = by (deadline)."
+ }
+}

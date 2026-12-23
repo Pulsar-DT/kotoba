@@ -1,0 +1,75 @@
+{
+ "index": 82,
+ "scenario": {
+  "title_ja": "オンライン会議の進行",
+  "en": "Running an online meeting",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "client",
+  "learner_role": "project lead",
+  "goal": "confirm deadlines and assign next steps",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "本日はお忙しい中、お時間をいただきありがとうございます。",
+  "来週の木曜日が納品期限でよろしいでしょうか。",
+  "では、次のステップとしてデザイン案を共有します。",
+  "それでは、引き続きよろしくお願いいたします。"
+ ],
+ "turns": [
+  {
+   "user": "本日はお忙しい中、お時間をいただきありがとうございます。",
+   "assistant": {
+    "reply": "こちらこそ、お忙しいところありがとうございます。では、本日の議題である納期と次のステップの確認を進めていきましょう。",
+    "translation": "Thank you for taking the time despite your busy schedule. Let's proceed with confirming the deadlines and next steps, which are today's agenda items.",
+    "corrections": [],
+    "tip": "In business meetings, after the initial greeting, it is good to immediately state the purpose of the meeting (e.g., '本日は～の確認で伺いました') to show efficiency."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "来週の木曜日が納品期限でよろしいでしょうか。",
+   "assistant": {
+    "reply": "はい、来週の木曜日で合意です。では、その日までに最終版の資料を共有してください。",
+    "translation": "Yes, next Thursday is agreed upon. Please share the final version of the documents by that day.",
+    "corrections": [],
+    "tip": "Use '～で合意です' (agreed on ~) or '～で確定です' (confirmed as ~) to firmly establish deadlines in business contexts."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "では、次のステップとしてデザイン案を共有します。",
+   "assistant": {
+    "reply": "了解です。デザイン案は金曜日の朝までに共有いただけますか？",
+    "translation": "Understood. Could you share the design proposal by Friday morning?",
+    "corrections": [],
+    "tip": "In business, when assigning a task, it is polite and clear to specify a deadline (e.g., '金曜日の朝までに' / by Friday morning) rather than just saying 'share it'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "それでは、引き続きよろしくお願いいたするます。",
+   "assistant": {
+    "reply": "はい、よろしくお願いいたします。それでは、本日はこのあたりで失礼します。",
+    "translation": "Yes, thank you for your continued support. I will take my leave here for today.",
+    "corrections": [
+     {
+      "you_said": "いたするます",
+      "better": "いたします",
+      "why": "The verb 'itashimasu' (polite form of 'to do') is conjugated as 'itashimasu', not 'itashimasu'."
+     }
+    ],
+    "tip": "The polite verb 'itashimasu' is often shortened to 'itashimasu' in speech, but the written form and careful speech use 'itashimasu'. Be careful with the 'shi' sound."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

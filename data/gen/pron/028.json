@@ -1,0 +1,28 @@
+{
+ "index": 28,
+ "target": "明日は雨が降るそうです。",
+ "heard": "あしたわあめがふるそうです。",
+ "report": {
+  "score": 84,
+  "kana_target": "明日は雨が降るそうです。",
+  "heard": "あしたわあめがふるそうです。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "は",
+    "romaji": "wa",
+    "hint": "The topic particle は is pronounced わ."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.0,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good speed and flow! Your main issue is the topic particle: you said 'wa' for は, but it must be pronounced 'ha'. Keep your mouth open for the 'a' vowel. Try again: 'Ashita ha ame ga furu sou desu.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Pronounce は as 'ha', not 'wa'."
+ }
+}

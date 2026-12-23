@@ -1,0 +1,81 @@
+{
+ "index": 6,
+ "scenario": {
+  "title_ja": "お店で服を買う",
+  "en": "Buying clothes",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "shop clerk",
+  "learner_role": "customer",
+  "goal": "find a blue shirt in a bigger size",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、青いシャツを探しています。",
+  "このサイズ、もう少し大きいのはありますか？",
+  "はい、Mサイズでお願いします。",
+  "わかりました。それではこれで。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、青いシャツを探しています。",
+   "assistant": {
+    "reply": "はい、お探しですね。サイズは何ですか？",
+    "translation": "Yes, you're looking for one. What size do you need?",
+    "corrections": [],
+    "tip": "Use '探しています' (sagashite imasu) to say you are looking for something. It's a great phrase for shopping!"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "このサイズ、もう少し大きいのはあるか？",
+   "assistant": {
+    "reply": "はい、Lサイズならありますよ。",
+    "translation": "Yes, we have size L.",
+    "corrections": [
+     {
+      "you_said": "あるか",
+      "better": "ありますか",
+      "why": "In polite conversation, use the polite form 'ありますか' instead of the casual 'あるか'."
+     }
+    ],
+    "tip": "When asking if something exists in a shop, use 'ありますか' (arimasu ka) to be polite."
+   },
+   "intent_error": true,
+   "error_note": "casual form ある was used in a polite scene"
+  },
+  {
+   "user": "はい、Mサイズでお願いします。",
+   "assistant": {
+    "reply": "はい、Mサイズですね。少々お待ちください。",
+    "translation": "Yes, size M. Please wait a moment.",
+    "corrections": [],
+    "tip": "Use 'お願いします' (onegai shimasu) to politely request something, like ordering or asking for a specific item."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。それでわこれで。",
+   "assistant": {
+    "reply": "はい、こちらです。",
+    "translation": "Yes, here it is.",
+    "corrections": [
+     {
+      "you_said": "それでわこれで",
+      "better": "それで、これで",
+      "why": "It seems like a speech recognition error or slip; 'それで、これで' (So, this one) is the natural way to point to the item."
+     }
+    ],
+    "tip": "When handing over an item, you can say 'こちらです' (kochira desu) to mean 'Here it is' politely."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

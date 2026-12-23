@@ -1,0 +1,75 @@
+{
+ "index": 88,
+ "scenario": {
+  "title_ja": "SNSの使い方について",
+  "en": "Talking about social media",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "discuss posting habits and internet slang",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "最近、インスタの投稿頻度どう？",
+  "俺は毎日更新してるよ。",
+  "ネットスラングもよく使う？",
+  "じゃあ、また今度見せてね。"
+ ],
+ "turns": [
+  {
+   "user": "最近、インスタの投稿頻度どう？",
+   "assistant": {
+    "reply": "うーん、最近ちょっとサボってて、週に一回とかかな。毎日投稿って、正直しんどいよね。",
+    "translation": "Umm, I've been slacking off lately, so maybe once a week. Posting every day is honestly exhausting.",
+    "corrections": [],
+    "tip": "Use 'サボる' (saboru) to mean slacking off or skipping something you should do, like posting on social media."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "俺わ毎日更新してるよ。",
+   "assistant": {
+    "reply": "え、毎日！？すごいね、その根性。俺は正直しんどくて続かないよ。",
+    "translation": "Eh, every day? That's amazing, you've got real grit. I honestly find it tough to keep up.",
+    "corrections": [
+     {
+      "you_said": "俺わ",
+      "better": "俺は",
+      "why": "The particle 'wa' (は) is a hiragana character, not 'wa' (わ)."
+     }
+    ],
+    "tip": "Use '根性' (konjō) to describe someone's grit or perseverance, especially when they do something hard like daily posting."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "ネットスラングもよく使う？",
+   "assistant": {
+    "reply": "うん、よく使うよ。「草」とか「www」はもう定番だし、「ヤバい」も毎日言ってる。",
+    "translation": "Yeah, I use them a lot. 'Kusa' (lol) and 'www' are standard, and I say 'yabai' (crazy/wow) every day.",
+    "corrections": [],
+    "tip": "'草' (kusa) literally means 'grass' but is used online to mean 'lol' or 'haha'. It's very common in casual texting."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、また今度見せてね。",
+   "assistant": {
+    "reply": "うん、また今度見せてね。",
+    "translation": "Yeah, I'll show you next time.",
+    "corrections": [],
+    "tip": "Use 'また今度' (mata kondo) to say 'next time' or 'another time' in casual conversation."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

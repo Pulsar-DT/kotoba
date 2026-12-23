@@ -1,0 +1,75 @@
+{
+ "index": 15,
+ "scenario": {
+  "title_ja": "電話で待ち合わせ",
+  "en": "Making a plan on the phone",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "agree on a time and place to meet",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "あのね、今日会う時間、まだ決まっていないの。",
+  "じゃあ、午後三時に駅の前で会おうよ。",
+  "うん、いいね。じゃあ、三時にね。",
+  "わかった。じゃあ、また後で。"
+ ],
+ "turns": [
+  {
+   "user": "あのね、今日会う時間、まだ決まていないの。",
+   "assistant": {
+    "reply": "あ、そうなんだ。じゃあ、18時に駅前で会おうか？",
+    "translation": "Ah, I see. Then, shall we meet at the station at 6 PM?",
+    "corrections": [
+     {
+      "you_said": "決まていない",
+      "better": "決まっていない",
+      "why": "The verb 決まる (to be decided) is in the te-form 決まって, not 決まて."
+     }
+    ],
+    "tip": "Remember that 決まる is a ru-verb, so the te-form is 決まって (with a small ん? No, just っ). Actually, it's 決まって. Be careful with the small tsu (っ) in the te-form of ru-verbs ending in る."
+   },
+   "intent_error": true,
+   "error_note": "the small っ was dropped"
+  },
+  {
+   "user": "じゃあ、午後三時に駅の前で会おうよ。",
+   "assistant": {
+    "reply": "いいね、午後3時に駅の前でね。じゃあ、また！",
+    "translation": "Sounds good, at 3 PM in front of the station then. See you later!",
+    "corrections": [],
+    "tip": "Great use of 会おうよ (kaou yo) to make a friendly suggestion. It's very natural for friends."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "うん、いいね。じゃあ、三時にね。",
+   "assistant": {
+    "reply": "うん、三時にね。じゃあ、また！",
+    "translation": "Yeah, at 3 o'clock then. See you later!",
+    "corrections": [],
+    "tip": "Perfect! You wrapped up the conversation naturally. Remember that 3 o'clock is 三時 (san-ji) or 午後三時 (gogo san-ji)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかった。じゃあ、また後で。",
+   "assistant": {
+    "reply": "うん、またね！",
+    "translation": "Yeah, see you later!",
+    "corrections": [],
+    "tip": "Great ending! 'またね' (mata ne) is a very common, casual way to say goodbye to friends."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

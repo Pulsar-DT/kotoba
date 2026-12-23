@@ -1,0 +1,28 @@
+{
+ "index": 1,
+ "target": "がっこうへ行きます。",
+ "heard": "がこうへいきます。",
+ "report": {
+  "score": 65,
+  "kana_target": "がっこうへ行きます。",
+  "heard": "がこうへいきます。",
+  "issues": [
+   {
+    "type": "sokuon",
+    "kana": "っ",
+    "romaji": "Q",
+    "hint": "The small っ in がっこう disappeared; hold the closure before こ for one full mora."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.8,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but the small っ in がっこう was skipped. You said がこう instead of がっこう. To fix this, block the air completely for one full beat (one mora) before releasing the こ sound. Think of it as a hard stop. Try again, making sure that pause is clearly audible.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the word がっこう slowly, emphasizing the held closure before こ."
+ }
+}

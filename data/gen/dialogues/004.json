@@ -1,0 +1,75 @@
+{
+ "index": 4,
+ "scenario": {
+  "title_ja": "道を聞く",
+  "en": "Asking for directions",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "passerby",
+  "learner_role": "lost tourist",
+  "goal": "find the nearest post office",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、郵便局は近くにありますか。",
+  "ええ、一番近い郵便局に行きたいです。",
+  "わかりました、ありがとうございます。",
+  "お忙しいところすみませんでした。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、郵便局は近くにありますか。",
+   "assistant": {
+    "reply": "はい、あります。あちらです。",
+    "translation": "Yes, it's there. It's over there.",
+    "corrections": [],
+    "tip": "Great start! Your polite form (すみません) is perfect for asking strangers."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "ええ、一番近い郵便局に行きたいだ。",
+   "assistant": {
+    "reply": "あ、ここからだと、あっちの角を曲がって、まっすぐ行ってください。",
+    "translation": "Ah, from here, turn the corner over there and go straight.",
+    "corrections": [
+     {
+      "you_said": "行きたいだ",
+      "better": "行きたいです",
+      "why": "After the verb ending in -i (like 行きたい), use です, not だ."
+     }
+    ],
+    "tip": "Remember: 行きたいです (I want to go) vs 行く (I go). The polite ending for 'want to' is たいです."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "わかりました、ありがとうございます。",
+   "assistant": {
+    "reply": "はい、気をつけて。",
+    "translation": "Yes, take care.",
+    "corrections": [],
+    "tip": "You're welcome! (どういたしまして or いえいえ are common replies, but as the passerby, I'm just seeing you off.)"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "お忙しいところすみませんでした。",
+   "assistant": {
+    "reply": "いえいえ、どういたしまして。",
+    "translation": "No, no, you're welcome.",
+    "corrections": [],
+    "tip": "Great use of the polite phrase お忙しいところ (despite being busy). It shows high politeness!"
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

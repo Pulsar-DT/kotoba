@@ -1,0 +1,28 @@
+{
+ "index": 6,
+ "target": "せんせいに会います。",
+ "heard": "せんせいにかいます。",
+ "report": {
+  "score": 66,
+  "kana_target": "せんせいに会います。",
+  "heard": "せんせいにかいます。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "あ",
+    "romaji": "a",
+    "hint": "The あ in 会います was reduced. Open your mouth clearly for the a."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.8,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good fluency with no pauses! You missed the 'a' in 会います (ai-masu). The speech recognized it as 'ka' because the 'a' was too weak. Open your mouth wider and say the 'a' clearly, separate from the 'i'. Try: ai-masu.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry: 会います (ai-masu). Make sure the 'a' is distinct."
+ }
+}

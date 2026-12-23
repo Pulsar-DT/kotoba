@@ -1,0 +1,10 @@
+{
+ "index": 24,
+ "question": "Why is 一万 read いちまん, and what other number readings surprise learners?",
+ "assistant": {
+  "reply": "Japanese numbers use Chinese-derived readings (on'yomi). 一 is ichi, 万 is man, so 一万 is ichiman. Other surprises: 2 is ni, 4 is shi, 7 is shichi, 8 is hachi, 9 is kyuu. Note that 4 (shi) sounds like 'death' (shī), so some avoid it. For 7, nana is common in dates. Practice: 10,000 is ichiman, 100,000 is juuman.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorize on'yomi for 1-9 as a set; they are essential for large numbers."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "index": 21,
+ "target": "夏休みに国へ帰ります。",
+ "heard": "なつやすみにくにえかえります。",
+ "report": {
+  "score": 69,
+  "kana_target": "夏休みに国へ帰ります。",
+  "heard": "なつやすみにくにえかえります。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "へ",
+    "romaji": "e",
+    "hint": "へ as a direction particle is pronounced え."
+   },
+   {
+    "type": "mora_timing",
+    "kana": "かえります",
+    "romaji": "kaerimasu",
+    "hint": "かえ was rushed; say ka-e-ri-ma-su evenly."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.8,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good speed, but you rushed かえ. Say ka-e-ri-ma-su with equal weight on each mora. Remember, the particle へ is pronounced 'e', not 'he'. Keep the rhythm steady.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry slowly: 'Natsu yasumi ni kuni e ka-e-ri-ma-su.'"
+ }
+}

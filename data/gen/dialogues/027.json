@@ -1,0 +1,75 @@
+{
+ "index": 27,
+ "scenario": {
+  "title_ja": "学校で先生に質問する",
+  "en": "Asking a teacher a question",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "teacher",
+  "learner_role": "student",
+  "goal": "ask what tomorrow's homework is",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "先生、お疲れ様です。",
+  "明日の宿題は何ですか。",
+  "わかりました。ありがとうございます。",
+  "失礼します。"
+ ],
+ "turns": [
+  {
+   "user": "先生、お疲れ様だ。",
+   "assistant": {
+    "reply": "お疲れ様。明日の宿題は何かある？",
+    "translation": "Good work. Is there any homework for tomorrow?",
+    "corrections": [
+     {
+      "you_said": "お疲れ様だ",
+      "better": "お疲れ様です",
+      "why": "In polite register, use ます form instead of the plain だ."
+     }
+    ],
+    "tip": "Use です/ます forms when speaking to teachers or superiors."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "明日の宿題は何ですか。",
+   "assistant": {
+    "reply": "明日の宿題は、数学のプリントです。",
+    "translation": "Tomorrow's homework is the math worksheet.",
+    "corrections": [],
+    "tip": "Use ですか for questions and です for statements with nouns."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。ありがとうございます。",
+   "assistant": {
+    "reply": "はい。じゃあ、また明日ね。",
+    "translation": "Yes. Well then, see you tomorrow.",
+    "corrections": [],
+    "tip": "Use また明日 (mata ashita) to say 'see you tomorrow' in casual speech."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "失礼します。",
+   "assistant": {
+    "reply": "はい、お疲れ様でした。",
+    "translation": "Yes, thank you for your hard work.",
+    "corrections": [],
+    "tip": "Use お疲れ様でした (otsukaresama deshita) as a polite closing phrase after a lesson or meeting."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

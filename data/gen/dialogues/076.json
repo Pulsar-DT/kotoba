@@ -1,0 +1,81 @@
+{
+ "index": 76,
+ "scenario": {
+  "title_ja": "配達の遅れを電話で聞く",
+  "en": "Asking about a late delivery",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "support agent",
+  "learner_role": "customer",
+  "goal": "find out where a package is and complain politely",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "注文した荷物がまだ届いていません。",
+  "配送状況を確認していただけますか。",
+  "もう少しで届く予定ですか。",
+  "それでは、よろしくお願いいたします。"
+ ],
+ "turns": [
+  {
+   "user": "注文した荷物がまだ届いていません。",
+   "assistant": {
+    "reply": "お電話ありがとうございます。お客様、お待たせして申し訳ありません。ご注文の荷物、まだお手元に届いていないのですね。",
+    "translation": "Thank you for calling. Customer, I'm sorry to keep you waiting. The package you ordered hasn't arrived yet, has it?",
+    "corrections": [],
+    "tip": "Use '届いていません' (todite imasen) for 'hasn't arrived' in polite speech. It's more natural than '届いてない' in a phone call with a support agent."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "配送状況を確認するていただけますか。",
+   "assistant": {
+    "reply": "かしこまりました。配送状況を確認いたしますので、少々お待ちいただけますか。",
+    "translation": "Understood. I will check the delivery status, so could you please wait a moment?",
+    "corrections": [
+     {
+      "you_said": "確認するていただけますか",
+      "better": "確認していただけますか",
+      "why": "The verb 'confirm' (確認する) needs to be in the te-form (確認して) to connect with the polite request 'itadakemasu ka'."
+     }
+    ],
+    "tip": "When asking someone to do something for you, use the pattern [verb-te-form] + いただけますか (itadakemasu ka). It is very polite and common in business settings."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "もう少しで届く予定だか。",
+   "assistant": {
+    "reply": "はい、確認いたしました。明日の午後3時までに届く予定です。",
+    "translation": "Yes, I have checked. It is scheduled to arrive by 3 PM tomorrow.",
+    "corrections": [
+     {
+      "you_said": "予定だか",
+      "better": "予定ですか",
+      "why": "In polite conversation, use 'desu ka' (ですか) instead of the plain 'da ka' (だか) to sound natural and respectful."
+     }
+    ],
+    "tip": "Use '〜予定です' (yotei desu) to say 'it is scheduled to...' or 'it is planned to...'. It is very common for delivery times."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "それでは、よろしくお願いいたします。",
+   "assistant": {
+    "reply": "はい、承知いたしました。それでは、よろしくお願いいたします。",
+    "translation": "Yes, understood. Then, please take care.",
+    "corrections": [],
+    "tip": "'Yoroshiku onegai shimasu' is a standard polite closing phrase. It works well here to end the call on a positive note."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

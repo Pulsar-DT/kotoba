@@ -1,0 +1,75 @@
+{
+ "index": 81,
+ "scenario": {
+  "title_ja": "日本の歴史について話す",
+  "en": "Talking about Japanese history",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "teacher",
+  "learner_role": "student",
+  "goal": "ask about the Edo period and why it ended",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "江戸時代について教えていただけますか。",
+  "なぜ江戸時代が終わったのですか。",
+  "黒船来航がきっかけですか。",
+  "はい、よくわかりました。"
+ ],
+ "turns": [
+  {
+   "user": "江戸時代について教えていただけますか。",
+   "assistant": {
+    "reply": "江戸時代は、徳川家康が1603年に将軍になってから始まりました。約260年間、日本は平和で経済も発展しました。でも、1868年の明治維新で幕府が倒れて、時代が終わりました。",
+    "translation": "The Edo period began when Tokugawa Ieyasu became shogun in 1603. For about 260 years, Japan was peaceful and the economy developed. However, in 1868, the Meiji Restoration overthrew the shogunate, and the period ended.",
+    "corrections": [],
+    "tip": "Use '〜てから' to indicate a sequence of events (after doing X, Y happened)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "なぜ江戸時代が終わったのですか。",
+   "assistant": {
+    "reply": "外国と交易したいという声が強くなって、幕府の力が弱くなったからです。",
+    "translation": "Because the voices wanting to trade with foreign countries grew stronger, and the power of the shogunate weakened.",
+    "corrections": [],
+    "tip": "Use '〜から' to explain reasons in polite speech. It's natural and clear."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "黒船来航がきかけですか。",
+   "assistant": {
+    "reply": "はい、黒船来航がきっかけです。ペリーが来て、日本は開国を迫られました。",
+    "translation": "Yes, the arrival of the Black Ships was the trigger. When Perry came, Japan was forced to open up to the world.",
+    "corrections": [
+     {
+      "you_said": "きかけ",
+      "better": "きっかけ",
+      "why": "The word is 'kikkaku' (きっかけ), not 'kikake'."
+     }
+    ],
+    "tip": "Remember the word 'きっかけ' (kikkaku) means 'trigger' or 'occasion'."
+   },
+   "intent_error": true,
+   "error_note": "the small っ was dropped"
+  },
+  {
+   "user": "はい、よくわかりました。",
+   "assistant": {
+    "reply": "そうですか、よかった。黒船来航の後、幕府の権威が落ちたことが、明治維新への大きな一歩になりましたよ。",
+    "translation": "I'm glad you understood. After the arrival of the Black Ships, the decline of the shogunate's authority became a major step toward the Meiji Restoration.",
+    "corrections": [],
+    "tip": "Use '〜ことが、〜一歩になりました' to describe how an event led to a significant change."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

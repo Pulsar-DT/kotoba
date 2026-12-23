@@ -1,0 +1,17 @@
+[package]
+name = "kotoba-gpui"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+denial-look.workspace = true
+denial-look-gpui.workspace = true
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["wayland"] }
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "2.12", default-features = false, features = ["json"] }
+base64 = "0.22"

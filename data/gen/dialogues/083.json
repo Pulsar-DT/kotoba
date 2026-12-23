@@ -1,0 +1,81 @@
+{
+ "index": 83,
+ "scenario": {
+  "title_ja": "商品のプレゼン",
+  "en": "Presenting a product",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "client",
+  "learner_role": "salesperson",
+  "goal": "pitch a new service and answer a concern",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "新しいクラウドサービスのご紹介です。",
+  "データ管理が簡単になります。",
+  "セキュリティ面も安心です。",
+  "ご検討のほど、よろしくお願いいたします。"
+ ],
+ "turns": [
+  {
+   "user": "新しいクラウドサービスのご紹介だ。",
+   "assistant": {
+    "reply": "あら、クラウドサービスですか。今の会社ではコストが気になっているので、そのあたりを詳しく教えていただけますか？",
+    "translation": "Oh, a cloud service? Since we're concerned about costs at our company right now, could you tell me more about that?",
+    "corrections": [
+     {
+      "you_said": "新しいクラウドサービスのご紹介だ。",
+      "better": "新しいクラウドサービスのご紹介です。",
+      "why": "In a business presentation, the copula 'da' is too casual; use 'desu' for polite register."
+     }
+    ],
+    "tip": "Use 'desu' instead of 'da' when speaking to clients or in formal business settings."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "データ管理が簡単になります。",
+   "assistant": {
+    "reply": "なるほど、管理が楽になるのは助かりますね。でも、セキュリティ面はどうなっていますか？",
+    "translation": "I see, it's helpful that management becomes easier. But, how is the security side handled?",
+    "corrections": [],
+    "tip": "When pitching, try to link features to benefits for the client, e.g., 'データ管理が簡単になり、コストも削減できます' (Data management becomes easier, and costs can be reduced)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "セキュリティ面も安心だ。",
+   "assistant": {
+    "reply": "安心できるのはいいですね。具体的に、どんな認証機能があるんですか？",
+    "translation": "It's good to know it's safe. Specifically, what kind of authentication features does it have?",
+    "corrections": [
+     {
+      "you_said": "セキュリティ面も安心だ。",
+      "better": "セキュリティ面も安心です。",
+      "why": "Use 'desu' instead of 'da' to maintain a polite business register."
+     }
+    ],
+    "tip": "When answering a specific question like 'how is security handled?', avoid vague answers like 'it's safe'. Mention specific features like '2-factor authentication' (二要素認証) or 'encryption' (暗号化) to sound more professional."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "ご検討のほど、よろしくお願いいたします。",
+   "assistant": {
+    "reply": "はい、わかりました。資料を送っていただけますか？",
+    "translation": "Yes, I understand. Could you send me the materials?",
+    "corrections": [],
+    "tip": "This phrase is perfect for ending a pitch. If you want to be slightly more direct about the next step, you can add '資料をお送りください' (Please send the materials) or 'お見積もりをお願いします' (Please provide a quote)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

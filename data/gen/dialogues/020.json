@@ -1,0 +1,81 @@
+{
+ "index": 20,
+ "scenario": {
+  "title_ja": "空港のチェックイン",
+  "en": "Airport check-in",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "airline staff",
+  "learner_role": "passenger",
+  "goal": "check in a suitcase and ask for a window seat",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "スーツケースのチェックインをお願いします。",
+  "窓側の席にしてください。",
+  "はい、よろしくお願いします。",
+  "はい、それではお世話になります。"
+ ],
+ "turns": [
+  {
+   "user": "スーツケースのチェックインをお願いします。",
+   "assistant": {
+    "reply": "はい、承りました。お預けのスーツケースは一つですね。窓側の席をご希望ですか？",
+    "translation": "Yes, understood. You have one suitcase to check in, correct? Would you like a window seat?",
+    "corrections": [],
+    "tip": "Use 'お預けのスーツケース' (o-dazuke no su-keesu) to sound more natural for checked luggage."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "窓側の席にするてください。",
+   "assistant": {
+    "reply": "かしこまりました。窓側の席をご用意します。お荷物のお預けです。",
+    "translation": "Understood. I will prepare a window seat for you. Please hand over your luggage.",
+    "corrections": [
+     {
+      "you_said": "にするてください",
+      "better": "にしてください",
+      "why": "The verb 'する' (to do) needs the polite request form 'してください' (shite kudasai), not 'にする'."
+     }
+    ],
+    "tip": "Remember the pattern: noun + に + してください (to do something for/to something)."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "わい、よろしくお願いします。",
+   "assistant": {
+    "reply": "はい、こちらのお荷物です。どうぞ。",
+    "translation": "Yes, here is your luggage. Please take it.",
+    "corrections": [
+     {
+      "you_said": "わい",
+      "better": "はい",
+      "why": "'Wai' is a casual/dialectal 'I' or exclamation; in polite conversation, use 'Hai' (yes) or omit it."
+     }
+    ],
+    "tip": "In polite speech, avoid dialectal pronouns like 'wai' or 'ore'. Use 'watashi' or just say 'hai'."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "はい、それではお世話になります。",
+   "assistant": {
+    "reply": "こちらこそ、よろしくお願いします。お気をつけてお帰りください。",
+    "translation": "Likewise, thank you. Please take care on your way home.",
+    "corrections": [],
+    "tip": "Use 'お世話になりました' (osewa ni narimashita) when ending a transaction or interaction."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

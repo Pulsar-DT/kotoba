@@ -1,0 +1,81 @@
+{
+ "index": 42,
+ "scenario": {
+  "title_ja": "映画館でチケットを買う",
+  "en": "Buying movie tickets",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "ticket clerk",
+  "learner_role": "customer",
+  "goal": "buy two tickets for the evening show",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、今日の夕方上映のチケットを二枚ください。",
+  "はい、席は特に希望はありません。",
+  "では、クレジット決済でお願いします。",
+  "ありがとうございます。それでは、失礼します。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、今日の夕方上映のチケットを二枚ください。",
+   "assistant": {
+    "reply": "はい、承りました。夕方18時からの上映ですね。席は指定席ですか？",
+    "translation": "Yes, noted. That's the 6 PM showing, right? Would you like reserved seats?",
+    "corrections": [],
+    "tip": "You used '二枚' (nima) correctly for tickets. Remember that '枚' is the counter for flat things like tickets, papers, and cards."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わい、席は特に希望はありません。",
+   "assistant": {
+    "reply": "わかりました。では、空いている席を二つ確保しますね。",
+    "translation": "Understood. I'll secure two available seats for you then.",
+    "corrections": [
+     {
+      "you_said": "わい",
+      "better": "はい",
+      "why": "'Wai' is a casual masculine 'I' or exclamation; 'Hai' is the standard polite response to a question."
+     }
+    ],
+    "tip": "In polite conversation, use 'はい' (hai) to agree or acknowledge, rather than casual particles like 'わい' (wai) or 'うん' (un)."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "では、クレジット決済でお願いします。",
+   "assistant": {
+    "reply": "はい、クレジット決済ですね。カードのタイプは何ですか？",
+    "translation": "Yes, credit card payment. What type of card is it?",
+    "corrections": [],
+    "tip": "'クレジット決済' (credit kessei) is correct, but in spoken Japanese, people often just say 'クレジット' (credit) or 'カード' (card) for brevity."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "ありがとございます。それでは、失礼します。",
+   "assistant": {
+    "reply": "はい、お気をつけて。またお越しください。",
+    "translation": "Yes, take care. Please come again.",
+    "corrections": [
+     {
+      "you_said": "失礼します",
+      "better": "お会計はこれでよろしいですか？",
+      "why": "In a transaction, you usually confirm the payment method or amount before saying goodbye, as the clerk hasn't processed the payment yet."
+     }
+    ],
+    "tip": "When paying by card, the clerk will usually ask for the card type (Visa, JCB, etc.) or ask you to insert/tap the card before you can leave."
+   },
+   "intent_error": true,
+   "error_note": "the long vowel とう was shortened"
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+{
+ "index": 22,
+ "scenario": {
+  "title_ja": "市場で果物を買う",
+  "en": "Buying fruit at a market",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "market vendor",
+  "learner_role": "customer",
+  "goal": "buy apples and ask the price",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "りんごください。",
+  "いくらですか？",
+  "じゃ、二つください。",
+  "はい、お願いします。"
+ ],
+ "turns": [
+  {
+   "user": "りんごください。",
+   "assistant": {
+    "reply": "はい、どうぞ。千円です。",
+    "translation": "Yes, here you go. It's 1000 yen.",
+    "corrections": [],
+    "tip": "Remember to add the particle を (o) when you want to specify what you are asking for. For example: 水 (mizu) -> 水を (mizu o) ください (kudasai)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "いくらですか？",
+   "assistant": {
+    "reply": "はい、千円です。",
+    "translation": "Yes, it's 1000 yen.",
+    "corrections": [],
+    "tip": "Great job asking the price! You can also say 'いくらですか？' (ikura desu ka?) to ask 'How much is it?'"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃ、二つください。",
+   "assistant": {
+    "reply": "二つですね。二千円です。",
+    "translation": "Two, right? That's 2000 yen.",
+    "corrections": [],
+    "tip": "You used 'じゃ' (ja) correctly to mean 'then' or 'well'. It's a very natural, casual way to move the conversation forward."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、お願いします。",
+   "assistant": {
+    "reply": "はい、どうぞ。",
+    "translation": "Yes, here you go.",
+    "corrections": [],
+    "tip": "'お願いします' (onegai shimasu) is polite and works well here. For a quick, casual confirmation, you can also just say 'はい' (hai) or 'お願いします' (onegai shimasu) on its own."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

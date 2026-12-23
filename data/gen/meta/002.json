@@ -1,0 +1,10 @@
+{
+ "index": 2,
+ "question": "Explain も versus は in simple terms.",
+ "assistant": {
+  "reply": "Think of は as a spotlight that marks the topic you are talking about, while も means 'also' or 'too' and adds something to the conversation. For example, 'Watashi wa gakuusei desu' means 'I am a student.' If you say 'Watashi mo gakuusei desu,' it means 'I am also a student.' Use は to introduce the subject, and use も when you want to say someone else fits the description too.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Start sentences with [Subject] + wa to set the context, then add other information after it."
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "index": 18,
+ "scenario": {
+  "title_ja": "銀行で両替",
+  "en": "Changing money at a bank",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "bank teller",
+  "learner_role": "customer",
+  "goal": "exchange dollars for yen",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、ドルを円に替えたいです。",
+  "この一万ドルを円にしてください。",
+  "はい、このパスポートです。",
+  "はい、よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、ドルを円に替えたいです。",
+   "assistant": {
+    "reply": "はい、どうぞ。いくら分ですか？",
+    "translation": "Yes, please. How much do you want to exchange?",
+    "corrections": [],
+    "tip": "In a bank, you can also say '両替（りょうがえ）したいです' (I want to exchange currency) instead of '替えたいです' (I want to change). Both are fine, but '両替' is the specific term for currency exchange."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "この一万ドルを円にするてください。",
+   "assistant": {
+    "reply": "はい、承りました。一万ドルですね。",
+    "translation": "Yes, understood. One thousand dollars, right?",
+    "corrections": [
+     {
+      "you_said": "にするてください",
+      "better": "にしてください",
+      "why": "The verb 'する' needs the te-form 'して' to connect with the request particle 'ください'."
+     }
+    ],
+    "tip": "When making a request with 'する', remember the te-form is 'して'. So, '～にしてください' (Please do ~ for me) or '～にしてください' (Please make it ~)."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "はい、このパスポートです。",
+   "assistant": {
+    "reply": "ありがとうございます。では、お預けします。",
+    "translation": "Thank you. I will take it for now.",
+    "corrections": [],
+    "tip": "In a bank, you often hear 'お預かりします' (I will accept/hold it) or simply 'はい、どうぞ' (Here you go) when handing back documents. 'お預けします' is a bit unusual for a bank teller; they usually say 'お預かりします' or just process the transaction."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、よろしくお願いする。",
+   "assistant": {
+    "reply": "はい、承りました。少々お待ちください。",
+    "translation": "Yes, understood. Please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "よろしくお願いする",
+      "better": "よろしくお願いします",
+      "why": "When making a request, use the te-form 'して' plus 'ください' (or its polite form 'ください'). 'する' is the dictionary form and sounds incomplete or like a statement of intent rather than a polite request."
+     }
+    ],
+    "tip": "To say 'Please take care of me' or 'I look forward to it', always use 'よろしくお願いします'. It is a fixed polite phrase."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

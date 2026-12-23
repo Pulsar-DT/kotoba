@@ -1,0 +1,81 @@
+{
+ "index": 33,
+ "scenario": {
+  "title_ja": "ホテルでトラブル",
+  "en": "A problem at the hotel",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "hotel receptionist",
+  "learner_role": "guest",
+  "goal": "report that the air conditioner is not working",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、エアコンが効かないんです。",
+  "はい、冷房を付けると音がします。",
+  "じゃあ、部屋を変えてもらえますか。",
+  "お願いします。よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、エアコンが効かないんだ。",
+   "assistant": {
+    "reply": "お疲れさまです。エアコンが効かないとのことですね。すぐに対応いたしますので、少々お待ちください。",
+    "translation": "Thank you for your hard work. I see the air conditioner is not working. I will handle it right away, so please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "効かないんだ",
+      "better": "効かないんです",
+      "why": "In a polite hotel setting, んです is more appropriate than the casual んだ."
+     }
+    ],
+    "tip": "Use んです (desu) instead of んだ (da) when speaking to hotel staff to maintain a polite tone."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "はい、冷房を付けると音がします。",
+   "assistant": {
+    "reply": "なるほど、冷房をつけると音がするんですね。すぐ点検してみますね。",
+    "translation": "I see, so it makes a noise when you turn on the cooling. I'll check it right away.",
+    "corrections": [],
+    "tip": "When describing a problem, you can add ですね (desu ne) to show you are confirming the situation with the staff."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、部屋を変えてもらえますか。",
+   "assistant": {
+    "reply": "かしこまりました。お部屋を変えたいですね。少しだけお待ちいただけますか？",
+    "translation": "Understood. You would like to change rooms. Could you please wait a moment?",
+    "corrections": [],
+    "tip": "Use では (dewa) instead of じゃあ (jaa) when speaking to staff in formal or polite situations."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "お願いするます。よろしくお願いします。",
+   "assistant": {
+    "reply": "はい、承知いたしました。少々お待ちください。",
+    "translation": "Yes, understood. Please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "お願いするます",
+      "better": "お願いします",
+      "why": "The verb お願いする is usually used in its dictionary form as a polite request, or with ます as お願いいたします. 'お願いするます' is grammatically incorrect."
+     }
+    ],
+    "tip": "To make a polite request, say お願いします (onegai shimasu) or the very formal お願いいたします (onegai itashimasu)."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

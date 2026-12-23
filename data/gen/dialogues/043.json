@@ -1,0 +1,81 @@
+{
+ "index": 43,
+ "scenario": {
+  "title_ja": "宅配便を受け取る",
+  "en": "Receiving a package",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "delivery driver",
+  "learner_role": "resident",
+  "goal": "arrange a redelivery time",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、お宅急便の荷物ですか。",
+  "今日はお仕事で不在なので、お預かりできますか。",
+  "明日の午後に再配達をお願いします。",
+  "わかりました。お気をつけて帰ってください。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、お宅急便の荷物だか。",
+   "assistant": {
+    "reply": "あ、はい。お宅急便の荷物ですね。お名前を伺えますか？",
+    "translation": "Ah, yes. It's a package from Okurikubiku. May I have your name?",
+    "corrections": [
+     {
+      "you_said": "荷物だか",
+      "better": "荷物ですね",
+      "why": "'Daka' is a typo or mispronunciation of 'desho' or 'desu ne'; in polite speech, use 'desu ne' to confirm."
+     }
+    ],
+    "tip": "Remember the company name is 'Okurikubiku' (お宅急便). Practice the 'ku' sound clearly."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "今日はお仕事で不在なので、お預かりできますか。",
+   "assistant": {
+    "reply": "あ、そうですか。じゃあ、明日の午後2時から4時の間でお届けできますか？",
+    "translation": "Ah, I see. Then, can we deliver it tomorrow between 2 PM and 4 PM?",
+    "corrections": [],
+    "tip": "When asking for a favor in polite Japanese, use '～ていただけますか' instead of '～ていただけますか' (wait, correction: use '～ていただけますか' or '～ていただけますか'... actually, '～ていただけますか' is the standard polite request form. Let's stick to: Use '～ていただけますか' to ask for a favor politely.)"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "明日の午後に再配達をお願いする。",
+   "assistant": {
+    "reply": "はい、わかりました。明日の午後に再配達の手配をしますね。",
+    "translation": "Yes, understood. I will arrange for redelivery tomorrow afternoon.",
+    "corrections": [
+     {
+      "you_said": "お願いする",
+      "better": "お願いしたいです",
+      "why": "Using '～たいです' expresses your desire/request more naturally in polite conversation than the plain form '～する'."
+     }
+    ],
+    "tip": "When making a request, adding '～たいです' (want to) or '～ていただけますか' (could you please) makes your speech sound more polite and natural."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "わかりました。お気をつけて帰ってください。",
+   "assistant": {
+    "reply": "ありがとうございます。お気をつけて。また明日お会いしましょう。",
+    "translation": "Thank you. Take care. See you again tomorrow.",
+    "corrections": [],
+    "tip": "Great use of 'お気をつけて' (take care). It's a very natural and polite way to end a conversation with someone leaving."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

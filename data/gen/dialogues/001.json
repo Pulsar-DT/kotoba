@@ -1,0 +1,81 @@
+{
+ "index": 1,
+ "scenario": {
+  "title_ja": "レストランで注文",
+  "en": "Ordering at a restaurant",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "waiter",
+  "learner_role": "customer",
+  "goal": "order a set meal and ask for water",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、セットメニューを一つください。",
+  "あと、お水を一杯ください。",
+  "はい、そのままでお願いします。",
+  "ありがとうございます。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、セットメニュを一つください。",
+   "assistant": {
+    "reply": "はい、承りました。お水もご一緒にいかがですか？",
+    "translation": "Yes, got it. Would you like some water with that?",
+    "corrections": [
+     {
+      "you_said": "セットメニュ",
+      "better": "セットメニュー",
+      "why": "The katakana for 'menu' is メニュー (me-ni-yu), not メニュ (me-ni)."
+     }
+    ],
+    "tip": "Remember that 'menu' in Japanese is メニュー (menyu) with a long 'u' sound at the end."
+   },
+   "intent_error": true,
+   "error_note": "a long vowel was shortened"
+  },
+  {
+   "user": "あと、お水を一杯ください。",
+   "assistant": {
+    "reply": "はい、承りました。セットメニューとお水ですね。少々お待ちください。",
+    "translation": "Yes, got it. That’s the set menu and water. Please wait a moment.",
+    "corrections": [],
+    "tip": "In restaurants, you can simply say 「お水をください」 (Please give me water) without specifying a quantity, as it is understood to be a glass or carafe."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わい、そのままでお願いします。",
+   "assistant": {
+    "reply": "はい、承りました。少々お待ちください。",
+    "translation": "Yes, understood. Please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "わい",
+      "better": "はい",
+      "why": "「わい」 is a casual masculine first-person pronoun (like 'I' or 'hey'), so it sounds unnatural for a customer to say it to a waiter; 「はい」 is the standard polite acknowledgment."
+     }
+    ],
+    "tip": "When confirming an order or request, use 「はい」 (hai) or 「お願いします」 (onegaishimasu) to sound polite and natural."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "ありがとうございます。",
+   "assistant": {
+    "reply": "こちらです。お召し上がりください。",
+    "translation": "Here you are. Please enjoy your meal.",
+    "corrections": [],
+    "tip": "「こちらです」 (kochira desu) is the standard, polite way to hand something to a customer in a restaurant."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

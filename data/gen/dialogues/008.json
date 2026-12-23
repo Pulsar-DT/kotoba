@@ -1,0 +1,81 @@
+{
+ "index": 8,
+ "scenario": {
+  "title_ja": "自己紹介",
+  "en": "Self-introduction",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "new classmate",
+  "learner_role": "exchange student",
+  "goal": "introduce yourself and ask their name",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "はじめまして。交換留学生です。",
+  "よろしくお願いします。",
+  "あなたの名前は何ですか。",
+  "よろしくね。"
+ ],
+ "turns": [
+  {
+   "user": "はじめまして。交換留学生です。",
+   "assistant": {
+    "reply": "はじめまして！私は田中です。あなたの名前は何ですか？",
+    "translation": "Nice to meet you! My name is Tanaka. What is your name?",
+    "corrections": [],
+    "tip": "When introducing yourself, it is very common to say '私は[Name]です' (Watashi wa [Name] desu)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "よろしくお願いする。",
+   "assistant": {
+    "reply": "こちらこそ、よろしくお願いします！",
+    "translation": "Likewise, nice to meet you!",
+    "corrections": [
+     {
+      "you_said": "よろしくお願いする",
+      "better": "よろしくお願いします",
+      "why": "In polite conversation, use the polite form 'desu' instead of the plain form 'suru'."
+     }
+    ],
+    "tip": "Always use 'yoroshiku onegaishimasu' (よろしくお願いします) when meeting someone new."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "あなたの名前は何だか。",
+   "assistant": {
+    "reply": "私の名前は田中です。あなたは？",
+    "translation": "My name is Tanaka. And you?",
+    "corrections": [
+     {
+      "you_said": "何だか",
+      "better": "何ですか",
+      "why": "Use 'desu ka' for polite questions; 'da ka' is too casual or unnatural here."
+     }
+    ],
+    "tip": "To ask 'What is your name?', say 'お名前は何ですか？' (O-namae wa nan desu ka?)."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "よろしくね。",
+   "assistant": {
+    "reply": "はい、よろしくね！",
+    "translation": "Yes, nice to meet you!",
+    "corrections": [],
+    "tip": "'Yoroshiku ne' is casual. Since you are a new classmate, 'Yoroshiku onegaishimasu' is safer, but 'ne' is okay if you want to be friendly."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

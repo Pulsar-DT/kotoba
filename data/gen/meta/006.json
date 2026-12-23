@@ -1,0 +1,10 @@
+{
+ "index": 6,
+ "question": "Explain the three main uses of 〜ている: action in progress, resulting state, and habitual action.",
+ "assistant": {
+  "reply": "〜ている has three main uses:\n\n1. Action in progress (ongoing):\n   今、勉強しています。(I am studying now.)\n   The action is happening right now or around now.\n\n2. Resulting state (after an action):\n   窓が開いています。(The window is open.)\n   彼は結婚しています。(He is married.)\n   The action happened in the past, and the result continues now.\n\n3. Habitual action (repeated or general truth):\n   毎日、走っています。(I run every day.)\n   猫は木に登っています。(Cats climb trees.)\n   Used for habits, routines, or general characteristics.\n\nNote: Context and the verb meaning decide which use is intended. For example, 座っています can mean “I am sitting” (progress) or “I have a seat” (state).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the verb: if it’s a momentary verb (like 結婚する or 開く), 〜ている usually shows a resulting state, not progress."
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "index": 30,
+ "question": "What is the difference between に, へ, まで and から for direction and range?",
+ "assistant": {
+  "reply": "に marks a destination or target. へ marks a direction (often poetic or for vehicles). まで marks the endpoint of a range or time limit. から marks the starting point of a range. Example: 東京へ行く (direction), 東京に行く (destination), 9時から5時まで (9am to 5pm).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use に for simple destinations and から...まで for time or distance ranges."
+ }
+}

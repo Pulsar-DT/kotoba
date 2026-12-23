@@ -1,0 +1,28 @@
+{
+ "index": 8,
+ "target": "お願いします。",
+ "heard": "おねがいしまふ。",
+ "report": {
+  "score": 80,
+  "kana_target": "お願いします。",
+  "heard": "おねがいしまふ。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "す",
+    "romaji": "su",
+    "hint": "Final す was heard as ふ. Keep the lips neutral and let the s hiss before a short u."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.0,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort with the rhythm. Your main issue is the final 'su' in します, which was heard as 'fu'. To fix this, keep your lips neutral and flat, not rounded. Focus on a sharp 's' hiss followed immediately by a short 'u'. Try the sentence again, making sure that final 'su' is crisp.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Repeat the sentence, focusing on a sharp 's' sound for the final 'su'."
+ }
+}

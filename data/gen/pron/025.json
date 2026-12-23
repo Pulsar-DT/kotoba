@@ -1,0 +1,28 @@
+{
+ "index": 25,
+ "target": "大丈夫ですか。",
+ "heard": "だいじょぶですか。",
+ "report": {
+  "score": 63,
+  "kana_target": "大丈夫ですか。",
+  "heard": "だいじょぶですか。",
+  "issues": [
+   {
+    "type": "vowel",
+    "kana": "ぶ",
+    "romaji": "bu",
+    "hint": "大丈夫 was heard as だいじょぶ; keep the long う: da-i-jo-o-bu."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.2,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but the final う in 大丈夫 was too short, making it sound like だいじょぶ. To fix this, hold the 'o' vowel longer before the 'b' sound. Think of it as 'da-i-jo-o-bu'. Keep your mouth open for that long 'o' to ensure the mora is fully pronounced. Try reading the sentence again, making sure the う is distinct and long.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the sentence, focusing on stretching the 'o' in 'jo' before the 'b'."
+ }
+}

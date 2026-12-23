@@ -1,0 +1,10 @@
+{
+ "index": 19,
+ "question": "Give me a quick map of 尊敬語, 謙譲語 and 丁寧語 with one example each.",
+ "assistant": {
+  "reply": "Here is your quick map:\n1. **Keigo (Polite):** Standard polite speech. Example: 食べます (tabemasu).\n2. **Sonkeigo (Honorific):** Raises the listener's status. Example: お召し上がりになります (omeshiagarininarimasu - eat).\n3. **Kenjōgo (Humble):** Lowers your own status. Example: 食べます (tabemasu) becomes いただきます (itadakimasu).\n\nUse Keigo for friends/colleagues. Use Sonkeigo when talking about what *they* do. Use Kenjōgo when talking about what *you* do for them.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: Sonkeigo lifts the listener up; Kenjōgo lowers yourself down."
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "index": 59,
+ "scenario": {
+  "title_ja": "日本の文化について話す",
+  "en": "Talking about Japanese culture",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "language exchange partner",
+  "learner_role": "learner",
+  "goal": "compare a custom in your country with Japan",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "日本の文化について聞きたいです。",
+  "私の国では、誕生日にケーキを食べます。",
+  "日本では、何か特別なものがありますか。",
+  "そうなんですね。とても面白いですね。"
+ ],
+ "turns": [
+  {
+   "user": "日本の文化について聞きたいだ。",
+   "assistant": {
+    "reply": "いいよ。日本の文化について、何か気になることはある？",
+    "translation": "Sure. Is there anything specific about Japanese culture you're curious about?",
+    "corrections": [
+     {
+      "you_said": "聞きたいだ",
+      "better": "聞きたいです",
+      "why": "The verb 聞く (to ask/listen) is a ru-verb, so it takes ます, not だ."
+     }
+    ],
+    "tip": "Remember: だ (da) is the copula for nouns (e.g., 学生です), but verbs like 聞きたい use ます (kikitai desu)."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "私の国では、誕生日にケーキを食べます。",
+   "assistant": {
+    "reply": "それはいいですね。日本でも誕生日にはケーキを食べます。",
+    "translation": "That's nice. In Japan, we also eat cake on birthdays.",
+    "corrections": [],
+    "tip": "Use 'です' (desu) instead of 'だ' (da) in polite conversation. For example, say 'いいですね' (ii desu ne) rather than 'いいね' (ii ne) to match your polite register."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "日本では、何か特別なものがありますか。",
+   "assistant": {
+    "reply": "はい、日本では誕生日に「ハッピーバースデー」の歌を歌います。また、家族や友達からプレゼントをもらうことも多いです。",
+    "translation": "Yes, in Japan we sing the 'Happy Birthday' song. Also, it's common to receive gifts from family and friends.",
+    "corrections": [],
+    "tip": "To ask about customs, you can say '〜はどうですか？' (How is ~?) or '〜はありますか？' (Is there ~?). Your question was natural!"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "そうなんですね。とても面白いだね。",
+   "assistant": {
+    "reply": "そうなんですね。日本では、誕生日に「ハッピーバースデー」の歌を歌います。また、家族や友達からプレゼントをもらうことも多いです。",
+    "translation": "I see. In Japan, we sing the 'Happy Birthday' song. Also, it's common to receive gifts from family and friends.",
+    "corrections": [
+     {
+      "you_said": "面白いだね",
+      "better": "面白いですね",
+      "why": "Since you are using polite register (N4 level), use 'です' (desu) instead of the casual 'だ' (da)."
+     }
+    ],
+    "tip": "When comparing cultures, try saying '私の国では...ですが、日本では...です' (In my country..., but in Japan...)."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  }
+ ]
+}

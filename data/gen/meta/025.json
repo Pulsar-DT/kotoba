@@ -1,0 +1,10 @@
+{
+ "index": 25,
+ "question": "What are こそあど words? Give me the whole table briefly.",
+ "assistant": {
+  "reply": "こそあど words are Japanese demonstratives (this/that/which) with four bases: こ (near speaker), そ (near listener), あ (far), ど (which). Each combines with suffixes like つ (thing), こ (place), へ (direction), 方 (direction). Example: これ (this one), そこ (that place), あれ (that one over there), どこ (where).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorize the 4x4 grid: rows are こ/そ/あ/ど, columns are suffixes like つ, こ, へ, 方."
+ }
+}

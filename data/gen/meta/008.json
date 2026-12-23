@@ -1,0 +1,10 @@
+{
+ "index": 8,
+ "question": "What nuance does 〜てしまう add?",
+ "assistant": {
+  "reply": "〜てしまう marks completion or a final state, often implying the action is done, sometimes with regret or surprise. For example, 食べてしまった means 'I ate it (and it's gone)' or 'I ate it (oops).' It differs from plain past tense by emphasizing the result. Try: 壊してしまった ('I broke it').",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the finality: the action is finished and the situation has changed."
+ }
+}

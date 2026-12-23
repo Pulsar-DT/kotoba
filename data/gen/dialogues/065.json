@@ -1,0 +1,86 @@
+{
+ "index": 65,
+ "scenario": {
+  "title_ja": "面接の志望動機",
+  "en": "Job interview motivation",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "interviewer",
+  "learner_role": "candidate",
+  "goal": "explain your strengths and why you want this job",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "御社のチームワークを重視する点に惹かれました。",
+  "私は責任感を持って仕事を進めるのが得意です。",
+  "この経験を 살めて貢献したいです。",
+  "ご質問があればお聞かせください。"
+ ],
+ "turns": [
+  {
+   "user": "御社のチームワークお重視する点に惹かれました。",
+   "assistant": {
+    "reply": "いいですね。では、そのチームワークの中で、あなたが具体的にどんな役割を担いたいですか？",
+    "translation": "That's good. So, in that teamwork, what specific role would you like to take on?",
+    "corrections": [
+     {
+      "you_said": "御社のチームワークお重視する点に",
+      "better": "御社がチームワークを重視している点に",
+      "why": "The particle 'o' is a typo for 'wo' or 'ga', and the structure needs 'ga... shite iru' to correctly modify the noun 'ten' (point)."
+     }
+    ],
+    "tip": "When describing a company's values, use '～を重視している' (values ~) rather than just '～重視する点' to sound more natural and complete."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "私は責任感を持って仕事を進めるのが得意です。",
+   "assistant": {
+    "reply": "責任感、いいですね。では、その責任感を持って進めた仕事で、特に印象に残っているエピソードを教えてください。",
+    "translation": "Responsibility, that's good. So, please tell me about an episode of work you carried out with that sense of responsibility that particularly impressed you.",
+    "corrections": [],
+    "tip": "Use '～て進める' (to proceed by doing ~) to show the method or manner of your work. It's a strong verb for job interviews."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "この経験を 살めて貢献したいだ。",
+   "assistant": {
+    "reply": "はい、その経験を活かして貢献したい、ということですね。では、その経験で得た具体的なスキルや知識は何ですか？",
+    "translation": "Yes, you want to leverage that experience to contribute. So, what specific skills or knowledge did you gain from that experience?",
+    "corrections": [
+     {
+      "you_said": "この経験を 살めて",
+      "better": "この経験を活かして",
+      "why": "'살めて' is a typo for '活かして' (ikashite), meaning to utilize or leverage."
+     },
+     {
+      "you_said": "貢献したいだ",
+      "better": "貢献したいです",
+      "why": "'したいだ' is grammatically incorrect; use 'したいです' for polite expression of desire."
+     }
+    ],
+    "tip": "When saying you want to use a skill or experience, use '～を活かして' (ikashite). It sounds more professional than just '使って' (tsukatte)."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "ご質問があればお聞かせください。",
+   "assistant": {
+    "reply": "はい、ありがとうございます。では、最後に何か質問はありますか？",
+    "translation": "Yes, thank you. Then, do you have any questions for us at the end?",
+    "corrections": [],
+    "tip": "In interviews, 'お聞かせください' is very polite but often used when asking someone to share their opinion. For 'Do you have any questions?', '何か質問はありますか' is the standard natural phrase."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

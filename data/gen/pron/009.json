@@ -1,0 +1,28 @@
+{
+ "index": 9,
+ "target": "ありがとうございます。",
+ "heard": "ありがとうございまふ。",
+ "report": {
+  "score": 87,
+  "kana_target": "ありがとうございます。",
+  "heard": "ありがとうございまふ。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "す",
+    "romaji": "su",
+    "hint": "Word-final す should be a light su, not fu."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.6,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Great score of 87! Your fluency is perfect with no pauses. The only issue is the final syllable: you said 'fu' instead of 'su'. Physically, keep your tongue flat and relaxed against the bottom teeth, then blow air gently. Do not purse your lips like for 'fu'. Try saying 'su' slowly, then the whole sentence: 'arigatou gozaimasu.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Relax your lips and tongue for the final 'su'; do not purse your lips."
+ }
+}

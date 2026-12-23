@@ -1,0 +1,10 @@
+{
+ "index": 34,
+ "question": "Explain 前に, 後で, てから and た後で.",
+ "assistant": {
+  "reply": "Use 前に for 'before' doing something. Use 後で or た後で for 'after' doing something. Use てから for 'after... then' to emphasize the sequence of actions. Example: 食う前に (before eating). 食った後で (after eating). 食ってから (after eating, then...).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the verb form: 前に uses dictionary form; 後で/た後で uses past form; てから uses te-form."
+ }
+}

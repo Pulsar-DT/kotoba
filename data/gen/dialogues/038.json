@@ -1,0 +1,81 @@
+{
+ "index": 38,
+ "scenario": {
+  "title_ja": "料理の作り方を聞く",
+  "en": "Asking how to cook a dish",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "learn how to make curry",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "今日カレー作りたいんだけど、作り方教えて。",
+  "具材は野菜と肉でいいの？",
+  "ルーはいつ入れればいいの？",
+  "わかった、今度試してみるね。"
+ ],
+ "turns": [
+  {
+   "user": "今日カレー作りたいんだけど、作り方教えて。",
+   "assistant": {
+    "reply": "うん、まず玉ねぎをみじん切りにして、バターで炒めるの。",
+    "translation": "Yeah, first mince the onion and sauté it in butter.",
+    "corrections": [],
+    "tip": "Use '作り方' (tsukurikata) to mean 'how to make' or 'recipe'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "具材わ野菜と肉でいいの？",
+   "assistant": {
+    "reply": "うん、野菜と肉で十分だよ。じゃがいも、にんじん、玉ねぎ、肉があればOK！",
+    "translation": "Yeah, vegetables and meat are enough. If you have potatoes, carrots, onions, and meat, you're good!",
+    "corrections": [
+     {
+      "you_said": "具材わ",
+      "better": "具材は",
+      "why": "Use the particle は (wa) to mark the topic 'ingredients', not わ (wa)."
+     }
+    ],
+    "tip": "Remember: は (wa) is the topic marker. わ (wa) is usually a vowel sound or part of a word, not a particle."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "ルはいつ入れればいいの？",
+   "assistant": {
+    "reply": "具材が柔らかくなったら、ルーを入れて溶かすの。",
+    "translation": "Once the ingredients are soft, add the roux and dissolve it.",
+    "corrections": [
+     {
+      "you_said": "ルは",
+      "better": "ルーは",
+      "why": "Katakana for 'roux' is ルー (ruu), not ル (ru)."
+     }
+    ],
+    "tip": "Don't forget the long vowel mark (ー) for ルー (ruu)."
+   },
+   "intent_error": true,
+   "error_note": "a long vowel was shortened"
+  },
+  {
+   "user": "わかった、今度試してみるね。",
+   "assistant": {
+    "reply": "うん、楽しみにしてるね！",
+    "translation": "Yeah, I'm looking forward to it!",
+    "corrections": [],
+    "tip": "Use '〜てみる' (temiru) to express trying something out."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "index": 32,
+ "scenario": {
+  "title_ja": "電車の乗り換えを聞く",
+  "en": "Asking about a train transfer",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "station staff",
+  "learner_role": "traveler",
+  "goal": "figure out how to get to Kyoto by shinkansen",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、新幹線で京都へ行くには、どのホームで乗り換えればいいですか。",
+  "わかりました。それでは、改札は同じ出口から出ればいいですか。",
+  "ありがとうございます。それでは、改札の方向を教えてください。",
+  "はい、わかりました。お世話になりました。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、新幹線で京都へ行くには、どのホームで乗り換えればいいですか。",
+   "assistant": {
+    "reply": "新幹線は1番線と2番線です。京都方面は1番線から乗ってください。",
+    "translation": "The Shinkansen is on platforms 1 and 2. Please board from platform 1 for Kyoto.",
+    "corrections": [],
+    "tip": "Use '〜から乗る' (to board from) when asking about which platform a train departs from."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。それでは、改札は同じ出口から出ればいいだか。",
+   "assistant": {
+    "reply": "はい、同じ改札口から出て、新幹線乗り場へ進んでください。",
+    "translation": "Yes, please exit through the same ticket gate and proceed to the Shinkansen boarding area.",
+    "corrections": [
+     {
+      "you_said": "いいだか",
+      "better": "いいですか",
+      "why": "The question particle is 'ka' (ですか), not 'daka'."
+     }
+    ],
+    "tip": "Remember that 'desu ka' (ですか) is the standard polite question ending. 'Daka' is a common mispronunciation."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "ありがとうございます。それでは、改札の方向お教えてください。",
+   "assistant": {
+    "reply": "改札は、このまままっすぐ進んだ左手です。",
+    "translation": "The ticket gate is on your left if you go straight ahead.",
+    "corrections": [
+     {
+      "you_said": "方向お",
+      "better": "方向を",
+      "why": "The verb 'teach' (おしえる) requires the particle 'o' (を) to mark the object being taught."
+     }
+    ],
+    "tip": "Use 'o' (を) before verbs like 'oshieru' (to teach) or 'kiku' (to ask) to show what is being taught or asked about."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "はい、わかりました。お世話になりました。",
+   "assistant": {
+    "reply": "こちらこそ、気をつけて。",
+    "translation": "You're welcome (lit: I'm the one who should be grateful), take care.",
+    "corrections": [],
+    "tip": "Use 'Osewa ni narimashita' for long-term care or hospitality. Use 'Arigatou gozaimashita' for general thanks in public places like stations or shops."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

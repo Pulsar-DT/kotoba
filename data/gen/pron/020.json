@@ -1,0 +1,28 @@
+{
+ "index": 20,
+ "target": "ゆきが降っています。",
+ "heard": "ゆきがふっています。",
+ "report": {
+  "score": 62,
+  "kana_target": "ゆきが降っています。",
+  "heard": "ゆきがふっています。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "ふ",
+    "romaji": "fu",
+    "hint": "降って was heard without its f; touch both lips lightly for ふ."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.2,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but you missed the initial 'f' sound in 降って (futtemasu). The analyzer heard ふ (fu) instead of the full syllable. To fix this, gently press your upper teeth against your lower lip and blow air out to make a soft 'f' sound before the 'u'. Don't swallow the sound; give it its own beat. Try saying 'yu-gi-ga fu-tte-ma-su' slowly, emphasizing the 'f' in 'fu'.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the sentence, making sure to clearly articulate the 'f' in 降って."
+ }
+}

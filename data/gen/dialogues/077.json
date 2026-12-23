@@ -1,0 +1,81 @@
+{
+ "index": 77,
+ "scenario": {
+  "title_ja": "料理教室で質問",
+  "en": "Asking questions in a cooking class",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "instructor",
+  "learner_role": "student",
+  "goal": "ask about substituting ingredients and cooking time",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "先生、今日は材料について質問です。",
+  "バターがないので、マヨネーズで代用できますか。",
+  "それでは、オーブンに入れる時間はどれくらいですか。",
+  "わかりました。では、15分間焼いてみます。"
+ ],
+ "turns": [
+  {
+   "user": "先生、今日は材料について質問だ。",
+   "assistant": {
+    "reply": "はい、どうぞ。何についてですか？",
+    "translation": "Yes, go ahead. What is it about?",
+    "corrections": [
+     {
+      "you_said": "今日は材料について質問だ",
+      "better": "今日は材料について質問があります",
+      "why": "In polite register, use あります or したいです instead of the plain だ."
+     }
+    ],
+    "tip": "Use 質問があります (I have a question) or 質問してもいいですか (May I ask a question?) for polite conversation."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "バターがないので、マヨネーズで代用できますか。",
+   "assistant": {
+    "reply": "はい、代用できますよ。ただし、味は少し変わりますので、少量ずつ加えて調整してくださいね。",
+    "translation": "Yes, you can substitute it. However, the taste will change a bit, so please add it little by little and adjust.",
+    "corrections": [],
+    "tip": "Use 代用する (daiyou suru) for 'to substitute' in cooking contexts. It's more natural than 使う in this specific case."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "それでは、オーブンに入れる時間はどれくらいですか。",
+   "assistant": {
+    "reply": "オーブンに入れる時間は15分から20分くらいです。表面がきつね色になったら、火を止めてください。",
+    "translation": "The time in the oven is about 15 to 20 minutes. Please turn off the heat when the surface turns golden brown.",
+    "corrections": [],
+    "tip": "Use 火を止める (hi o tomeru) or 火を消す (hi o kesu) to mean 'turn off the heat/fire' in cooking."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。でわ、15分間焼いてみます。",
+   "assistant": {
+    "reply": "はい、15分後に一度チェックしてみてください。まだ色がついていなければ、さらに5分ほど焼いてください。",
+    "translation": "Yes, please check it once after 15 minutes. If it hasn't browned yet, please bake it for another 5 minutes or so.",
+    "corrections": [
+     {
+      "you_said": "でわ",
+      "better": "では",
+      "why": "The hiragana for 'then' is では (dewa), not でわ (dewa with a 'wa' sound)."
+     }
+    ],
+    "tip": "Use 一度チェックする (ichido chekku suru) to say 'check once' or 'take a look' during a process."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

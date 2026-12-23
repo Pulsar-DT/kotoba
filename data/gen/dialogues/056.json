@@ -1,0 +1,81 @@
+{
+ "index": 56,
+ "scenario": {
+  "title_ja": "駐車場を探す",
+  "en": "Finding parking",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "parking attendant",
+  "learner_role": "driver",
+  "goal": "ask where to park and how much it costs",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、駐車場はどこですか。",
+  "料金はどのくらいですか。",
+  "一日でいくらですか。",
+  "わかりました。お願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、駐車場はどこですか。",
+   "assistant": {
+    "reply": "あそこです。1時間500円ですよ。",
+    "translation": "It's over there. It's 500 yen per hour.",
+    "corrections": [],
+    "tip": "Use '〜ですか' for questions. '1時間500円' is a natural way to state hourly rates."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "料金はどのくらいだか。",
+   "assistant": {
+    "reply": "1時間500円です。",
+    "translation": "It's 500 yen per hour.",
+    "corrections": [
+     {
+      "you_said": "料金はどのくらいだか",
+      "better": "料金はどのくらいですか",
+      "why": "Use the polite question form 'ですか' instead of the casual 'だか'."
+     }
+    ],
+    "tip": "'どのくらいですか' is the standard way to ask 'how much?' for prices or quantities."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "一日でいくらですか。",
+   "assistant": {
+    "reply": "一日で1000円です。",
+    "translation": "It's 1000 yen for a day.",
+    "corrections": [],
+    "tip": "Use '一日で' to specify the time frame for a flat rate."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。お願いする。",
+   "assistant": {
+    "reply": "はい、こちらでどうぞ。",
+    "translation": "Yes, please go ahead here.",
+    "corrections": [
+     {
+      "you_said": "お願いする",
+      "better": "お願いします",
+      "why": "Use the polite form 'お願いします' to sound natural in this situation."
+     }
+    ],
+    "tip": "In polite speech, use 'お願いします' (one-shot request) rather than the dictionary form 'お願いする'."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

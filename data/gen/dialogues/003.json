@@ -1,0 +1,75 @@
+{
+ "index": 3,
+ "scenario": {
+  "title_ja": "駅で切符を買う",
+  "en": "Buying a train ticket",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "station attendant",
+  "learner_role": "traveler",
+  "goal": "buy a ticket to Osaka",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、大阪までの切符をください。",
+  "新幹線ではなく、普通列車でお願いします。",
+  "指定席ではなく、自由席でよろしいですか。",
+  "はい、それではお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、大阪までの切符をください。",
+   "assistant": {
+    "reply": "はい、大阪までですね。片道ですか？",
+    "translation": "Yes, to Osaka. Is it a one-way ticket?",
+    "corrections": [],
+    "tip": "Great start! '切符をください' is perfect. Next, be ready to answer if they ask '片道ですか？' (one-way?) or '往復ですか？' (round-trip?)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "新幹線ではなく、普通列車でお願いします。",
+   "assistant": {
+    "reply": "はい、普通列車ですね。片道でよろしいですか？",
+    "translation": "Yes, the local train. Is it a one-way ticket?",
+    "corrections": [],
+    "tip": "Great! '普通列車' is the correct term for local trains. You can also say '新幹線' for Shinkansen. Remember: '片道' (katamichi) = one-way, '往復' (oufuku) = round-trip."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "指定席ではなく、自由席でよろしいですか。",
+   "assistant": {
+    "reply": "はい、自由席ですね。では、大阪まで片道、普通列車自由席でよろしいですね。",
+    "translation": "Yes, reserved seat... wait, no, free seat. So, to Osaka, one-way, local train, free seat, is that correct?",
+    "corrections": [],
+    "tip": "You used '指定席' (shiteiseki, reserved seat) and '自由席' (jiyuu-seki, free seat) perfectly! Just remember: when you are the customer making a request, use '～でお願いします' (I'd like ~). Use '～でよろしいですか' when you are the staff confirming the order."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、それではお願いするます。",
+   "assistant": {
+    "reply": "はい、承りました。2,000円です。",
+    "translation": "Yes, noted. That will be 2,000 yen.",
+    "corrections": [
+     {
+      "you_said": "お願いするます",
+      "better": "お願いします",
+      "why": "The polite request form is 'お願いします' (one word). 'お願いする' is the dictionary form and sounds unnatural here."
+     }
+    ],
+    "tip": "Remember the polite request: 'お願いします' (one word, ends in masu). Don't add 'する' before 'ます'."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

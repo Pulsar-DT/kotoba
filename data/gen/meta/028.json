@@ -1,0 +1,10 @@
+{
+ "index": 28,
+ "question": "Explain 自動詞 and 他動詞 with five common pairs.",
+ "assistant": {
+  "reply": "Intransitive (自動詞) verbs describe the subject's state or action without a direct object. Transitive (他動詞) verbs act upon an object. Common pairs: 開く (transitive, open) / 開く (intransitive, open); 閉める (transitive, close) / 閉まる (intransitive, close); 着る (transitive, wear) / 着る (intransitive, wear); 取る (transitive, take) / 取れる (intransitive, be taken); 食べる (transitive, eat) / 食べられる (intransitive, be eaten). Note: Some verbs like 着る and 取る use the same form for both meanings, relying on context.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on whether the subject performs the action or experiences the change."
+ }
+}

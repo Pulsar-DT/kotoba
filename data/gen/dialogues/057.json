@@ -1,0 +1,81 @@
+{
+ "index": 57,
+ "scenario": {
+  "title_ja": "忘れ物を問い合わせる",
+  "en": "Asking about a lost item",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "lost-and-found staff",
+  "learner_role": "passenger",
+  "goal": "describe a bag left on the train",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、先ほど電車の中で鞄を忘れました。",
+  "黒いレザーの鞄です。中に財布が入っています。",
+  "この電車に乗っていたのですが、見つかりそうですか。",
+  "わかりました。よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、先ほど電車の中で鞄お忘れました。",
+   "assistant": {
+    "reply": "はい、承りました。お名前と、お電話番号を伺えますか？",
+    "translation": "Yes, I've noted that. May I have your name and phone number?",
+    "corrections": [
+     {
+      "you_said": "鞄お忘れました",
+      "better": "鞄を忘れてしまいました",
+      "why": "The verb 'to forget' (忘れる) takes the particle を, not お, and the humble form 忘れてしまいました is more natural for reporting a past action."
+     }
+    ],
+    "tip": "Use を after the object (鞄) when using the verb 忘れる. Also, 忘れてしまいました adds a sense of completion or regret, which fits well here."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "黒いレザーの鞄です。中に財布が入っています。",
+   "assistant": {
+    "reply": "黒いレザーの鞄ですね。財布の中身は確認できますか？",
+    "translation": "A black leather bag, I see. May I check the contents of the wallet?",
+    "corrections": [],
+    "tip": "When describing items, you can add details like the brand or any distinctive marks to help the staff identify it more easily."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "この電車に乗っていたのですが、見つかりそうだか。",
+   "assistant": {
+    "reply": "はい、この電車ですね。少しお待ちいただけますか？",
+    "translation": "Yes, this train. Could you please wait a moment?",
+    "corrections": [
+     {
+      "you_said": "見つかりそうだか",
+      "better": "見つかりそうですか",
+      "why": "The potential form of 見つかる is 見つかる, so the polite question is 見つかりそうですか (Will it be found?)."
+     }
+    ],
+    "tip": "Use 見つかりそうですか to ask if something is likely to be found. The -sou desu ka ending expresses possibility or likelihood."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "わかりました。よろしくお願いします。",
+   "assistant": {
+    "reply": "はい、承りました。見つかりましたら、お電話いたしますね。",
+    "translation": "Yes, I've noted that. I will call you as soon as it is found.",
+    "corrections": [],
+    "tip": "Use 見つかりましたら (if it is found) to set a condition for your next action. It's a polite way to say 'once it's found, I'll...'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

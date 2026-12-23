@@ -1,0 +1,10 @@
+{
+ "index": 42,
+ "question": "What is the difference between 〜たことがある and plain past 〜た?",
+ "assistant": {
+  "reply": "〜た is a simple past action: I did it. 〜たことがある is an experience: I have done it before. Example: 日本に行った (I went to Japan) vs. 日本に行ったことがある (I have been to Japan). Use ことがある to emphasize your life experience or that you know something from doing it. Use plain past for specific events or completed actions.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: ことがある answers 'Have you ever...?' while plain past answers 'Did you...?'"
+ }
+}

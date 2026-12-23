@@ -1,0 +1,22 @@
+[Unit]
+Description=Kotoba Japanese tutor backend (LLM + ASR + TTS + pronunciation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/kotoba
+Environment=KOTOBA_LLM_GGUF=%h/kotoba/models/gguf/kotoba-2b-q4_k_m.gguf
+Environment=KOTOBA_LLM_MODEL_NAME=kotoba
+Environment=KOTOBA_LLAMA_BIN=%h/llm/llamacpp/llama-b12810/llama-server
+Environment=KOTOBA_SPAWN_LLM=1
+Environment=KOTOBA_PRON_DEVICE=auto
+Environment=KOTOBA_TTS_DEVICE=cpu
+ExecStart=%h/kotoba/.venv/bin/uvicorn server.main:app --host 0.0.0.0 --port 8765
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=25
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

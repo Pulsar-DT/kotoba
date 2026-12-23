@@ -1,0 +1,10 @@
+{
+ "index": 15,
+ "question": "Compare 〜ば, 〜たら, 〜なら and 〜と for conditionals. When is each natural?",
+ "assistant": {
+  "reply": "〜ば is for general rules or logical results. 〜たら is for specific events or after completion. 〜なら is for assumptions or choices. 〜と is for automatic reactions or definitions. Example: 雨なら (if it's rain), 雨だと (if it is rain).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use 〜たら for 'after' or 'once' to avoid sounding too formal."
+ }
+}

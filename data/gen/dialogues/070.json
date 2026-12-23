@@ -1,0 +1,75 @@
+{
+ "index": 70,
+ "scenario": {
+  "title_ja": "起業のアイデアを話す",
+  "en": "Talking about a business idea",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "describe an app idea and ask for honest feedback",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "最近、アプリのアイデアが浮かんだんだ。",
+  "メモを撮って、自動で整理するやつだよ。",
+  "正直に、どう思う？",
+  "うん、教えてくれて助かるよ。"
+ ],
+ "turns": [
+  {
+   "user": "最近、アプリのアイデアが浮かんだんだ。",
+   "assistant": {
+    "reply": "え、何？気になってきた！",
+    "translation": "Huh, what is it? I'm curious now!",
+    "corrections": [],
+    "tip": "Use '浮かんだ' (ukanda) for ideas that come to mind spontaneously. It's a great N3-level verb!"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "メモを撮て、自動で整理するやつだよ。",
+   "assistant": {
+    "reply": "へぇ、それ便利そう！でも、既存のアプリと何が違うの？",
+    "translation": "Huh, that sounds convenient! But what's different from existing apps?",
+    "corrections": [
+     {
+      "you_said": "メモを撮て",
+      "better": "メモを取って",
+      "why": "The verb for taking notes is '取る' (toru), not '撮る' (toru, for photos). Also, the te-form of '取る' is '取って'."
+     }
+    ],
+    "tip": "Distinguish between '撮る' (take a photo) and '取る' (take notes/measure). Both are pronounced 'toru' but use different kanji."
+   },
+   "intent_error": true,
+   "error_note": "the small っ was dropped"
+  },
+  {
+   "user": "正直に、どう思う？",
+   "assistant": {
+    "reply": "正直に言うなら、まだ「便利そう」なだけかな。",
+    "translation": "To be honest, it's just 'seems convenient' for now.",
+    "corrections": [],
+    "tip": "Use '正直に言うなら' (shoujiki ni iu nara) to start an honest opinion. It's a natural N3-level phrase for giving feedback."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "うん、教えてくれて助かるよ。",
+   "assistant": {
+    "reply": "うん、だから具体的にどうやって整理するの？",
+    "translation": "Yeah, so how exactly do you organize them?",
+    "corrections": [],
+    "tip": "Use '具体的に' (gataiteki ni) to ask for specific details. It shows you want to know the 'how'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "index": 65,
+ "question": "What is mora timing, and why does Japanese sound 'flat' or 'machine-gun' when learners speak it?",
+ "assistant": {
+  "reply": "Mora timing is the fixed rhythmic unit in Japanese; every syllable gets equal time. Learners sound 'machine-gun' or 'flat' because English relies on stress-timing (long/short vowels) and pitch variation. In Japanese, you must keep the beat steady. For example, 'shin' (新) is one mora, but 'shin-ko' (新子) is two. If you rush the second part, it breaks the rhythm. To fix this, count the moras in your head before speaking. Say 'ko-n-ni-chi-wa' with even, distinct beats for each syllable, not stressing specific words like in English.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Practice counting moras aloud for every word you say to build steady rhythm."
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "index": 14,
+ "scenario": {
+  "title_ja": "一日の話",
+  "en": "Talking about your day",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "host family",
+  "learner_role": "guest",
+  "goal": "describe your daily routine",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "おはようございます。今日もよろしくお願いします。",
+  "朝はいつも六時に起きて、顔を洗います。",
+  "それから、パンを食べて、家を出ます。",
+  "毎日、同じような生活を送っています。"
+ ],
+ "turns": [
+  {
+   "user": "おはようございます。今日もよろしくお願いします。",
+   "assistant": {
+    "reply": "おはよう！今日もよろしくね。朝ごはんは食べた？",
+    "translation": "Good morning! Nice to see you again today. Did you have breakfast?",
+    "corrections": [],
+    "tip": "Try using the casual greeting 'おはよう' to match the relaxed atmosphere of the host family."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "朝はいつも六時で起きて、顔を洗います。",
+   "assistant": {
+    "reply": "六時か、早いね。私は七時くらいに起きるよ。",
+    "translation": "6 o'clock? That's early. I wake up around 7 o'clock.",
+    "corrections": [
+     {
+      "you_said": "六時で起きて",
+      "better": "六時に起きて",
+      "why": "Use the particle に (ni) to indicate the specific time an action happens."
+     }
+    ],
+    "tip": "Remember to use the particle に (ni) after times to show when something occurs."
+   },
+   "intent_error": true,
+   "error_note": "に became で for destination/existence"
+  },
+  {
+   "user": "それから、パンを食べて、家を出ます。",
+   "assistant": {
+    "reply": "パンだけ？ 卵とかも食べる？",
+    "translation": "Just bread? Do you also eat eggs or something?",
+    "corrections": [],
+    "tip": "Your sentence was perfect! Natural and clear."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "毎日、同じような生活が送っています。",
+   "assistant": {
+    "reply": "毎日同じだと、ちょっと退屈じゃない？",
+    "translation": "If it's the same every day, isn't it a bit boring?",
+    "corrections": [
+     {
+      "you_said": "生活が送っています",
+      "better": "生活を送っています",
+      "why": "Use the direct object particle を (wo) with the verb 送る (okuru) when describing 'living a life'."
+     }
+    ],
+    "tip": "The phrase is 生活を送る (seikatsu wo okuru). Don't forget the particle を (wo)!"
+   },
+   "intent_error": true,
+   "error_note": "を became が before 送"
+  }
+ ]
+}

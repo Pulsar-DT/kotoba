@@ -1,0 +1,81 @@
+{
+ "index": 34,
+ "scenario": {
+  "title_ja": "レストランで間違いを指摘",
+  "en": "A mix-up at a restaurant",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "waiter",
+  "learner_role": "customer",
+  "goal": "explain politely that you got the wrong order",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、注文を間違えたようです。",
+  "私はカルボナーラを頼みました。",
+  "これはスパゲッティですが、違いますか。",
+  "じゃあ、カルボナーラを交換してください。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、注文を間違えたようです。",
+   "assistant": {
+    "reply": "はい、承りました。ご注文は「カルボナーラ」でよろしいですか？",
+    "translation": "Yes, I understand. Is your order the carbonara?",
+    "corrections": [],
+    "tip": "In a restaurant, you can use 「承りました（うけたまわりました）」 to show you have understood the customer's request or complaint politely."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "私はカルボナーラお頼みました。",
+   "assistant": {
+    "reply": "はい、カルボナーラですね。では、少々お待ちください。",
+    "translation": "Yes, the carbonara. Then, please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "お頼みました",
+      "better": "頼みました",
+      "why": "The honorific prefix お is usually used with the -masu form (お頼みしました) or in specific set phrases; for a simple past statement, plain 頼みました is more natural and less stiff."
+     }
+    ],
+    "tip": "When ordering or confirming an order, you can say 「〜でお願いします」 (I'd like ~) or simply state the dish name. 「頼みました」 is fine for past tense, but in the moment of ordering, present/future intent is implied."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "これはスパゲッティですが、違いるますか。",
+   "assistant": {
+    "reply": "あ、すみません。これはスパゲッティですが、ご注文はカルボナーラで合っていますか？",
+    "translation": "Ah, sorry. This is spaghetti, but is your order the carbonara?",
+    "corrections": [
+     {
+      "you_said": "違いるますか",
+      "better": "違いますか",
+      "why": "The verb is 違う (chigau). The polite form is 違いますか (chigaimasu ka). 「違いる」 is a common mistake mixing up the verb stem."
+     }
+    ],
+    "tip": "The verb 「違う」 (to be different/wrong) is irregular in its conjugation. It does not follow the standard -i stem pattern. Remember: 違う → 違います (not 違います)."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: います became いるます"
+  },
+  {
+   "user": "じゃあ、カルボナーラを交換してください。",
+   "assistant": {
+    "reply": "はい、承りました。少々お待ちください。",
+    "translation": "Yes, understood. Please wait a moment.",
+    "corrections": [],
+    "tip": "Use 「〜を替えてください」 to ask for a replacement in a restaurant. It is polite and clear."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

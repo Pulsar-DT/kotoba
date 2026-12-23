@@ -1,0 +1,81 @@
+{
+ "index": 17,
+ "scenario": {
+  "title_ja": "郵便局で切手を買う",
+  "en": "At the post office",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "post office clerk",
+  "learner_role": "customer",
+  "goal": "buy stamps and ask how long a letter takes",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、切手をください。",
+  "国内の普通郵便です。",
+  "手紙を送るのに、何日かかりますか？",
+  "わかりました。ありがとうございます。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、切手おください。",
+   "assistant": {
+    "reply": "はい、どうぞ。",
+    "translation": "Yes, here you go.",
+    "corrections": [
+     {
+      "you_said": "切手おください",
+      "better": "切手をください",
+      "why": "You need the particle を after the object 切手 before the verb ください."
+     }
+    ],
+    "tip": "Remember to add を (wo) when asking for something: [Thing] をください."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "国内の普通郵便です。",
+   "assistant": {
+    "reply": "はい、国内普通郵便ですね。切手は84円です。",
+    "translation": "Yes, domestic regular mail. The stamp is 84 yen.",
+    "corrections": [],
+    "tip": "You can also say 「国内の普通郵便の切手が欲しいです」 to be more specific about wanting the stamp."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "手紙お送るのに、何日かかりますか？",
+   "assistant": {
+    "reply": "国内でしたら、だいたい1日から2日くらいで届きますよ。",
+    "translation": "If it's within Japan, it usually arrives in about 1 to 2 days.",
+    "corrections": [
+     {
+      "you_said": "手紙お送るのに",
+      "better": "手紙を送るのに",
+      "why": "Use the particle を (wo) for the object 手紙, not お (o)."
+     }
+    ],
+    "tip": "When asking about time/duration, use 「～にかかりますか」 (how long does it take)."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "わかりました。ありがとうございます。",
+   "assistant": {
+    "reply": "はい、どうぞ。またお越しください。",
+    "translation": "Yes, here you are. Please come again.",
+    "corrections": [],
+    "tip": "「またお越しください」 is a polite way to say 'come again' in a shop."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

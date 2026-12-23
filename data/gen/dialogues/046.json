@@ -1,0 +1,81 @@
+{
+ "index": 46,
+ "scenario": {
+  "title_ja": "日本語の勉強法を話す",
+  "en": "Talking about study methods",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "language exchange partner",
+  "learner_role": "learner",
+  "goal": "explain how you study kanji and ask for advice",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "最近、漢字の勉強に悩んでるんだ。",
+  "書き取りはしてるけど、意味がすぐ忘れるよ。",
+  "何かいい覚え方とかある？",
+  "なるほど、試してみます！"
+ ],
+ "turns": [
+  {
+   "user": "最近、漢字の勉強に悩んでるんだ。",
+   "assistant": {
+    "reply": "うん、わかる。漢字って覚え方によって全然違うよね。私はまず意味と読みをセットで見て、それから例文を作るのが一番効率的だったよ。あなたはどんな方法でやってる？",
+    "translation": "Yeah, I get it. Kanji really depends on how you study them. For me, the most efficient way was to look at the meaning and reading together first, and then make example sentences. What method are you using?",
+    "corrections": [],
+    "tip": "Use で to express the cause or context of a feeling (e.g., 仕事で疲れた - tired from work)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "書き取りはするてるけど、意味がすぐ忘れるよ。",
+   "assistant": {
+    "reply": "書き取りだけだと、手が覚えるだけで頭には残らないよね。私は「漢字の成り立ち」を調べるのがおすすめ。なぜその形になったか知ると、意味がぐっと頭に残りやすくなるよ。",
+    "translation": "If you only do copywriting, your hand learns it but it doesn't stay in your head. I recommend looking into the 'etymology' (how the character was formed). Knowing why it has that shape makes the meaning much easier to remember.",
+    "corrections": [
+     {
+      "you_said": "するてる",
+      "better": "してる",
+      "why": "The te-form of suru is shite, so the contraction is shiteru, not suru teru."
+     }
+    ],
+    "tip": "Try associating kanji with stories or images of their original pictographic meanings rather than just repeating the strokes."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "何かいい覚え方とかある？",
+   "assistant": {
+    "reply": "うん、私は「語呂合わせ」を使うのがおすすめ。例えば「木」は「き」で、「木」が二つ並んだ「林」は「りんご」の「りん」とか。ちょっと変なほど面白い方が、脳に焼き付くよ。",
+    "translation": "Yeah, I recommend using mnemonics (wordplay). For example, 'ki' for 'ki' (tree), and 'rin' for 'rin' (forest) like in 'ringo' (apple). The weirder and funnier it is, the more it sticks in your brain.",
+    "corrections": [],
+    "tip": "Mnemonics (語呂合わせ) are great for N4-N3 kanji. Try making up silly sentences that start with the kanji's reading."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "なるほど、試するてみます！",
+   "assistant": {
+    "reply": "いいね！まずは身近な漢字から、ちょっと変な語呂合わせを作ってみて。うまくいったら、また教えてね。",
+    "translation": "Nice! First, try making a slightly weird mnemonic for a kanji you see often. If it works, let me know again.",
+    "corrections": [
+     {
+      "you_said": "試するて",
+      "better": "試してみ",
+      "why": "The te-form of the verb 'yataru' (to try) is 'yatte', so the contraction is 'yatte', not 'yaru te'."
+     }
+    ],
+    "tip": "Remember: The te-form of 'yataru' (try) is 'yatte'. It's an irregular verb, so memorize it as a block: yatte miru (to try doing)."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  }
+ ]
+}

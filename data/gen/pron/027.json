@@ -1,0 +1,28 @@
+{
+ "index": 27,
+ "target": "よろしくお願いします。",
+ "heard": "よろしくおねがいします。",
+ "report": {
+  "score": 77,
+  "kana_target": "よろしくお願いします。",
+  "heard": "よろしくおねがいします。",
+  "issues": [
+   {
+    "type": "pitch_accent",
+    "kana": "よろしく",
+    "romaji": "yoroshiku",
+    "hint": "The opening よ was too high and abrupt; start lower and rise on ろ."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 5.4,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good fluency with no pauses! Your pitch accent on よろしく needs work. The first よ was too high and abrupt. Start your voice lower on the first よ, then let it rise naturally on the second ろ. Think of a gentle upward slope, not a jump. Try saying 'yo-ro-shi-ku' slowly, keeping the first syllable low.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry by starting the first よ at a low pitch and rising smoothly on the second ろ."
+ }
+}

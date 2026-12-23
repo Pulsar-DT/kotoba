@@ -1,0 +1,10 @@
+{
+ "index": 23,
+ "question": "How do Japanese counters work? Explain つ, 個, 人, 枚, 本, 匹 and 冊.",
+ "assistant": {
+  "reply": "Japanese counters (counter words) are specific nouns used after numbers to describe items. Use 人 (nin) for people, 匹 (hiki) for small animals, and 冊 (satsu) for books. For general objects, use 個 (ko) or 枚 (mai) for flat items like paper. 本 (hon) is for long, thin things like bottles or pencils. 個 (ko) is the general counter for small, round objects. Example: 2 people (二人, futari), 3 cats (三匹, sanbiki), 5 sheets (五枚, go-mai).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorize counters by category (people, animals, flat, long) rather than individually to speed up learning."
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "index": 1,
+ "question": "When do I use に versus で for location?",
+ "assistant": {
+  "reply": "Great question! Use に when marking where an action happens or where something is located. Use で when marking the location where an activity takes place. For example: 学校にいます (I am at school - location of existence) vs. 学校で勉強します (I study at school - location of activity). Another example: 公園に猫がいる (There is a cat in the park) vs. 公園で走ります (I run in the park). Think of it this way: に is for 'being there' or 'arriving there,' while で is for 'doing something there.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Try making one sentence with に and one with で using the same place noun to see the difference clearly."
+ }
+}

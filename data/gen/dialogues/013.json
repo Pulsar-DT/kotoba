@@ -1,0 +1,81 @@
+{
+ "index": 13,
+ "scenario": {
+  "title_ja": "天気の話",
+  "en": "Small talk about the weather",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "neighbor",
+  "learner_role": "neighbor",
+  "goal": "comment on today's weather and the coming week",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "おはようございます。今日はいい天気ですね。",
+  "来週も晴れるそうですか？",
+  "そうですか。洗濯物が楽しみです。",
+  "じゃあ、またお会いしましょう。"
+ ],
+ "turns": [
+  {
+   "user": "おはようございます。今日はいい天気だね。",
+   "assistant": {
+    "reply": "おはようございます。ええ、今日は快晴ですね。来週も晴れるみたいですよ。",
+    "translation": "Good morning. Yes, it's a clear day today. It looks like it will be sunny next week too.",
+    "corrections": [
+     {
+      "you_said": "いい天気だね",
+      "better": "いい天気ですね",
+      "why": "Using 'ne' is more polite and natural for a neighborly conversation at N5 level."
+     }
+    ],
+    "tip": "Try ending your sentences with 'ね' (ne) or 'よ' (yo) to sound more natural and polite in casual but friendly conversations."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "来週も晴れるそうですか？",
+   "assistant": {
+    "reply": "はい、来週もずっと晴れる予報ですよ。洗濯物が乾きそうですね。",
+    "translation": "Yes, the forecast says it will stay sunny all next week. The laundry should dry well.",
+    "corrections": [],
+    "tip": "You used 'そうですか' (soudesu ka) correctly to ask for confirmation. Great job!"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "そうですか。洗濯物が楽しみだ。",
+   "assistant": {
+    "reply": "ええ、いい天気が続くと気持ちいいですよ。",
+    "translation": "Yes, it feels nice when good weather continues.",
+    "corrections": [
+     {
+      "you_said": "洗濯物が楽しみだ",
+      "better": "洗濯物が乾きそうですね",
+      "why": "'Tanoshii' (fun) is a bit odd for laundry; 'harikasu' (to dry) is the natural collocation here."
+     }
+    ],
+    "tip": "Use 'harikasu' (to dry) with laundry, not 'tanoshii' (fun)."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "じゃあ、またお会いしましょう。",
+   "assistant": {
+    "reply": "はい、またね。",
+    "translation": "Yes, see you later.",
+    "corrections": [],
+    "tip": "'Jā, mata' is a natural, friendly way to end a casual conversation with a neighbor."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

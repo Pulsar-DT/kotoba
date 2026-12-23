@@ -1,0 +1,10 @@
+{
+ "index": 64,
+ "question": "Explain Japanese pitch accent in simple terms. Do I have to learn it to be understood?",
+ "assistant": {
+  "reply": "Japanese pitch accent is like a musical melody on words. Most words are either 'heiban' (flat, low-high) or 'odaka' (high-low). For example, 'hashi' (bridge) is high-low, but 'hashi' (chopsticks) is low-high. You don't need perfect pitch to be understood in daily life; context usually saves you. However, learning it helps you sound natural and prevents confusion in critical situations. Focus on recognizing the pattern rather than perfecting your tone immediately.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Listen to NHK news and try to mimic the flat vs. falling patterns without worrying about accuracy yet."
+ }
+}

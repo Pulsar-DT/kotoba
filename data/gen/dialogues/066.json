@@ -1,0 +1,80 @@
+{
+ "index": 66,
+ "scenario": {
+  "title_ja": "大学の授業について",
+  "en": "Talking about a university class",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "classmate",
+  "learner_role": "classmate",
+  "goal": "discuss an assignment and ask for help",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "あ、今度あのレポート出ますよね",
+  "テーマの決め方がいまいちわからないんです",
+  "いいテーマのアイデアとかありますか",
+  "じゃあ、あとで一緒に考えましょう"
+ ],
+ "turns": [
+  {
+   "user": "あ、今度あのレポート出ますよね",
+   "assistant": {
+    "reply": "うん、来週の木曜日までに出すって言ってたよね。まだ始めた？",
+    "translation": "Yeah, they said we have to turn it in by next Thursday. Have you started yet?",
+    "corrections": [],
+    "tip": "Use '〜までに出す' to express a deadline for submitting something."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "テマの決め方がいまいちわからないんです",
+   "assistant": {
+    "reply": "あ、テーマね。教授が「自由」って言ってたから迷うよね。私は「最近のAIについて」にしようかな。",
+    "translation": "Ah, the topic. The professor said it was 'free choice,' so it's confusing, isn't it? I'm thinking of doing 'About recent AI.'",
+    "corrections": [
+     {
+      "you_said": "テマの決め方がいまいちわからないんです",
+      "better": "テーマの決め方がいまいちわからないんです",
+      "why": "Use hiragana for 'tema' (theme) unless it's a specific technical term requiring katakana."
+     },
+     {
+      "you_said": "テマの決め方がいまいちわからないんです",
+      "better": "テーマの決め方がいまいちわからないんだ",
+      "why": "In casual speech between classmates, ending with '〜んだ' or '〜の' is more natural than the polite '〜んです'."
+     }
+    ],
+    "tip": "In casual conversation, replace '〜んです' with '〜んだ' or '〜の' to sound more natural with friends."
+   },
+   "intent_error": true,
+   "error_note": "a long vowel was shortened"
+  },
+  {
+   "user": "いいテーマのアイデアとかありますか",
+   "assistant": {
+    "reply": "うーん、私は「最近のAIについて」にしようかな。それとも、もっと身近な「スマホの使い方」とかどう？",
+    "translation": "Hmm, I'm thinking of doing 'About recent AI.' Or how about something more relatable like 'How to use smartphones'?",
+    "corrections": [],
+    "tip": "When asking a classmate casually, drop the polite 'ます' form. Use 'ある？' or 'あるかな？' instead of 'ありますか'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、あとで一緒に考えましょう",
+   "assistant": {
+    "reply": "いいね、じゃあ放課後、カフェで待ち合わせしよう。",
+    "translation": "Sounds good, let's meet at the cafe after class.",
+    "corrections": [],
+    "tip": "Use '〜しよう' to suggest doing something together in casual speech."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

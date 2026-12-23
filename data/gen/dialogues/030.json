@@ -1,0 +1,81 @@
+{
+ "index": 30,
+ "scenario": {
+  "title_ja": "居酒屋で注文",
+  "en": "Ordering at an izakaya",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "izakaya staff",
+  "learner_role": "customer",
+  "goal": "order drinks and three dishes to share",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、ビールを二つください。",
+  "おつまみには、唐揚げと枝豆をください。",
+  "あと、お通しは何ですか？",
+  "はい、お願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、ビールを二つください。",
+   "assistant": {
+    "reply": "はい、承りました。お料理は何かございますか？",
+    "translation": "Yes, I've got that. Do you have any dishes in mind?",
+    "corrections": [],
+    "tip": "Use the counter 杯 (hai) for cups of drinks: 一杯 (one cup), 二杯 (two cups)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "おつまみには、唐揚げと枝豆おください。",
+   "assistant": {
+    "reply": "はい、唐揚げと枝豆ですね。お飲み物はもう大丈夫ですか？",
+    "translation": "Yes, karaage and edamame. Are you all set with drinks?",
+    "corrections": [
+     {
+      "you_said": "枝豆おください",
+      "better": "枝豆をください",
+      "why": "Use the particle を to mark the object of the verb ください."
+     }
+    ],
+    "tip": "When listing items, use と to connect them: 唐揚げと枝豆 (karaage and edamame)."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "あと、お通しは何ですか？",
+   "assistant": {
+    "reply": "お通しは、きゅうりの浅漬けです。",
+    "translation": "The appetizer is lightly pickled cucumber.",
+    "corrections": [],
+    "tip": "Use 浅漬け (azumuke) for lightly pickled vegetables, a common izakaya appetizer."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、お願いする。",
+   "assistant": {
+    "reply": "はい、承りました。少々お待ちください。",
+    "translation": "Yes, I've got that. Please wait a moment.",
+    "corrections": [
+     {
+      "you_said": "お願いする",
+      "better": "お願いします",
+      "why": "Use the polite form お願いします in a restaurant setting."
+     }
+    ],
+    "tip": "In polite speech, use お願いします (onegidesu) instead of the plain form する (suru)."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

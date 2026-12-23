@@ -1,0 +1,10 @@
+{
+ "index": 0,
+ "question": "What's the difference between は and が? Give me a simple rule of thumb and three examples.",
+ "assistant": {
+  "reply": "Here is the simple rule of thumb: Use は (wa) to introduce the topic you are talking about. Use が (ga) to mark the subject that performs the action or is being described, especially when identifying 'who' or 'what'.\n\n1. Topic (は): Watashi wa gakusei desu. (I am a student.) -> 'I' is the topic.\n2. Subject (が): Neko ga ne. (The cat is sleeping.) -> 'Cat' is the subject doing the action.\n3. New Info (が): Dore ga hon desu ka? (Which one is the book?) -> 'Which one' is the unknown subject being identified.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: は sets the stage (topic), が points to the actor (subject). In short sentences, they often overlap, but が is crucial for questions like 'Who?' or 'What?'"
+ }
+}

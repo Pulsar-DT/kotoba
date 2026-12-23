@@ -1,0 +1,10 @@
+{
+ "index": 51,
+ "question": "Compare 〜ために and 〜ように for purpose.",
+ "assistant": {
+  "reply": "Both express purpose, but they differ by control. Use 〜ために when the subject actively performs an action to achieve a goal (e.g., 合格するために勉強する). Use 〜ように when you want to maintain a state or prevent something (e.g., 忘れないようにメモする). Note: 〜ように is also used with verbs of perception or emotion (e.g., 見えるように).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Ask: 'Can I control the result?' Yes → ために. No/State → ように."
+ }
+}

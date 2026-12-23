@@ -1,0 +1,28 @@
+{
+ "index": 26,
+ "target": "いただきます。",
+ "heard": "いたたきます。",
+ "report": {
+  "score": 70,
+  "kana_target": "いただきます。",
+  "heard": "いたたきます。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "だ",
+    "romaji": "da",
+    "hint": "いただきます needs a voiced だ; yours was too light."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.8,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good rhythm, but you dropped the voiced sound in 'da'. Your 'da' came out as a light 'ta'. To fix this, place your tongue tip against your upper teeth and actively vibrate your vocal cords. Don't just release the air; make a clear buzzing sound. Now, retry the whole sentence, focusing on that strong, voiced 'da' in the middle.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry, making sure your throat vibrates for the 'da' sound."
+ }
+}

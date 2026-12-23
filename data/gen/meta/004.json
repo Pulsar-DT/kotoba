@@ -1,0 +1,10 @@
+{
+ "index": 4,
+ "question": "How do I form the potential form of verbs, and when do I use ことができる instead?",
+ "assistant": {
+  "reply": "Great question! In Japanese, there are two main ways to express 'can' or 'ability': the potential form (可能形) and the construction V-る + ことができる.\n\n1. The Potential Form (可能形):\nThis is a conjugation of the verb itself. It is very common in everyday speech and writing.\n- Group 1 (U-verbs): Change the last 'u' sound to 'e'.\n  Example: 食べる (taberu, to eat) -> 食べられる (taberareru, can eat).\n  Example: 書く (kaku, to write) -> 書ける (kakeru, can write).\n- Group 2 (Ru-verbs): Remove the 'ru' and add 'rareru'.\n  Example: 見る (miru, to see) -> 見られる (mirareru, can see).\n- Group 3 (Irregular):\n  来る (kuru, to come) -> 来られる (koreru/korareru, can come).\n  する (suru, to do) -> できる (dekiru, can do).\n\n2. V-る + ことができる:\nThis structure uses the dictionary form of the verb (or the 'ru' stem for Group 2/3 verbs) plus ことができる.\n- Example: 食べられる (taberareru) = 食べることができる (taberu koto ga dekiru).\n- Example: 見られる (mirareru) = 見ることができる (miru koto ga dekiru).\n\nWhen to use which?\n- In casual speech and modern media, the Potential Form (食べられる) is much more common and natural.\n- In formal writing, news, or when you want to sound very polite or emphatic, V-る + ことができる is often used.\n- Important nuance: The potential form can sometimes sound a bit abrupt or rude in very polite contexts. Adding ことができる softens the tone slightly or adds a sense of 'having the capability/permission.' However, for N5-N3 learners, mastering the potential form conjugation is the priority. Use できる for 'to be able to do something' generally, and specific verb potential forms for specific actions.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Practice converting Group 1 verbs to potential form by focusing on the 'u' to 'e' vowel change (e.g., 書く -> 書ける). This is the most frequent pattern you will encounter."
+ }
+}

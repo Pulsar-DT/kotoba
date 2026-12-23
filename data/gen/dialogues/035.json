@@ -1,0 +1,81 @@
+{
+ "index": 35,
+ "scenario": {
+  "title_ja": "アルバイトの面接",
+  "en": "Part-time job interview",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "store manager",
+  "learner_role": "applicant",
+  "goal": "explain why you want the job and when you can work",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "面接、よろしくお願いします。",
+  "接客が好きなので、この店で働きたいです。",
+  "平日の夜と、土曜日に働けます。",
+  "よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "面接、よろしくお願いする。",
+   "assistant": {
+    "reply": "はい、どうぞ。まず、自己紹介をお願いします。",
+    "translation": "Yes, please. First, please introduce yourself.",
+    "corrections": [
+     {
+      "you_said": "よろしくお願いする",
+      "better": "よろしくお願いいたします",
+      "why": "In a job interview, you should use the humble form 'itadaku' instead of 'suru' to show respect to the listener."
+     }
+    ],
+    "tip": "Use 'itadaku' (受ける) when you are the one receiving an action, like a favor or a meeting. 'Yoroshiku onegaishimasu' is the standard polite opening."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "接客が好きなので、この店で働きたいです。",
+   "assistant": {
+    "reply": "いいですね。では、いつから働けますか？",
+    "translation": "That's good. Then, when can you start working?",
+    "corrections": [],
+    "tip": "When explaining reasons, 'node' (ので) is polite and good for interviews. To answer the next question, you can say 'From [date]' using 'kara' (から), e.g., 'Raishuu kyou kara dekimasu' (I can work from tomorrow next week)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "平日の夜と、土曜日に働けます。",
+   "assistant": {
+    "reply": "わかりました。じゃあ、来週から働けますか？",
+    "translation": "Understood. Then, can you start working from next week?",
+    "corrections": [],
+    "tip": "To say 'from next week', use 'raishuu kara'. To say 'from tomorrow', use 'ashita kara'. The particle 'kara' indicates the starting point of time."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "よろしくお願いする。",
+   "assistant": {
+    "reply": "はい、では来週月曜日に、またお越しください。",
+    "translation": "Yes, please come back next Monday.",
+    "corrections": [
+     {
+      "you_said": "よろしくお願いする",
+      "better": "よろしくお願いいたします",
+      "why": "In a job interview, you should use the humble form 'itadaku' instead of 'suru' to show respect to the listener."
+     }
+    ],
+    "tip": "When confirming a future meeting, use 'kudasai' (please) or 'kudasai' (please come) to be polite. 'O-koshi kudasai' is a very polite way to say 'please come'."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

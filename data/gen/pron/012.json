@@ -1,0 +1,28 @@
+{
+ "index": 12,
+ "target": "すみません、水をください。",
+ "heard": "すみません、みずおください。",
+ "report": {
+  "score": 74,
+  "kana_target": "すみません、水をください。",
+  "heard": "すみません、みずおください。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "を",
+    "romaji": "o",
+    "hint": "を is pronounced お."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 5.4,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good pace and fluency. The main issue is the particle を. You pronounced it clearly as 'o', but it should be a very soft, short 'o' that blends into the next sound. Don't stress it; just let it slip out quickly before 'kudasai'. Try again, keeping the 'o' in 'mizu-o' very light and connected to 'kudasai'.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry with a softer, shorter 'o' for を, blending it into 'kudasai'."
+ }
+}

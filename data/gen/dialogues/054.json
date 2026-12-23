@@ -1,0 +1,75 @@
+{
+ "index": 54,
+ "scenario": {
+  "title_ja": "音楽の趣味",
+  "en": "Music tastes",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "share what music you listen to and recommend a song",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "最近、ジャズをよく聴いてるんだ。",
+  "おすすめの曲は「スイング・ヒップス」だ。",
+  "軽快で、気分が上がるよ。",
+  "今度一緒に聴こうな。"
+ ],
+ "turns": [
+  {
+   "user": "最近、ジャズをよく聴いてるんだ。",
+   "assistant": {
+    "reply": "へえ、ジャズか。俺はマイルス・デイビスの「Kind of Blue」が大好きなんだ。",
+    "translation": "Oh, jazz? I really love Miles Davis's 'Kind of Blue'.",
+    "corrections": [],
+    "tip": "To recommend a song, you can say: '〇〇の曲、聴いてみて。' (Listen to that song by ○○.)"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "おすすめの曲わ「スイング・ヒップス」だ。",
+   "assistant": {
+    "reply": "「スイング・ヒップス」？ なんかカッコいいね！ 誰の曲？",
+    "translation": "'Swing Hips'? That sounds cool! Whose song is it?",
+    "corrections": [
+     {
+      "you_said": "おすすめの曲わ",
+      "better": "おすすめの曲は",
+      "why": "The particle 'は' (wa) is used to mark the topic, not 'わ' (wa)."
+     }
+    ],
+    "tip": "When asking 'Whose song is it?', you can say '誰の曲？' (dare no kyoku?) or '誰の曲ですか？' (dare no kyoku desu ka?) for a more polite tone."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "軽快で、気分が上がるよ。",
+   "assistant": {
+    "reply": "軽快で気分が上がる曲、いいね！ 俺もそういうのが好きなんだ。",
+    "translation": "A song that's light and lifts your mood, nice! I like that kind of thing too.",
+    "corrections": [],
+    "tip": "To say 'I like that kind of thing,' you can say '俺もそういうのが好きなんだ。' (ore mo sou iu no ga suki nanda.)"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "今度一緒に聴こうな。",
+   "assistant": {
+    "reply": "いいね、今度一緒に聴こう！",
+    "translation": "Sounds good, let's listen to it together sometime!",
+    "corrections": [],
+    "tip": "To suggest doing something together in the future, use 'verb dictionary form + よう' (e.g., 聴こう)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

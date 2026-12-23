@@ -1,0 +1,10 @@
+{
+ "index": 7,
+ "question": "What is the difference between 〜てある and 〜ておく?",
+ "assistant": {
+  "reply": "〜てある describes a completed state visible now (result of someone else's action or a natural state). Example: 窓が開いてある (The window is open). 〜ておく means you prepared something in advance for a future purpose. Example: 荷物を置いておく (I'll leave the luggage here). The key difference: 〜てある focuses on the current result; 〜ておく focuses on your intentional preparation.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorize: ている = ongoing, てある = result state, ておく = prepared in advance."
+ }
+}

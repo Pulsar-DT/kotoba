@@ -1,0 +1,81 @@
+{
+ "index": 37,
+ "scenario": {
+  "title_ja": "旅行の感想",
+  "en": "Talking about a trip",
+  "level": "N4",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "describe a recent trip to Hokkaido",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "先週、北海道に行ってきました。",
+  "天気はすごく良くて、景色が綺麗だったよ。",
+  "特に道南のドライブが最高だったね。",
+  "次は一緒に温泉でも行こうよ。"
+ ],
+ "turns": [
+  {
+   "user": "先週、北海道で行ってきました。",
+   "assistant": {
+    "reply": "へえ、先週か！どんなところ回ったの？",
+    "translation": "Oh, last week! Where did you go?",
+    "corrections": [
+     {
+      "you_said": "北海道で行ってきました",
+      "better": "北海道に行ってきました",
+      "why": "For going to a place and coming back, use 行ってきました, not 行ってきました."
+     }
+    ],
+    "tip": "Use 行ってきた when you went somewhere and returned; use 行った when you are still there or just stating the action."
+   },
+   "intent_error": true,
+   "error_note": "に became で for destination/existence"
+  },
+  {
+   "user": "天気はすごく良くて、景色が綺麗だったよ。",
+   "assistant": {
+    "reply": "いいね！写真撮った？",
+    "translation": "Nice! Did you take any photos?",
+    "corrections": [],
+    "tip": "Use 綺麗 (きれい) for natural beauty like scenery, and きれいな for things like clothes or rooms."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "特に道南のドライブが最高だったね。",
+   "assistant": {
+    "reply": "道南か、いいね！海沿いの景色は最高だよね。",
+    "translation": "Dōnan, huh! The coastal scenery is the best, isn't it?",
+    "corrections": [],
+    "tip": "Use 最高 (さいこう) to express that something is 'the best' or 'awesome' in casual speech."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "次は一緒で温泉でも行こうよ。",
+   "assistant": {
+    "reply": "いいね！次は絶対行くよ。",
+    "translation": "Sounds good! I'll definitely go next time.",
+    "corrections": [
+     {
+      "you_said": "一緒で",
+      "better": "一緒に",
+      "why": "Use the particle に after 一緒 to mean 'together with'."
+     }
+    ],
+    "tip": "Use 一緒に (issho ni) to say 'together with someone' in casual conversation."
+   },
+   "intent_error": true,
+   "error_note": "に became で for destination/existence"
+  }
+ ]
+}

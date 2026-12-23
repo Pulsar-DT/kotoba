@@ -1,0 +1,10 @@
+{
+ "index": 10,
+ "question": "Explain 〜そう (looks like) versus 〜そう (I heard that).",
+ "assistant": {
+  "reply": "Both use そう, but the grammar differs. For 'looks like,' attach it to the dictionary form: 雨が降る → 雨が降りそう (It looks like it will rain). For 'I heard,' attach it to the plain form: 彼は忙しい → 彼は忙しいそう (I heard he is busy). Note that 降りそう uses the masu-stem because of the vowel change, while 忙しいそう keeps the original form. Do not confuse this with the noun 様子 (situation), which requires the particle に: 様子にそう.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: dictionary form + そう = looks like; plain form + そう = I heard."
+ }
+}

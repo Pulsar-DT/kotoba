@@ -1,0 +1,81 @@
+{
+ "index": 41,
+ "scenario": {
+  "title_ja": "歯医者で診察",
+  "en": "At the dentist",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "dentist",
+  "learner_role": "patient",
+  "goal": "describe a toothache and ask for an appointment",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "歯が痛くて、診察をお願いします。",
+  "下の奥歯が特に痛いです。",
+  "来週の火曜日の午後は空いていますか。",
+  "じゃあ、その日にお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "歯が痛くて、診察おお願いします。",
+   "assistant": {
+    "reply": "はい、お痛みですね。どのあたりが痛いですか？",
+    "translation": "Yes, you have pain. Where exactly does it hurt?",
+    "corrections": [
+     {
+      "you_said": "診察おお願いします",
+      "better": "診察をお願いします",
+      "why": "The particle は is needed after the noun 診察 to mark it as the topic of the request."
+     }
+    ],
+    "tip": "Use '～をお願いします' to politely ask for a service or action."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "下の奥歯が特に痛いです。",
+   "assistant": {
+    "reply": "はい、下の奥歯ですね。どれくらい前から痛んでいますか？",
+    "translation": "Yes, the back teeth on the bottom. How long has it been hurting?",
+    "corrections": [],
+    "tip": "Use '～前から' to ask how long an action or state has been continuing up to now."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "来週の火曜日の午後は空いているか。",
+   "assistant": {
+    "reply": "来週の火曜日の午後ですね。確認してみますね。",
+    "translation": "The afternoon of next Tuesday, right? I'll check for you.",
+    "corrections": [
+     {
+      "you_said": "空いているか",
+      "better": "空いていますか",
+      "why": "In polite conversation, use the polite form います instead of the plain form いる."
+     }
+    ],
+    "tip": "Use '～ですか' or '～ますか' for polite questions in professional settings like a dentist's office."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  },
+  {
+   "user": "じゃあ、その日にお願いします。",
+   "assistant": {
+    "reply": "わかりました。では、来週火曜日の午後2時に予約しますね。",
+    "translation": "Understood. I'll book you for 2 PM next Tuesday, then.",
+    "corrections": [],
+    "tip": "Use 'では' to smoothly transition to the next step in a conversation."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

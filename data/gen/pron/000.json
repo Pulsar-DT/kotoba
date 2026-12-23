@@ -1,0 +1,34 @@
+{
+ "index": 0,
+ "target": "おばあさんはコーヒーを飲みます。",
+ "heard": "おばさんはこーひーをのみます。",
+ "report": {
+  "score": 58,
+  "kana_target": "おばあさんはコーヒーを飲みます。",
+  "heard": "おばさんはこーひーをのみます。",
+  "issues": [
+   {
+    "type": "long_vowel",
+    "kana": "あ",
+    "romaji": "aa",
+    "hint": "The second mora of おばあさん was only 80 ms. Hold it as long as the first あ."
+   },
+   {
+    "type": "long_vowel",
+    "kana": "ー",
+    "romaji": "oo",
+    "hint": "コーヒー's long vowel was 90 ms; stretch it to about two mora."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.2,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but the long vowels were too short. In おばあさん, the second あ was only 80ms—hold it as long as the first. In コーヒー, the ー was only 90ms; stretch it to two full moras. Physically, keep your mouth open and sustain the airflow for the full duration. Retry: slowly say 'o-ba-aa-san' and 'ko-o-hi-i' to feel the length.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on holding the second あ in おばあ and the ー in コーヒー for a full two-mora duration."
+ }
+}

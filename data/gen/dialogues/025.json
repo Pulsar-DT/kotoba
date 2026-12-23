@@ -1,0 +1,81 @@
+{
+ "index": 25,
+ "scenario": {
+  "title_ja": "レストランで予約する",
+  "en": "Reserving a table by phone",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "restaurant host",
+  "learner_role": "customer",
+  "goal": "book a table for four at seven",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "予約をお願いしたいのですが。",
+  "四人で、七時に行きたいです。",
+  "山田と申します。",
+  "では、よろしくお願いいたします。"
+ ],
+ "turns": [
+  {
+   "user": "予約をお願いしたいのだが。",
+   "assistant": {
+    "reply": "はい、承りました。何名様ですか？",
+    "translation": "Yes, I understand. How many people will be coming?",
+    "corrections": [
+     {
+      "you_said": "予約をお願いしたいのだが",
+      "better": "予約をお願いしたいのですが",
+      "why": "The ending 'のだが' is too casual and masculine for a polite restaurant setting; 'のですが' is softer and more appropriate."
+     }
+    ],
+    "tip": "Use 'のですが' instead of 'のだが' when speaking to staff to sound more polite and natural."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "四人で、七時に行きたいです。",
+   "assistant": {
+    "reply": "四人で七時ですね。お名前を伺えますか？",
+    "translation": "Four people at seven, got it. May I have your name?",
+    "corrections": [],
+    "tip": "When booking, simply state the time and number of people (e.g., '四人で七時です') to sound more natural and efficient."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "山田と申する。",
+   "assistant": {
+    "reply": "山田様ですね。では、七時に四人で予約しました。",
+    "translation": "Mr./Ms. Yamada, right? Then, I've booked a table for four at seven.",
+    "corrections": [
+     {
+      "you_said": "山田と申する",
+      "better": "山田と申します",
+      "why": "The verb '申す' (to state one's name) needs to be conjugated to the polite form '申します' to match the polite register."
+     }
+    ],
+    "tip": "When introducing yourself formally, use '～と申します' (I am called ~) rather than just the verb stem."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "では、よろしくお願いいたします。",
+   "assistant": {
+    "reply": "はい、お待ちしております。",
+    "translation": "Yes, we look forward to seeing you.",
+    "corrections": [],
+    "tip": "Great job! You completed the reservation naturally. 'よろしくお願いいたします' is a perfect polite closing phrase."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

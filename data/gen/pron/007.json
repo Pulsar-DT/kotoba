@@ -1,0 +1,34 @@
+{
+ "index": 7,
+ "target": "ここは静かです。",
+ "heard": "ここわしずかです。",
+ "report": {
+  "score": 73,
+  "kana_target": "ここは静かです。",
+  "heard": "ここわしずかです。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "は",
+    "romaji": "wa",
+    "hint": "As a topic particle, は is pronounced わ."
+   },
+   {
+    "type": "substitution",
+    "kana": "ず",
+    "romaji": "zu",
+    "hint": "静か was heard with a clear zu instead of the softer zu; keep the tongue relaxed."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 5.4,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good effort! The particle は is correctly pronounced as わ, so that was perfect. Focus on the 'zu' in 静か (shizuka). It was too sharp; relax your tongue and let the air flow softly. Try saying 'shizuka' slowly, keeping your mouth open and gentle. One retry: 'Koko wa shizuka desu.'",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the sentence slowly, focusing on a soft, relaxed 'zu' sound."
+ }
+}

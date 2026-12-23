@@ -1,0 +1,28 @@
+{
+ "index": 4,
+ "target": "らーめんを食べたいです。",
+ "heard": "だーめんをたべたいです。",
+ "report": {
+  "score": 86,
+  "kana_target": "らーめんを食べたいです。",
+  "heard": "だーめんをたべたいです。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "ら",
+    "romaji": "ra",
+    "hint": "The ら in らーめん was heard as だ. Tap the tongue once lightly on the ridge behind the teeth, like a soft English d."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.6,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good speed and flow! Your main issue is the first syllable: you said 'da' instead of 'ra'. For 'ra', tap your tongue lightly against the ridge behind your upper teeth, like a soft English 'd', but keep it very light. Do not press hard. Retry the sentence, focusing on that quick, light tap for 'ra'.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Tap, don't press: light tongue tap for 'ra'."
+ }
+}

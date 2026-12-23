@@ -1,0 +1,28 @@
+{
+ "index": 15,
+ "target": "コーヒーを二つください。",
+ "heard": "こひーをふたつください。",
+ "report": {
+  "score": 61,
+  "kana_target": "コーヒーを二つください。",
+  "heard": "こひーをふたつください。",
+  "issues": [
+   {
+    "type": "long_vowel",
+    "kana": "ー",
+    "romaji": "oo",
+    "hint": "コーヒー's second mora was short. Both コ and ヒ need a full long vowel."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.2,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good pace and flow! Your main issue is the long vowel in コーヒー. The second mora (ヒ) was too short. To fix it, hold the 'hee' sound for a full beat, matching the length of the first 'ko'. Think of it as two equal syllables: ko-hee. Retry the sentence, making sure the 'hee' lasts just as long as the 'ko'.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Hold the 'hee' in コーヒー for a full mora length."
+ }
+}

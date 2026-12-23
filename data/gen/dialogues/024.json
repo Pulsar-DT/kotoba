@@ -1,0 +1,81 @@
+{
+ "index": 24,
+ "scenario": {
+  "title_ja": "道案内する",
+  "en": "Helping a lost tourist",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "lost tourist",
+  "learner_role": "helpful local",
+  "goal": "explain how to get to the train station",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "はい、駅へはどう行きますか。",
+  "まっすぐ行って、二番目の角を右に曲がってください。",
+  "信号を渡ると、左側に駅が見えますよ。",
+  "分かりやすいと思いますので、お気をつけて。"
+ ],
+ "turns": [
+  {
+   "user": "はい、駅へはどう行きますか。",
+   "assistant": {
+    "reply": "あ、すみません。駅はどこですか？",
+    "translation": "Ah, sorry. Where is the station?",
+    "corrections": [],
+    "tip": "When asking for directions, '〜はどう行きますか' or '〜までどう行きますか' are common. 'へ' is often omitted in casual speech or replaced by 'まで' to emphasize the destination."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "まっすぐ行きて、二番目の角を右に曲がってください。",
+   "assistant": {
+    "reply": "わかりました。まっすぐ行って、二番目の角を右に曲がりますね。",
+    "translation": "Understood. I'll go straight and turn right at the second corner.",
+    "corrections": [
+     {
+      "you_said": "行きて",
+      "better": "行って",
+      "why": "After the verb '行く' (iku), the te-form is 'いって' (itte), not 'いて' (ite)."
+     }
+    ],
+    "tip": "The te-form of '行く' (iku) is '行って' (itte). Remember: 行く → 行って."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: 行って became 行きて"
+  },
+  {
+   "user": "信号を渡ると、左側に駅が見えますよ。",
+   "assistant": {
+    "reply": "ありがとうございます。信号を渡ると、左側に駅が見えますか？",
+    "translation": "Thank you. When I cross the traffic light, can I see the station on the left side?",
+    "corrections": [],
+    "tip": "To confirm directions, you can repeat the instruction and add 'か' to make it a question, or simply say 'わかりました' (understood) if you are confident."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "分かりやすいと思いるので、お気をつけて。",
+   "assistant": {
+    "reply": "ありがとうございます。お気をつけて。",
+    "translation": "Thank you. Take care.",
+    "corrections": [
+     {
+      "you_said": "分かりやすいと思いるので",
+      "better": "分かりやすいと思いますので",
+      "why": "'思いる' is a typo for '思います' (omou, to think). Also, 'ので' is a bit stiff for casual farewells; 'から' or just stating the thought is more natural here."
+     }
+    ],
+    "tip": "When saying goodbye to someone who gave you directions, 'お気をつけて' (be careful/take care) is a very polite and common phrase."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  }
+ ]
+}

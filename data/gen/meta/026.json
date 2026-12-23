@@ -1,0 +1,10 @@
+{
+ "index": 26,
+ "question": "Why do 好き, 嫌い and 上手 take が instead of を?",
+ "assistant": {
+  "reply": "These verbs express a state or feeling, not a physical action, so they use が to mark the target. For example: 猫が好き (I like cats) vs. 猫を飼う (I keep cats). Similarly, 料理が上手 (good at cooking) describes a quality, while 料理を作る (make cooking) is an action. Use を for actions you do to an object, and が for feelings, thoughts, or states of being.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Memorize: が marks the 'target' of feelings/states; を marks the 'object' of physical actions."
+ }
+}

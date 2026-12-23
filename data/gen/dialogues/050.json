@@ -1,0 +1,81 @@
+{
+ "index": 50,
+ "scenario": {
+  "title_ja": "上司に報告する",
+  "en": "Reporting to your boss",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "manager",
+  "learner_role": "employee",
+  "goal": "report that a task is finished and ask what is next",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "部長、お疲れ様です。",
+  "資料の作成が終わりました。",
+  "確認していただけますか。",
+  "次はどの作業から始めますか。"
+ ],
+ "turns": [
+  {
+   "user": "部長、お疲れ様です。",
+   "assistant": {
+    "reply": "お疲れさま。どう？進捗は？",
+    "translation": "Good work. How's it going? What's the progress?",
+    "corrections": [],
+    "tip": "Use 'どう？' or 'どうですか？' to ask 'How is it?' in a casual or polite way."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "資料の作成が終わりました。",
+   "assistant": {
+    "reply": "了解。じゃあ、次のタスクに移ろう。",
+    "translation": "Understood. Then, let's move on to the next task.",
+    "corrections": [
+     {
+      "you_said": "資料の作成が終わりました。",
+      "better": "資料の作成が完了しました。",
+      "why": "In a business report, '完了しました' sounds more professional and final than '終わりました'."
+     }
+    ],
+    "tip": "Use '完了しました' for formal completion of tasks."
+   },
+   "intent_error": true,
+   "error_note": ""
+  },
+  {
+   "user": "確認していただけますか。",
+   "assistant": {
+    "reply": "うん、見てみるよ。",
+    "translation": "Yeah, I'll take a look.",
+    "corrections": [],
+    "tip": "Use '見てみるよ' for a natural, casual way to say 'I'll take a look' in a workplace setting."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "次わどの作業から始めますか。",
+   "assistant": {
+    "reply": "じゃあ、来週の会議の準備を頼むね。",
+    "translation": "Then, I'll ask you to prepare for next week's meeting.",
+    "corrections": [
+     {
+      "you_said": "次わ",
+      "better": "次は",
+      "why": "Use the particle 'は' to mark the topic 'next'."
+     }
+    ],
+    "tip": "Use 'は' to mark the topic in questions like 'What is next?'."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

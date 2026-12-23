@@ -1,0 +1,28 @@
+{
+ "index": 13,
+ "target": "日本へ行ったことがあります。",
+ "heard": "にほんえいったことがあります。",
+ "report": {
+  "score": 81,
+  "kana_target": "日本へ行ったことがあります。",
+  "heard": "にほんえいったことがあります。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "へ",
+    "romaji": "e",
+    "hint": "The direction particle へ is pronounced え."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.0,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good speed and fluency. The particle へ is correctly pronounced as 'e' (not 'he'), which you did well. Focus on the vowel length in 行 (い): keep it short and crisp, like a quick 'i', not a long 'ee'. Also, ensure the っ in 行った is a sharp, short stop. Try again, keeping the 'i' in いった tight and quick.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry, making the 'i' in いった short and sharp."
+ }
+}

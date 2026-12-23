@@ -1,0 +1,28 @@
+{
+ "index": 2,
+ "target": "ちょっと待ってください。",
+ "heard": "ちょとまてください。",
+ "report": {
+  "score": 72,
+  "kana_target": "ちょっと待ってください。",
+  "heard": "ちょとまてください。",
+  "issues": [
+   {
+    "type": "sokuon",
+    "kana": "っ",
+    "romaji": "Q",
+    "hint": "Both small っ sounds were too short. Pause cleanly before と and て."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 5.4,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but you missed the sokuon (っ) in ちょっと. It needs to be a distinct, short stop, not just a quick slip. Physically, block your airflow completely for a beat before saying と and て. Don't let the sound disappear; make it a crisp, silent pause. Try saying 'chotto' with a clear, sharp stop between the two parts.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the sentence, holding a tiny, distinct pause on the small っ before each following consonant."
+ }
+}

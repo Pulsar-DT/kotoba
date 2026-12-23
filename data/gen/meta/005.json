@@ -1,0 +1,10 @@
+{
+ "index": 5,
+ "question": "What is the difference between 〜たい and 〜たがる?",
+ "assistant": {
+  "reply": "The key difference is perspective. 〜たい is used when you are expressing your own desire (I want to...). 〜たがる is used when you are observing someone else's desire (they seem to want to...). You cannot use 〜たがる for yourself. Example: 私 (watashi) is 'I'. So, 食べたい (tabetai) means 'I want to eat.' But if you see your friend staring at a cake, you say: 妹 (imouto) is 'younger sister'. 妹は食べたいがっている (Imouto wa tabetaigatte iru) means 'My younger sister seems to want to eat it.' Note: The verb stem for 〜たがる drops the final vowel. 食べる (taberu) becomes 食べ (tabe) + たがる. So, 食べたいがっている.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: 〜たい is for 'me', 〜たがる is for 'them' (observation)."
+ }
+}

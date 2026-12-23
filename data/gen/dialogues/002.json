@@ -1,0 +1,75 @@
+{
+ "index": 2,
+ "scenario": {
+  "title_ja": "コンビニで買い物",
+  "en": "Shopping at a convenience store",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "clerk",
+  "learner_role": "customer",
+  "goal": "buy onigiri and ask for a bag",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、おにぎりを一個ください。",
+  "あと、袋も一つください。",
+  "はい、これでお願いします。",
+  "それでは、お会計をお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、おにぎりを一個ください。",
+   "assistant": {
+    "reply": "はい、どうぞ。袋は？",
+    "translation": "Yes, here you go. Do you need a bag?",
+    "corrections": [],
+    "tip": "Use '一つ' (hitotsu) for counting small items like onigiri, not '一個' (ikkō) which is for larger objects."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "あと、袋も一つください。",
+   "assistant": {
+    "reply": "はい、承りました。お会計は三百五十円になります。",
+    "translation": "Yes, noted. The total is 350 yen.",
+    "corrections": [],
+    "tip": "'承りました' (ukemashita) is a very polite way to say 'I understand' or 'noted', perfect for shop staff."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "はい、これでお願いする。",
+   "assistant": {
+    "reply": "はい、ありがとうございます。またお越しください。",
+    "translation": "Yes, thank you. Please come again.",
+    "corrections": [
+     {
+      "you_said": "お願いする",
+      "better": "お願いします",
+      "why": "In polite conversation (desu/masu form), use the polite verb form 'お願いします' instead of the plain form 'お願いする'."
+     }
+    ],
+    "tip": "When paying or handing over money, you can also say 'どうぞ' (douzo) to mean 'here you go'."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "それでは、お会計をお願いします。",
+   "assistant": {
+    "reply": "はい、ありがとうございます。お釣り、三百五十円です。",
+    "translation": "Yes, thank you. Here is your change, 350 yen.",
+    "corrections": [],
+    "tip": "'お釣り' (o-zuri) means 'change' (money returned). It's a very common word at cash registers."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

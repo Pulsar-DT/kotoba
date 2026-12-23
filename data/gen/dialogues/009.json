@@ -1,0 +1,81 @@
+{
+ "index": 9,
+ "scenario": {
+  "title_ja": "趣味の話",
+  "en": "Talking about hobbies",
+  "level": "N5",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "talk about what you like doing on days off",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "お休み、何してるの？",
+  "私は映画観るの好き。",
+  "君は？趣味ある？",
+  "じゃあ今度一緒に遊ぼう！"
+ ],
+ "turns": [
+  {
+   "user": "お休み、何するてるの？",
+   "assistant": {
+    "reply": "うーん、今日はゆっくり本読んでたよ。あなたは？",
+    "translation": "Hmm, I was just reading a book today. What about you?",
+    "corrections": [
+     {
+      "you_said": "何するてるの？",
+      "better": "何してたの？",
+      "why": "The verb 'する' (suru) is conjugated to 'してた' (shite ita) for 'were doing', not 'してる' (shiteru) which is present progressive."
+     }
+    ],
+    "tip": "When asking what someone was doing in the past, use the te-form + ita (してた)."
+   },
+   "intent_error": true,
+   "error_note": "wrong conjugation: して became するて"
+  },
+  {
+   "user": "私は映画観るの好き。",
+   "assistant": {
+    "reply": "えー、映画好きなんだ！最近何見た？",
+    "translation": "Oh, you like movies! What did you watch recently?",
+    "corrections": [],
+    "tip": "Remember: Verb + の + 好き (e.g., 食べることが好き / 食べるのが好き)."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "君は？趣味ある？",
+   "assistant": {
+    "reply": "うん、私は料理が好き。休みの日に作って食べるよ。",
+    "translation": "Yeah, I like cooking. I make and eat it on my days off.",
+    "corrections": [],
+    "tip": "Use 休みの日 (yasumi no hi) to say 'days off' or 'holidays'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ今度一緒に遊ぼう！",
+   "assistant": {
+    "reply": "いいね！じゃあ、今度一緒に料理しようか。",
+    "translation": "Sounds good! Let's cook together next time, then.",
+    "corrections": [
+     {
+      "you_said": "一緒に遊ぼう",
+      "better": "一緒に料理しよう",
+      "why": "Since you are talking about cooking, using 'cook together' is more specific and natural than the generic 'play together'."
+     }
+    ],
+    "tip": "Use 'let's verb' (verb + よう) to make suggestions, like 料理しよう (let's cook)."
+   },
+   "intent_error": true,
+   "error_note": ""
+  }
+ ]
+}

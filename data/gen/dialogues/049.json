@@ -1,0 +1,81 @@
+{
+ "index": 49,
+ "scenario": {
+  "title_ja": "アルバイト先での電話応対",
+  "en": "Answering the phone at work",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "coworker",
+  "learner_role": "part-time worker",
+  "goal": "take a message from a customer",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、お電話のメモを書いてもいいですか。",
+  "お客様のお名前は何とお呼びすればいいですか。",
+  "ご用件は、商品の予約についてですね。",
+  "わかりました、メモに書きましたよ。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、お電話のメモが書いてもいいですか。",
+   "assistant": {
+    "reply": "はい、どうぞ。お名前とご連絡先を伺えますか。",
+    "translation": "Yes, please go ahead. May I have your name and contact information?",
+    "corrections": [
+     {
+      "you_said": "お電話のメモが書いてもいいですか",
+      "better": "お電話のメモを書いてもいいですか",
+      "why": "The verb should be in the masu-form (書きます) to match the polite register and the particle ga should be omitted or replaced with wo for the object."
+     }
+    ],
+    "tip": "When asking for permission to do something in a polite context, use the pattern 'verb-masu stem + てもいいですか'. For example, '書いてもいいですか' (Is it okay if I write it down?)."
+   },
+   "intent_error": true,
+   "error_note": "を became が before 書"
+  },
+  {
+   "user": "お客様のお名前は何とお呼びすればいいですか。",
+   "assistant": {
+    "reply": "はい、田中です。田中と書いて、田中と読みます。",
+    "translation": "Yes, my name is Tanaka. It's written as 田中 and read as Tanaka.",
+    "corrections": [],
+    "tip": "In business phone calls, use 'よろしいですか' instead of 'いいですか' for a more polite tone when asking for confirmation or permission."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "ご用件わ、商品の予約についてですね。",
+   "assistant": {
+    "reply": "はい、そうです。来週の土曜日に予約したいのですが、空いていますか。",
+    "translation": "Yes, that's right. I would like to make a reservation for next Saturday, but is it available?",
+    "corrections": [
+     {
+      "you_said": "ご用件わ",
+      "better": "ご用件は",
+      "why": "The particle 'wa' (は) is used for topics, not 'wa' (わ)."
+     }
+    ],
+    "tip": "When confirming a topic in a phone call, use '～ですね' to show you are checking your understanding. For example, '商品の予約についてですね' (It's about product reservations, right?)."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "わかりました、メモに書きましたよ。",
+   "assistant": {
+    "reply": "ありがとうございます。では、確認ですが、来週の土曜日の14時でよろしいですか。",
+    "translation": "Thank you. Then, just to confirm, is 2 PM next Saturday okay?",
+    "corrections": [],
+    "tip": "In business phone calls, avoid ending sentences with '～よ' or '～ますよ' as they can sound slightly casual or explanatory. Use '～ました' or '～しました' for a cleaner, more professional tone."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

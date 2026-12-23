@@ -1,0 +1,81 @@
+{
+ "index": 84,
+ "scenario": {
+  "title_ja": "映画レビューを話す",
+  "en": "Discussing a film",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "friend",
+  "learner_role": "friend",
+  "goal": "give your review and disagree politely with theirs",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "あの映画、すごく面白かったよ。",
+  "でも、私はラストが物足りない気がしたな。",
+  "君はそう思わない？もう少し長くてもよかったんじゃない？",
+  "まあ、次は別の作品で意見が合うかもね。"
+ ],
+ "turns": [
+  {
+   "user": "あの映画、すごく面白かったよ。",
+   "assistant": {
+    "reply": "えー、そう？私はちょっと退屈だったな。",
+    "translation": "Huh, really? I found it a bit boring.",
+    "corrections": [],
+    "tip": "To disagree politely in casual speech, you can use 'えー、そう？' (Ee, sou?) or 'へえ、そうなんだ' (Hee, sou nanda) before stating your opinion."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "でも、私わラストが物足りない気がしたな。",
+   "assistant": {
+    "reply": "うん、私もラストが急だったよね。",
+    "translation": "Yeah, I felt the ending was rushed too.",
+    "corrections": [
+     {
+      "you_said": "私わ",
+      "better": "私は",
+      "why": "The particle 'wa' is written as 'は' in hiragana."
+     }
+    ],
+    "tip": "Use '〜気がした' (ki ga shita) to express a vague feeling or impression, like 'I felt that...'. It's softer than '〜だと思った'."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "君はそう思わない？もう少し長くてもよかったんじゃない？",
+   "assistant": {
+    "reply": "そうだね、もっと詳しく描いてほしかったな。",
+    "translation": "Yeah, I wanted them to depict it in more detail.",
+    "corrections": [],
+    "tip": "Use '〜てほしかった' (te hoshikatta) to express a past wish for someone else to do something, like 'I wished they would have...'. It's more natural than '〜て欲しかった' in casual speech."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "まあ、次わ別の作品で意見が合うかもね。",
+   "assistant": {
+    "reply": "うん、次は絶対合うよ！",
+    "translation": "Yeah, we'll definitely agree on the next one!",
+    "corrections": [
+     {
+      "you_said": "次わ",
+      "better": "次は",
+      "why": "The particle 'wa' is written as 'は' in hiragana."
+     }
+    ],
+    "tip": "Use '〜かもね' (kamo ne) to suggest a possibility in a soft, casual way, meaning 'maybe...'. It's great for ending a conversation on a light note."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

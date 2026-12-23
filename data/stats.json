@@ -1,0 +1,19 @@
+{
+ "total": 2744,
+ "train": 2588,
+ "eval": 156,
+ "train_by_category": {
+  "correction_gold": 1936,
+  "dialogue": 320,
+  "general_ja": 252,
+  "pron": 26,
+  "meta": 54
+ },
+ "eval_by_category": {
+  "dialogue": 40,
+  "correction_gold": 100,
+  "pron": 4,
+  "general_ja": 8,
+  "meta": 4
+ }
+}

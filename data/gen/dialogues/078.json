@@ -1,0 +1,81 @@
+{
+ "index": 78,
+ "scenario": {
+  "title_ja": "ボランティア活動の打ち合わせ",
+  "en": "Volunteer planning meeting",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "coordinator",
+  "learner_role": "volunteer",
+  "goal": "decide tasks for a local cleanup event",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "この日の清掃活動では、具体的にどんな準備が必要ですか。",
+  "私はゴミ拾いの班で手伝いたいと思います。",
+  "その場合、何時に集まればよいですか。",
+  "わかりました。それでは、当日よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "この日の清掃活動では、具体的にどんな準備が必要ですか。",
+   "assistant": {
+    "reply": "まず、ゴミ袋と軍手を用意してください。それから、参加者の人数に合わせて、エリアを分けましょう。",
+    "translation": "First, please prepare garbage bags and work gloves. Then, let's divide the areas according to the number of participants.",
+    "corrections": [],
+    "tip": "Use '～てください' for polite requests in planning contexts."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "私はゴミ拾いの班で手伝いたいと思いる。",
+   "assistant": {
+    "reply": "いいですね。では、ゴミ拾い班のリーダーをやってもらえますか？",
+    "translation": "That's good. Then, could you be the leader of the garbage collection team?",
+    "corrections": [
+     {
+      "you_said": "思いる",
+      "better": "思います",
+      "why": "The verb is 'omou' (to think), so the polite form is 'omoidemasu', not 'omoiru'."
+     }
+    ],
+    "tip": "Remember that 'omou' (think) conjugates to 'omoidemasu' in polite speech, not 'omoiru'."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  },
+  {
+   "user": "その場合、何時に集まればよいだか。",
+   "assistant": {
+    "reply": "午前9時に公園の入口で集合してください。",
+    "translation": "Please gather at the park entrance at 9 AM.",
+    "corrections": [
+     {
+      "you_said": "よいだか",
+      "better": "よいですか",
+      "why": "The polite question ending is 'desu ka', not 'da ka'."
+     }
+    ],
+    "tip": "Use 'desu ka' for polite questions. 'Da ka' is too casual for this context."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "わかりました。それでは、当日よろしくお願いします。",
+   "assistant": {
+    "reply": "はい、よろしくお願いします。それでは、また明日。",
+    "translation": "Yes, please take care of me. Then, see you tomorrow.",
+    "corrections": [],
+    "tip": "Use 'それでは' to smoothly transition to closing a conversation."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

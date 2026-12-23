@@ -1,0 +1,81 @@
+{
+ "index": 86,
+ "scenario": {
+  "title_ja": "日本語能力試験の対策",
+  "en": "JLPT study advice",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "teacher",
+  "learner_role": "student",
+  "goal": "ask how to improve reading speed before the exam",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "先生、読解の時間が足りなくて困っています。",
+  "試験前に読む速さを上げるにはどうすればいいですか。",
+  "毎日、新聞を読むのは効果がありますか。",
+  "わかりました。それでは、毎日やってみます。"
+ ],
+ "turns": [
+  {
+   "user": "先生、読解の時間が足りなくて困っています。",
+   "assistant": {
+    "reply": "読解力が足りないのは、単語力と文法知識の不足が原因です。まずは基本語彙を完璧にしましょう。",
+    "translation": "The lack of reading comprehension is due to insufficient vocabulary and grammar knowledge. First, let's make sure you have a perfect grasp of basic vocabulary.",
+    "corrections": [],
+    "tip": "Use 読解力 (dokkai-ryoku) for 'reading comprehension ability' and 時間 (jikan) for 'time'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "試験前に読む速さお上げるにはどうすればいいですか。",
+   "assistant": {
+    "reply": "速く読むには、文の構造を瞬時に把握する練習が必要です。主語と述語を素早く見つける訓練をしましょう。",
+    "translation": "To read faster, you need to practice grasping sentence structure instantly. Let's train yourself to quickly find the subject and predicate.",
+    "corrections": [
+     {
+      "you_said": "読む速さお上げる",
+      "better": "読む速さを上げる",
+      "why": "The particle を is needed after the object 速さ (speed) before the verb 上げる (to raise)."
+     }
+    ],
+    "tip": "Focus on 速読 (sokudoku) techniques: scan for keywords (keywords) and ignore minor details during practice."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "毎日、新聞を読むのは効果がありますか。",
+   "assistant": {
+    "reply": "はい、効果があります。ただし、毎日少しずつでも続けることが大切です。",
+    "translation": "Yes, it is effective. However, it is important to continue doing it a little bit every day.",
+    "corrections": [],
+    "tip": "Use 続ける (tsuzukeru) for 'to continue' and 効果 (kouka) for 'effect'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。それでわ、毎日やってみます。",
+   "assistant": {
+    "reply": "いいですね。まずは10分でも構いませんから、毎日続けることが大切です。",
+    "translation": "That's good. You don't have to do more than 10 minutes at first; what's important is to keep doing it every day.",
+    "corrections": [
+     {
+      "you_said": "それでわ",
+      "better": "それで",
+      "why": "The particle わ is unnecessary here; それで is the natural connector for 'so' or 'then'."
+     }
+    ],
+    "tip": "Use 構わない (kamawanai) to mean 'it's okay' or 'no problem' in casual/polite contexts."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

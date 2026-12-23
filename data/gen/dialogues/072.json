@@ -1,0 +1,81 @@
+{
+ "index": 72,
+ "scenario": {
+  "title_ja": "医者に症状を説明",
+  "en": "Explaining symptoms to a doctor",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "doctor",
+  "learner_role": "patient",
+  "goal": "describe a persistent cough and trouble sleeping",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "咳がずっと止まりません。",
+  "夜中に咳き込んで眠れません。",
+  "もう一週間くらい続いています。",
+  "どうかお薬をください。"
+ ],
+ "turns": [
+  {
+   "user": "咳がずっと止まりません。",
+   "assistant": {
+    "reply": "いつ頃からそうなんですか？",
+    "translation": "Since when has it been like that?",
+    "corrections": [],
+    "tip": "Use 'いつから' to ask about the starting point of a continuing state."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "夜中に咳き込んで眠れません。",
+   "assistant": {
+    "reply": "夜中に咳き込んで、眠れないんですね。つらいですね。",
+    "translation": "So you're coughing fits at night and can't sleep. That must be tough.",
+    "corrections": [
+     {
+      "you_said": "夜中に咳き込んで眠れません",
+      "better": "夜中に咳き込んで、眠れません",
+      "why": "Adding a comma helps separate the cause (coughing) from the result (can't sleep) for better flow."
+     }
+    ],
+    "tip": "Use '～んですね' to show you are listening and empathizing with the patient's situation."
+   },
+   "intent_error": true,
+   "error_note": ""
+  },
+  {
+   "user": "もう一週間くらい続いています。",
+   "assistant": {
+    "reply": "一週間も続くんですね。痰（たん）は出ますか？",
+    "translation": "It's been going on for a week, huh. Do you have any phlegm (mucus)?",
+    "corrections": [],
+    "tip": "Use '痰（たん）' when talking about phlegm or mucus in a medical context."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "どうかお薬おください。",
+   "assistant": {
+    "reply": "はい、わかりました。まず、咳止めのお薬を出しますね。",
+    "translation": "Yes, I understand. First, I'll prescribe some cough medicine.",
+    "corrections": [
+     {
+      "you_said": "お薬おください",
+      "better": "お薬をください",
+      "why": "Use the particle 'を' to mark the object of the request."
+     }
+    ],
+    "tip": "When asking for something, use '～をください'. 'お' is polite but doesn't replace the particle."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  }
+ ]
+}

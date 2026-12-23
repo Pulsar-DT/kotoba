@@ -1,0 +1,81 @@
+{
+ "index": 28,
+ "scenario": {
+  "title_ja": "会社の初日",
+  "en": "First day at work",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "colleague",
+  "learner_role": "new employee",
+  "goal": "introduce yourself to a new coworker",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "はじめまして、田中と申します。",
+  "本日はよろしくお願いいたします。",
+  "私の席は、あちらのほうですか。",
+  "はい、わかりました。"
+ ],
+ "turns": [
+  {
+   "user": "はじめまして、田中と申します。",
+   "assistant": {
+    "reply": "はじめまして、山本です。どうぞよろしくお願いします。",
+    "translation": "Nice to meet you, I'm Yamamoto. Please treat me well.",
+    "corrections": [],
+    "tip": "Use 'です' for standard introductions; 'と申します' is very formal and often sounds stiff in daily office greetings."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "本日はよろしくお願いいたするます。",
+   "assistant": {
+    "reply": "こちらこそ、よろしくお願いします。",
+    "translation": "Likewise, please treat me well.",
+    "corrections": [
+     {
+      "you_said": "いたするます",
+      "better": "いたします",
+      "why": "The verb ending is 'いたします', not 'いたするます'."
+     }
+    ],
+    "tip": "'よろしくお願いいたします' is a very polite and common phrase for the first day."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  },
+  {
+   "user": "私の席は、あちらのほうですか。",
+   "assistant": {
+    "reply": "はい、あちらです。",
+    "translation": "Yes, over there.",
+    "corrections": [],
+    "tip": "Use 'です' to end the sentence for a polite question."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わい、わかりました。",
+   "assistant": {
+    "reply": "はい、どうぞ。",
+    "translation": "Yes, please go ahead.",
+    "corrections": [
+     {
+      "you_said": "わい",
+      "better": "はい",
+      "why": "'Wai' is a casual masculine 'I' or interjection; 'Hai' is the standard polite response."
+     }
+    ],
+    "tip": "Use 'Hai' (はい) for polite agreement in the office."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

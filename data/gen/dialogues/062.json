@@ -1,0 +1,81 @@
+{
+ "index": 62,
+ "scenario": {
+  "title_ja": "バーで注文",
+  "en": "Ordering at a bar",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "bartender",
+  "learner_role": "customer",
+  "goal": "order a cocktail and ask for a recommendation",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": true
+ },
+ "plan": [
+  "すみません、カクテルが飲みたいです。",
+  "おすすめはどれですか？",
+  "じゃあ、それをください。",
+  "はい、よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、カクテルが飲みたいです。",
+   "assistant": {
+    "reply": "「すみません、カクテルが飲みたいです」は、ちょっと硬いね。バーなら「カクテルください」で十分だよ。おすすめは、今旬の「ハイボール」か「ネグリート」かな。",
+    "translation": "\"Excuse me, I'd like a cocktail\" is a bit stiff. At a bar, \"I'll have a cocktail\" is enough. As for recommendations, how about a \"Highball\" or a \"Negroni,\" which are in season right now?",
+    "corrections": [],
+    "tip": "Use 'ください' for quick, natural orders in casual settings like bars or restaurants."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "おすすめわどれですか？",
+   "assistant": {
+    "reply": "おすすめは、今旬の「ハイボール」か「ネグリート」かな。",
+    "translation": "As for recommendations, how about a \"Highball\" or a \"Negroni,\" which are in season right now?",
+    "corrections": [
+     {
+      "you_said": "おすすめわどれですか？",
+      "better": "おすすめはどれですか？",
+      "why": "The particle 'は' (wa) is used to mark the topic, not 'わ' (wa)."
+     }
+    ],
+    "tip": "Use 'は' (wa) to mark the topic of your sentence, like 'おすすめはどれですか？' (What is your recommendation?)."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "じゃあ、それをください。",
+   "assistant": {
+    "reply": "ハイボールでいい？それともネグリート？",
+    "translation": "Is a Highball okay? Or a Negroni?",
+    "corrections": [],
+    "tip": "Use 'でいい？' to ask if a specific option is acceptable."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わい、よろしくお願いします。",
+   "assistant": {
+    "reply": "ハイボールでいい？それともネグリート？",
+    "translation": "Is a Highball okay? Or a Negroni?",
+    "corrections": [
+     {
+      "you_said": "わい、よろしくお願いします。",
+      "better": "はい、よろしくお願いします。",
+      "why": "'はい' (hai) means 'yes' or is used to acknowledge someone, while 'わい' (wai) is a casual first-person pronoun used by men, so it doesn't fit here."
+     }
+    ],
+    "tip": "Use 'はい' (hai) to acknowledge someone or say 'yes' in polite or casual conversation."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  }
+ ]
+}

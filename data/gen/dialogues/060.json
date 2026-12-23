@@ -1,0 +1,69 @@
+{
+ "index": 60,
+ "scenario": {
+  "title_ja": "居酒屋で飲み会",
+  "en": "A work drinking party",
+  "level": "N3",
+  "register": "casual",
+  "tutor_role": "coworker",
+  "learner_role": "coworker",
+  "goal": "chat about work and choose the next drinking spot",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "今日も大変だったね。",
+  "明日も早いでしょ？",
+  "次はどこ行く？",
+  "じゃあ、あのカラオケだ。"
+ ],
+ "turns": [
+  {
+   "user": "今日も大変だったね。",
+   "assistant": {
+    "reply": "うん、本当に大変だった。今日もよく頑張ったね。",
+    "translation": "Yeah, it really was tough. You did well today too.",
+    "corrections": [],
+    "tip": "Use '大変だった' to express that something was difficult or tiring in the past."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "明日も早いでしょ？",
+   "assistant": {
+    "reply": "うん、明日も朝から会議があるから、早く行かないと。",
+    "translation": "Yeah, I have a meeting from the morning tomorrow, so I have to go early.",
+    "corrections": [],
+    "tip": "Use 'から' to show the reason for your action."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "次はどこ行く？",
+   "assistant": {
+    "reply": "次は、駅前のカラオケに行こうか？",
+    "translation": "Shall we go to the karaoke near the station next?",
+    "corrections": [],
+    "tip": "Use '〜ようか' to make a casual suggestion."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、あのカラオケだ。",
+   "assistant": {
+    "reply": "了解！じゃあ、行こう。",
+    "translation": "Got it! Then, let's go.",
+    "corrections": [],
+    "tip": "Use '〜にしよう' to propose a plan or decision."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

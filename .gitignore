@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Rust
+target/
+*.rs.bk
+
+# Model weights, GGUF exports and downloaded tools/models
+models/
+tools/
+
+# Runtime logs and generated/tokenized data
+logs/*.out
+logs/*.log
+logs/*.jsonl
+data/train_tok.jsonl
+data/eval_tok.jsonl
+data/raw/
+
+# Editor / OS cruft
+.DS_Store
+*.swp

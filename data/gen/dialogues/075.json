@@ -1,0 +1,81 @@
+{
+ "index": 75,
+ "scenario": {
+  "title_ja": "携帯の契約を変える",
+  "en": "Changing a phone contract",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "shop staff",
+  "learner_role": "customer",
+  "goal": "compare plans and cancel an old option",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "契約変更について相談したいです。",
+  "今のプランより安いものがありますか。",
+  "旧プランの解約も一緒にお願いします。",
+  "わかりました。手続きお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "契約変更について相談したいだ。",
+   "assistant": {
+    "reply": "はい、承りました。お名前と、現在ご利用のプランを教えていただけますか？",
+    "translation": "Yes, I understand. Could you please tell me your name and the plan you are currently using?",
+    "corrections": [
+     {
+      "you_said": "相談したいだ",
+      "better": "相談したいんです",
+      "why": "The ending 'だ' is too casual for polite speech; 'んです' is better for explaining your purpose."
+     }
+    ],
+    "tip": "Use '〜んです' to explain your reason or purpose politely (e.g., '変更したいんです')."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "今のプランより安いものがありますか。",
+   "assistant": {
+    "reply": "はい、あります。データ容量を少し減らすと、月額500円安くなりますよ。",
+    "translation": "Yes, there is. If you reduce the data capacity a little, it will be 500 yen cheaper per month.",
+    "corrections": [],
+    "tip": "To ask if something exists, use 'あります' (for inanimate objects/plans) rather than 'います'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "旧プランの解約も一緒にお願いします。",
+   "assistant": {
+    "reply": "承知しました。旧プランの解約も一緒に手続きしますね。",
+    "translation": "Understood. I will process the cancellation of your old plan together with the change.",
+    "corrections": [],
+    "tip": "Use '〜てください' to politely request someone to do something for you."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。手続きお願いする。",
+   "assistant": {
+    "reply": "はい、承りました。それでは、ご署名をお願いします。",
+    "translation": "Yes, understood. Then, please sign here.",
+    "corrections": [
+     {
+      "you_said": "手続きお願いする",
+      "better": "手続きをお願いします",
+      "why": "In polite speech, add 'を' and 'ください' to make the request natural and complete."
+     }
+    ],
+    "tip": "Use '〜てください' for polite requests. '手続きをお願いします' is the standard phrase in shops."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

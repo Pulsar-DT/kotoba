@@ -1,0 +1,28 @@
+{
+ "index": 17,
+ "target": "ちょっとトイレに行ってきます。",
+ "heard": "ちょっとといれにいってきます。",
+ "report": {
+  "score": 75,
+  "kana_target": "ちょっとトイレに行ってきます。",
+  "heard": "ちょっとといれにいってきます。",
+  "issues": [
+   {
+    "type": "mora_timing",
+    "kana": "ちょっと",
+    "romaji": "chotto",
+    "hint": "The first っ was clipped. Give both small っ in this sentence one mora each."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 5.4,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good pace and rhythm. Focus on the small っ in ちょっと. You clipped it, so it sounded like 'chotto' instead of 'chotto'. Physically, keep your tongue tip pressed firmly against the ridge behind your upper teeth for a full beat before releasing the 't'. Treat it exactly like the second っ in いきます. Try again, giving that first っ a distinct, full mora length.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry the sentence, making sure both small っ sounds last exactly one beat."
+ }
+}

@@ -1,0 +1,29 @@
+[workspace]
+members = ["app"]
+resolver = "3"
+
+# GPUI comes from a sibling checkout of Denial's patched fork:
+#   git clone https://github.com/denialwm/gpui ../gpui-ashare
+# (with ../denial-look-apps/patches/gpui-text-input-panel.patch and
+#  gpui-touch-pinch.patch applied, or the patched checkout from a Denial phone).
+# denial-look and denial-look-gpui are vendored under vendor/ from
+# denial-apps (GPL-3.0-or-later) so this repo builds on its own.
+[workspace.dependencies]
+denial-look = { path = "vendor/denial-look" }
+denial-look-gpui = { path = "vendor/denial-look-gpui" }
+gpui = { path = "../gpui-ashare/crates/gpui" }
+gpui_platform = { path = "../gpui-ashare/crates/gpui_platform" }
+async-io = "2.6"
+futures-lite = "2.6"
+jiff = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zbus = "5"
+async-channel = "2"
+libc = "0.2"
+image = { version = "0.25", default-features = false }
+
+[profile.release]
+lto = "thin"
+strip = true
+codegen-units = 1

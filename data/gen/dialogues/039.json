@@ -1,0 +1,81 @@
+{
+ "index": 39,
+ "scenario": {
+  "title_ja": "携帯ショップで相談",
+  "en": "At the phone shop",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "shop staff",
+  "learner_role": "customer",
+  "goal": "ask about changing to a cheaper plan",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、今のプランが少し高いんです。",
+  "もう少し安いプランに変えられますか。",
+  "データ通信量もあまり使わないので。",
+  "じゃあ、一番安い方でお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、今のプランが少し高いんだ。",
+   "assistant": {
+    "reply": "はい、承りました。もう少し料金を抑えたいということですね。",
+    "translation": "Yes, I understand. You want to lower the cost a bit, right?",
+    "corrections": [
+     {
+      "you_said": "少し高いんだ",
+      "better": "少し高いんです",
+      "why": "In polite conversation (N4 level), -んです is more natural than the casual -んだ."
+     }
+    ],
+    "tip": "Use -んです to explain or confirm a situation politely, especially when responding to a customer's complaint."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "もう少し安いプランに変えられますか。",
+   "assistant": {
+    "reply": "はい、もちろん。今お使いのプランを教えてください。",
+    "translation": "Yes, of course. Please tell me which plan you are currently using.",
+    "corrections": [],
+    "tip": "Use お使いの (o-tsukai no) as a polite form of 'your' when referring to something the customer is using."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "データ通信量もあまり使わないので。",
+   "assistant": {
+    "reply": "そうですか。では、データ容量が少ないプランが向いているかもしれません。",
+    "translation": "I see. In that case, a plan with a smaller data allowance might be suitable for you.",
+    "corrections": [],
+    "tip": "Use 向いている (mukatte iru) to say something is 'suitable' or 'right for' someone."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、一番安い方でお願いするます。",
+   "assistant": {
+    "reply": "かしこまりました。では、一番料金が安いプランに切り替えますね。",
+    "translation": "Understood. I will switch you to the plan with the lowest fee.",
+    "corrections": [
+     {
+      "you_said": "お願いするます",
+      "better": "お願いします",
+      "why": "The verb する (suru) is not conjugated with ます; the polite form is simply お願いします."
+     }
+    ],
+    "tip": "When making a request, use お願いします (onegaishimasu) directly. Avoid adding する before it unless you are explaining the action (e.g., お願いする)."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

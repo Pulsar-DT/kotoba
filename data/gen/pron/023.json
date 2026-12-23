@@ -1,0 +1,34 @@
+{
+ "index": 23,
+ "target": "音楽を聞くのが好きです。",
+ "heard": "おんがくおきくのがすきです。",
+ "report": {
+  "score": 83,
+  "kana_target": "音楽を聞くのが好きです。",
+  "heard": "おんがくおきくのがすきです。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "を",
+    "romaji": "o",
+    "hint": "を is pronounced お."
+   },
+   {
+    "type": "substitution",
+    "kana": "ん",
+    "romaji": "N",
+    "hint": "おんがく's ん was swallowed; hum it through the nose for a full mora before が."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.0,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort! You swallowed the 'n' in おんがく. Hum through your nose for a full beat before 'ga' to make it おんがく. Also, the particle を is just 'o', so say おんがくを聞く. Keep your rhythm steady. Try again: おんがくを聞くのが好きです.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry: Hum the 'n' in おんがく for a full beat, then say 'o' for を."
+ }
+}

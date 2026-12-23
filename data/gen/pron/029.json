@@ -1,0 +1,28 @@
+{
+ "index": 29,
+ "target": "駅の近くに住んでいます。",
+ "heard": "えきのちかくにすんでいます。",
+ "report": {
+  "score": 91,
+  "kana_target": "駅の近くに住んでいます。",
+  "heard": "えきのちかくにすんでいます。",
+  "issues": [
+   {
+    "type": "substitution",
+    "kana": "ち",
+    "romaji": "chi",
+    "hint": "近く was heard with a t instead of ch; touch the ridge and release softly."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.6,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Great score! Your fluency is smooth. The only issue is 'chikaku'. You said 't' instead of 'ch'. To fix this, place your tongue tip on the alveolar ridge and release it softly with a 'sh' sound, not a hard 't'. Try saying 'chi-kaku' slowly, then the full sentence.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Focus on the 'ch' in 'chikaku' and retry the sentence."
+ }
+}

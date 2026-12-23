@@ -1,0 +1,81 @@
+{
+ "index": 68,
+ "scenario": {
+  "title_ja": "環境問題について話す",
+  "en": "Talking about the environment",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "language exchange partner",
+  "learner_role": "learner",
+  "goal": "discuss what individuals can do about waste",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "最近、ゴミの問題が気になっています。",
+  "個人では何ができると思いますか？",
+  "なるほど、小さなことからですね。",
+  "じゃあ、まず買い物袋を持参してみます。"
+ ],
+ "turns": [
+  {
+   "user": "最近、ゴミの問題が気になっています。",
+   "assistant": {
+    "reply": "私もそう思います。ゴミを減らすために、何か具体的にやってることありますか？",
+    "translation": "I think so too. Are you doing anything specific to reduce waste?",
+    "corrections": [],
+    "tip": "Use '気になっている' (ki ni natte iru) to express that you are concerned about or paying attention to a specific issue."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "個人では何ができると思いるか？",
+   "assistant": {
+    "reply": "まず、買い物袋を布製に替えるのはいいですね。それと、食品の廃棄を減らすことも大事だと思います。",
+    "translation": "First, switching to cloth bags for shopping is good. And I think reducing food waste is also important.",
+    "corrections": [
+     {
+      "you_said": "思いるか",
+      "better": "思いますか",
+      "why": "'思う' is a verb, so you need the polite form '思います' and the question particle 'か'."
+     }
+    ],
+    "tip": "When asking for someone's opinion, use '〜と思いますか' (What do you think?) or '〜はどう思いますか' (What do you think about...?)."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  },
+  {
+   "user": "なるほど、小さなことからですね。",
+   "assistant": {
+    "reply": "はい、小さな積み重ねが大事だと思います。",
+    "translation": "Yes, I think small accumulations are important.",
+    "corrections": [],
+    "tip": "Use '〜からですね' to acknowledge a point and agree with it naturally in conversation."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "じゃあ、まず買い物袋お持参してみます。",
+   "assistant": {
+    "reply": "いいですね。それだけで、プラスチックのゴミが少し減りますよ。",
+    "translation": "That's good. Just that alone will reduce plastic waste a little.",
+    "corrections": [
+     {
+      "you_said": "お持参",
+      "better": "持参",
+      "why": "The honorific prefix 'お' is usually used with verbs that have a humble or formal nuance, but '持参する' is already a formal verb, so 'お持参' is slightly redundant and unnatural in casual conversation. Use '持参する' or simply '持って行く'."
+     }
+    ],
+    "tip": "'持参する' (jisan suru) is a very formal way to say 'to bring (something with you)'. In daily conversation, '持って行く' (motte iku) is more natural."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  }
+ ]
+}

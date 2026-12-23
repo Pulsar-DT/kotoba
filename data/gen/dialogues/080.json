@@ -1,0 +1,81 @@
+{
+ "index": 80,
+ "scenario": {
+  "title_ja": "文化的な違いについて話す",
+  "en": "Cultural differences",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "host",
+  "learner_role": "guest",
+  "goal": "explain something surprising about your home country",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "実は、私の国ではとても驚く習慣があります。",
+  "それは、靴を履いたまま家に入ることです。",
+  "日本では珍しいですよね。驚きましたか？",
+  "また機会があれば、詳しくお話ししますね。"
+ ],
+ "turns": [
+  {
+   "user": "実は、私の国ではとても驚く習慣があります。",
+   "assistant": {
+    "reply": "へえ、どんな習慣ですか？気になりますね。",
+    "translation": "Oh, what kind of habit is it? I'm curious.",
+    "corrections": [],
+    "tip": "Use '驚くような習慣' (a habit that surprises) or '驚くべき習慣' (a surprising habit) instead of '驚く習慣' to sound more natural."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "それは、靴お履いたまま家に入ることです。",
+   "assistant": {
+    "reply": "靴を履いたまま？それはちょっと驚きですね。",
+    "translation": "Wearing shoes? That's a bit surprising.",
+    "corrections": [
+     {
+      "you_said": "靴お履いた",
+      "better": "靴を履いた",
+      "why": "Use the particle を for the object of the verb 履く (to wear)."
+     }
+    ],
+    "tip": "In Japanese, we usually say '靴を履く' (to wear shoes). When talking about the state of wearing them, '靴を履いたまま' is the standard phrase."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "日本では珍しいですよね。驚きましたか？",
+   "assistant": {
+    "reply": "はい、ちょっと驚きました。日本では玄関で靴を脱ぐのが普通なので、靴を履いたまま家に入るなんて想像がつきませんでした。",
+    "translation": "Yes, I was a bit surprised. In Japan, it's normal to take off your shoes at the entrance, so I couldn't imagine entering the house while wearing shoes.",
+    "corrections": [],
+    "tip": "Use '想像がつきませんでした' (I couldn't imagine) to express that something is hard to picture in your mind."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "また機会があれば、詳しくお話しするますね。",
+   "assistant": {
+    "reply": "いいですね、楽しみにしています。今日はありがとうございました。",
+    "translation": "That sounds good, I'm looking forward to it. Thank you for today.",
+    "corrections": [
+     {
+      "you_said": "お話しするます",
+      "better": "お話しします",
+      "why": "The verb 話す (to talk) is conjugated to 話します in polite form; 'する' is not used here."
+     }
+    ],
+    "tip": "When using the honorific prefix お...する, the verb stem is used directly with ます (e.g., お話しします), not with the dictionary form + ます."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

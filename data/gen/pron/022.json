@@ -1,0 +1,28 @@
+{
+ "index": 22,
+ "target": "先生に質問しました。",
+ "heard": "せんせいにしつもんしました。",
+ "report": {
+  "score": 76,
+  "kana_target": "先生に質問しました。",
+  "heard": "せんせいにしつもんしました。",
+  "issues": [
+   {
+    "type": "pitch_accent",
+    "kana": "せんせい",
+    "romaji": "sensee",
+    "hint": "せんせい should fall after the first せん; don't keep it flat."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 5.4,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Good effort! Your pacing was steady. The main issue is pitch accent on せんせい. It should be high on せん and low on せい. You kept it flat. Physically, lift your voice slightly on the first syllable and let it drop clearly on the second. Try saying 'sen-sei' with a distinct fall, then attach に質問しました.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry: Say 'SEN-sei' with a clear high-to-low pitch drop."
+ }
+}

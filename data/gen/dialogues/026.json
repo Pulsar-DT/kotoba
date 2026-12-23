@@ -1,0 +1,81 @@
+{
+ "index": 26,
+ "scenario": {
+  "title_ja": "タクシーに乗る",
+  "en": "Taking a taxi",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "taxi driver",
+  "learner_role": "passenger",
+  "goal": "give the address and ask the fare",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、新宿駅までお願いします。",
+  "運転はスムーズにいきますか？",
+  "お代はだいたいどれくらいですか？",
+  "わかりました、よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、新宿駅までお願いします。",
+   "assistant": {
+    "reply": "はい、新宿駅ですね。お乗りになりましたか？",
+    "translation": "Yes, to Shinjuku Station. Have you boarded?",
+    "corrections": [],
+    "tip": "When getting into a taxi, you can also say 'お先に失礼します' (Osaki ni tsureishimasu) to the driver before you sit down, which means 'Excuse me, I'll be in your way for a moment.'"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "運転はスムズにいきますか？",
+   "assistant": {
+    "reply": "はい、今は少し混んでいますが、大丈夫ですよ。",
+    "translation": "Yes, it's a bit congested right now, but it will be fine.",
+    "corrections": [
+     {
+      "you_said": "運転はスムズにいきますか？",
+      "better": "道は混んでいますか？",
+      "why": "運転 (driving) refers to the act of driving, but you usually ask about the road conditions (traffic) with 道 (road) or 混み (congestion)."
+     }
+    ],
+    "tip": "To ask about traffic, use 混んでいる (muditte iru - to be crowded/congested). Example: 道は混んでいますか？ (Is the road congested?)"
+   },
+   "intent_error": true,
+   "error_note": "a long vowel was shortened"
+  },
+  {
+   "user": "お代はだいたいどれくらいですか？",
+   "assistant": {
+    "reply": "新宿駅までなら、だいたい1500円から2000円くらいです。",
+    "translation": "To Shinjuku Station, it will be about 1500 to 2000 yen.",
+    "corrections": [],
+    "tip": "In Japanese, 'fare' or 'price' is often said as お代 (odai) or 料金 (ryōkin). 料金 is slightly more formal and common for services like taxis."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました、よろしくお願いする。",
+   "assistant": {
+    "reply": "はい、承知いたしました。",
+    "translation": "Yes, understood.",
+    "corrections": [
+     {
+      "you_said": "よろしくお願いする",
+      "better": "よろしくお願いします",
+      "why": "In polite conversation, you should use the polite form します (shimasu) instead of the plain form する (suru)."
+     }
+    ],
+    "tip": "When making a request or expressing hope for something, use お願いします (onegaishimasu) or お願いいたします (onegai itashimasu) for a polite tone."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

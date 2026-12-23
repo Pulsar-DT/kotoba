@@ -1,0 +1,86 @@
+{
+ "index": 40,
+ "scenario": {
+  "title_ja": "不動産屋で部屋を探す",
+  "en": "Apartment hunting",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "real estate agent",
+  "learner_role": "renter",
+  "goal": "ask about rent, deposit and distance to the station",
+  "error_turns": [
+   2,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、この部屋の賃料はいくらですか。",
+  "敷金と礼金はどのくらいになりますか。",
+  "最寄り駅まではどのくらいですか。",
+  "わかりました、お忙しいところすみません。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、この部屋の賃料はいくらですか。",
+   "assistant": {
+    "reply": "はい、この部屋は月額8万5千円です。敷金1ヶ月、礼金1ヶ月になります。",
+    "translation": "Yes, this room is 85,000 yen per month. The deposit is one month's rent, and the key money is one month's rent.",
+    "corrections": [],
+    "tip": "Use '家賃' (yachin) for everyday rent discussions. '賃料' is correct but sounds like a contract or lawyer speaking."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "敷金と礼金わどのくらいになりますか。",
+   "assistant": {
+    "reply": "敷金と礼金は、どちらも1ヶ月分です。つまり、8万5千円ずつになります。",
+    "translation": "The deposit and key money are both one month's worth. In other words, 85,000 yen each.",
+    "corrections": [
+     {
+      "you_said": "礼金わ",
+      "better": "礼金は",
+      "why": "The particle 'は' (wa) is used to mark the topic, not 'わ' (wa)."
+     },
+     {
+      "you_said": "どのくらい",
+      "better": "いくら",
+      "why": "While 'どのくらい' is grammatically correct, 'いくら' is more natural and common when asking about specific monetary amounts in this context."
+     }
+    ],
+    "tip": "In real estate, '礼金' (reikin) is often called 'key money' in English, but it's a one-time fee to the landlord, not for a key."
+   },
+   "intent_error": true,
+   "error_note": "the topic particle は was written as わ"
+  },
+  {
+   "user": "最寄り駅まではどのくらいだか。",
+   "assistant": {
+    "reply": "最寄り駅の駅まで徒歩5分です。",
+    "translation": "It is a 5-minute walk to the nearest station.",
+    "corrections": [
+     {
+      "you_said": "どのくらいだか",
+      "better": "どのくらいですか",
+      "why": "The sentence ends with the question particle 'ka' (か), not 'ka' (か) as a standalone word. 'Dakara' is 'because', not a question ending."
+     }
+    ],
+    "tip": "Use '徒歩' (toho) to indicate walking distance. It's standard in real estate listings and conversations."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "わかりました、お忙しいところすみません。",
+   "assistant": {
+    "reply": "こちらこそ、お気になさらないでください。何か質問があれば、いつでも聞いてくださいね。",
+    "translation": "On the contrary, please don't worry about it. If you have any questions, feel free to ask anytime.",
+    "corrections": [],
+    "tip": "Use 'こちらこそ' (kochira koso) to politely return a greeting or apology. It means 'the feeling is mutual' or 'you're welcome' in a humble way."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

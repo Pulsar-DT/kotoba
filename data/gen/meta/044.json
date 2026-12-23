@@ -1,0 +1,10 @@
+{
+ "index": 44,
+ "question": "Compare 〜つもり, 〜予定 and 〜ようと思う for plans.",
+ "assistant": {
+  "reply": "〜つもり is a strong personal intention (I intend to). 〜予定 is a scheduled plan (scheduled). 〜ようと思う is a tentative decision (I'm thinking of). Example: 明日行くつもりだ (I intend to go tomorrow). 明日行く予定だ (I have plans to go tomorrow). 明日行くようと思う (I'm thinking of going tomorrow).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use 〜つもり for firm personal intent, 〜予定 for fixed schedules."
+ }
+}

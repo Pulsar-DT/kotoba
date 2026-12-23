@@ -1,0 +1,34 @@
+{
+ "index": 11,
+ "target": "日本語を勉強しています。",
+ "heard": "にほんごおべんきょうしています。",
+ "report": {
+  "score": 67,
+  "kana_target": "日本語を勉強しています。",
+  "heard": "にほんごおべんきょうしています。",
+  "issues": [
+   {
+    "type": "particle_reading",
+    "kana": "を",
+    "romaji": "o",
+    "hint": "The object particle を is pronounced お."
+   },
+   {
+    "type": "mora_timing",
+    "kana": "べんきょう",
+    "romaji": "benkyoo",
+    "hint": "Your mora timing was uneven: べん was much longer than きょう. Keep each mora about the same length."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 4.8,
+   "pause_count": 2
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, but focus on two things. First, the particle を is pronounced 'o', not 'wo'. Second, in べんきょう, your 'べん' was too long. Keep each mora equal length: ben-kyou, not beeeen-kyou. Try again with steady, even rhythm.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry: Say 'にほんごをべんきょうしています' with equal timing on every mora and a clear 'o' for を."
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "index": 12,
+ "question": "What is the difference between 〜はず and 〜べき?",
+ "assistant": {
+  "reply": "〜はず (hazu) means 'should be' based on logic or expectation (e.g., 彼は来ているはずだ - He should be here). 〜べき (beki) means 'ought to' based on duty or obligation (e.g., 勉強すべきだ - You ought to study). Use hazu for predictions; use beki for advice or rules.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Remember: hazu is about reality; beki is about duty."
+ }
+}

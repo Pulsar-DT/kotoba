@@ -1,0 +1,81 @@
+{
+ "index": 16,
+ "scenario": {
+  "title_ja": "バスに乗る",
+  "en": "Taking the bus",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "bus driver",
+  "learner_role": "passenger",
+  "goal": "ask which bus goes to the station and where to get off",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、駅まで行きますか。",
+  "どの系統のバスに乗ればいいですか。",
+  "どこで降りればいいですか。",
+  "わかりました。ありがとうございます。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、駅まで行きますか。",
+   "assistant": {
+    "reply": "はい、行きますよ。このバスで駅まで行けます。",
+    "translation": "Yes, it goes there. You can go to the station on this bus.",
+    "corrections": [],
+    "tip": "To ask 'Where should I get off?' you can say 'どこで降りればいいですか？' (Doko de orireba ii desu ka?)"
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "どの系統のバスに乗ればいいだか。",
+   "assistant": {
+    "reply": "駅方面のバスに乗ってください。",
+    "translation": "Please take the bus heading to the station.",
+    "corrections": [
+     {
+      "you_said": "どの系統のバスに乗ればいいだか",
+      "better": "どの系統のバスに乗ればいいですか",
+      "why": "The question particle is 'ka' (か), not 'da ka' (だか)."
+     }
+    ],
+    "tip": "Use 'どの' (dono) to ask 'which one' when choosing from a known set, like bus lines."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "どこで降りればいいですか。",
+   "assistant": {
+    "reply": "駅前の停留所で降りてください。",
+    "translation": "Please get off at the bus stop in front of the station.",
+    "corrections": [],
+    "tip": "Use '降りてください' (orirete kudasai) to ask someone to get off a vehicle."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "わかりました。ありがとうございる。",
+   "assistant": {
+    "reply": "はい、お気をつけて。",
+    "translation": "Yes, take care.",
+    "corrections": [
+     {
+      "you_said": "ありがとうございる",
+      "better": "ありがとうございます",
+      "why": "The correct phrase is 'arigatou gozaimasu' (ありがとうございます), not 'arigatou iru'."
+     }
+    ],
+    "tip": "When thanking someone, use 'ありがとうございます' (arigatou gozaimasu) for polite speech."
+   },
+   "intent_error": true,
+   "error_note": "casual form いる was used in a polite scene"
+  }
+ ]
+}

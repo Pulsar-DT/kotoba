@@ -1,0 +1,81 @@
+{
+ "index": 19,
+ "scenario": {
+  "title_ja": "美容院で髪を切る",
+  "en": "At the hair salon",
+  "level": "N5",
+  "register": "polite",
+  "tutor_role": "hairdresser",
+  "learner_role": "customer",
+  "goal": "ask for a short haircut",
+  "error_turns": [
+   1,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "すみません、髪を切りたいです。",
+  "短くしてください。",
+  "このくらいの長さでお願いします。",
+  "よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "すみません、髪お切りたいです。",
+   "assistant": {
+    "reply": "はい、いらっしゃいませ。今日はショートにしますか？",
+    "translation": "Yes, welcome. Are you going to get a short cut today?",
+    "corrections": [
+     {
+      "you_said": "髪お切りたいです",
+      "better": "髪を切りたいです",
+      "why": "The particle 'o' is a typo for 'wo' (を), which marks the object of the verb."
+     }
+    ],
+    "tip": "Remember that 'hair' (髪, kami) is the object here, so use the particle 'wo' (を) after it."
+   },
+   "intent_error": true,
+   "error_note": "を was written as お"
+  },
+  {
+   "user": "短くしてください。",
+   "assistant": {
+    "reply": "かしこまりました。どのくらい短くしますか？",
+    "translation": "Understood. How short would you like it?",
+    "corrections": [],
+    "tip": "Great! '短くしてください' (mijikaku shite kudasai) is the perfect polite way to ask for a short cut."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "このくらいの長さでお願いします。",
+   "assistant": {
+    "reply": "はい、わかりました。それでは、こちらへどうぞ。",
+    "translation": "Yes, I understand. Then, please have a seat here.",
+    "corrections": [],
+    "tip": "Great job! 'このくらいの長さで' (kono kurai no nagasa de) is a very natural way to specify length."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "よろしくお願いするます。",
+   "assistant": {
+    "reply": "はい、こちらへどうぞ。",
+    "translation": "Yes, please have a seat here.",
+    "corrections": [
+     {
+      "you_said": "するます",
+      "better": "します",
+      "why": "The verb ending is 'shimasu' (します), not 'surumasu'."
+     }
+    ],
+    "tip": "Watch out for the 'ru' sound. 'Yoroshiku onegai shimasu' (よろしくお願いします) is a set phrase, so practice saying it smoothly without adding extra sounds."
+   },
+   "intent_error": true,
+   "error_note": "wrong verb form: します became するます"
+  }
+ ]
+}

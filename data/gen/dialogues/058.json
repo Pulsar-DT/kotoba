@@ -1,0 +1,75 @@
+{
+ "index": 58,
+ "scenario": {
+  "title_ja": "引っ越しのあいさつ",
+  "en": "Greeting a new neighbor",
+  "level": "N4",
+  "register": "polite",
+  "tutor_role": "new neighbor",
+  "learner_role": "new neighbor",
+  "goal": "introduce yourself and give a small gift",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "はじめまして、隣に引っ越してきました。",
+  "お引っ越しの挨拶に参りました。",
+  "粗品ですが、どうぞお持ちください。",
+  "お世話になります、よろしくお願いします。"
+ ],
+ "turns": [
+  {
+   "user": "はじめまして、隣に引っ越してきました。",
+   "assistant": {
+    "reply": "はじめまして。こちら、お引っ越しおめでとうございます。どうぞよろしくお願いします。",
+    "translation": "Nice to meet you. Congratulations on your move. Please treat me well.",
+    "corrections": [],
+    "tip": "When introducing yourself to a new neighbor, it is common to add 'こちら、[Name]と申します' (I am [Name]) after 'はじめまして'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "お引っ越しの挨拶に参りました。",
+   "assistant": {
+    "reply": "ありがとうございます。どうぞ、お入りください。",
+    "translation": "Thank you. Please, come in.",
+    "corrections": [],
+    "tip": "In this scene, you are the one moving in, so you are the one giving the gift. The neighbor (me) is receiving it. You can say 'ご挨拶に参りました' or 'お引越しの挨拶に来ました'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "粗品ですが、どうぞお持ちください。",
+   "assistant": {
+    "reply": "あら、ありがとうございます。お気遣いなく、頂戴しますね。",
+    "translation": "Oh, thank you. I won't stand on ceremony, I'll accept it.",
+    "corrections": [],
+    "tip": "When receiving a gift, saying '頂戴します' (chōdai shimasu) is a polite way to say 'I will accept/receive it'."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "お世話になります、よろしくお願いする。",
+   "assistant": {
+    "reply": "こちらこそ、よろしくお願いします。",
+    "translation": "Likewise, please treat me well.",
+    "corrections": [
+     {
+      "you_said": "よろしくお願いする",
+      "better": "よろしくお願いします",
+      "why": "In polite speech, use the masu-form 'します' instead of the dictionary form 'する'."
+     }
+    ],
+    "tip": "When you say 'お世話になります', it is often paired with 'よろしくお願いします' to show you will rely on their kindness in the future."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

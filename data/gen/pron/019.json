@@ -1,0 +1,28 @@
+{
+ "index": 19,
+ "target": "お腹が空きました。",
+ "heard": "おなかがすきました。",
+ "report": {
+  "score": 89,
+  "kana_target": "お腹が空きました。",
+  "heard": "おなかがすきました。",
+  "issues": [
+   {
+    "type": "vowel",
+    "kana": "す",
+    "romaji": "su",
+    "hint": "す was clear, but the き was clipped."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.6,
+   "pause_count": 1
+  }
+ },
+ "assistant": {
+  "reply": "Great job! Your score was 89. The 'su' in す was clear, but the following 'ki' was clipped. To fix this, fully open your mouth for the 'i' vowel in 'ki' (kii) so it isn't cut off. Keep your speech rate steady at 6.6 mora/second. Retry the sentence, making sure the 'ki' in 'su-ki' is distinct and not rushed.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Say 'su-ki' with a clear, full 'i' sound."
+ }
+}

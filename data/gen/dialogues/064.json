@@ -1,0 +1,81 @@
+{
+ "index": 64,
+ "scenario": {
+  "title_ja": "クレーム対応",
+  "en": "Handling a customer complaint",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "customer",
+  "learner_role": "store manager",
+  "goal": "respond to a complaint about a broken product",
+  "error_turns": [
+   2,
+   4
+  ],
+  "adult": false
+ },
+ "plan": [
+  "ご不便をおかけして、申し訳ありません。",
+  "商品の不具合ですね。確認いたします。",
+  "新品と交換いたしますので、よろしいですか。",
+  "こちらで手続きをしますね。"
+ ],
+ "turns": [
+  {
+   "user": "ご不便をおかけして、申し訳ありません。",
+   "assistant": {
+    "reply": "ええ、そうです。昨日届いたコーヒーメーカーが、今日使おうとしたら水漏れしてしまいました。",
+    "translation": "Yes, that's right. The coffee maker I received yesterday started leaking water when I tried to use it today.",
+    "corrections": [],
+    "tip": "When complaining about a product, use '～てしまいました' to express the unfortunate result or regret of the situation."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "商品の不具合だね。確認いたします。",
+   "assistant": {
+    "reply": "はい、お願いします。",
+    "translation": "Yes, please.",
+    "corrections": [
+     {
+      "you_said": "商品の不具合だね。",
+      "better": "商品の不具合ですね。",
+      "why": "In a polite business context, 'ne' is more appropriate than the casual 'ne' (da ne)."
+     }
+    ],
+    "tip": "Use '～ていただけますか' or '～お願いします' to politely ask the other person to perform an action."
+   },
+   "intent_error": true,
+   "error_note": "plain だ was used where polite です is needed"
+  },
+  {
+   "user": "新品と交換いたしますので、よろしいですか。",
+   "assistant": {
+    "reply": "ええ、ありがとうございます。",
+    "translation": "Yes, thank you.",
+    "corrections": [],
+    "tip": "When accepting a solution, 'ありがとうございます' is a polite and natural way to express gratitude."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "こちらで手続きをするね。",
+   "assistant": {
+    "reply": "はい、お願いします。",
+    "translation": "Yes, please.",
+    "corrections": [
+     {
+      "you_said": "こちらで手続きをするね。",
+      "better": "こちらで手続きをいたしますね。",
+      "why": "In a polite business context, 'itashimasu' is more appropriate than the casual 'suru', and 'ne' should be 'ne' (polite) or omitted."
+     }
+    ],
+    "tip": "Use '～いたします' instead of '～します' for a more formal and polite tone in customer service."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  }
+ ]
+}

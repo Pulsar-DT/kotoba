@@ -1,0 +1,10 @@
+{
+ "index": 14,
+ "question": "What's the difference between だけ and しか〜ない?",
+ "assistant": {
+  "reply": "Both mean 'only', but だけ is neutral while しか〜ない adds a nuance of 'only' in a negative or limited sense. Use だけ for simple restriction: 日本語だけ話す (I speak only Japanese). Use しか〜ない to emphasize scarcity or negative expectations: 時間がない (I have no time / only a little time). Note: しか always pairs with a negative verb, while だけ can pair with positive or negative verbs. Choose だけ for facts, しか〜ない for feelings of limitation.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Practice switching: 友達だけ来る (Only friends come) vs. 友達しか来ない (Only friends come, implying disappointment)."
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "index": 63,
+ "scenario": {
+  "title_ja": "上司に休暇を申請",
+  "en": "Requesting leave from your boss",
+  "level": "N3",
+  "register": "polite",
+  "tutor_role": "manager",
+  "learner_role": "employee",
+  "goal": "ask for three days off next month and explain why",
+  "error_turns": [
+   1,
+   3
+  ],
+  "adult": false
+ },
+ "plan": [
+  "お忙しいところ、失礼します。",
+  "来月の10日、11日、12日の三日間、お休みを頂きたいのですが。",
+  "実は、母の入院の付き添いで病院に行かなければならないためです。",
+  "よろしければ、この日付で申請書を出してもよろしいでしょうか。"
+ ],
+ "turns": [
+  {
+   "user": "お忙しいところ、失礼する。",
+   "assistant": {
+    "reply": "「お忙しいところ、失礼します」ですね。その通りです。それで、何の用件ですか？",
+    "translation": "It's 'Oisogashii tokoro, shitsurei shimasu'. That's right. So, what is it about?",
+    "corrections": [
+     {
+      "you_said": "失礼する",
+      "better": "失礼します",
+      "why": "In this formal context, the polite form 'shimasu' is more natural than the dictionary form 'suru'."
+     }
+    ],
+    "tip": "Use 'shitsurei shimasu' (I apologize for the intrusion) when interrupting a busy superior. It's a standard set phrase."
+   },
+   "intent_error": true,
+   "error_note": "casual form する was used in a polite scene"
+  },
+  {
+   "user": "来月の10日、11日、12日の三日間、お休みを頂きたいのですが。",
+   "assistant": {
+    "reply": "来月の10日から12日ですね。承知しました。何か用事があるんですか？",
+    "translation": "The 10th to the 12th of next month, right? Understood. Do you have something to do?",
+    "corrections": [],
+    "tip": "Your sentence was perfect! 'Oyasumi wo itadakitai no desu ga' is a very natural and polite way to ask for leave."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "実は、母の入院の付き添いで病院に行かなければならないためです。",
+   "assistant": {
+    "reply": "そうだったんですか。お母さん、大丈夫ですか？",
+    "translation": "So that's why. Is your mother doing okay?",
+    "corrections": [],
+    "tip": "Your explanation was clear and polite. 'Tsukiai de' (to accompany) is the right word here."
+   },
+   "intent_error": false,
+   "error_note": ""
+  },
+  {
+   "user": "よろしければ、この日付で申請書を出してもよろしいでしょうか。",
+   "assistant": {
+    "reply": "はい、出してください。お母さんの看病、無理しないでくださいね。",
+    "translation": "Yes, please submit it. Don't overdo it while taking care of your mother.",
+    "corrections": [],
+    "tip": "Your sentence was perfect! 'Yoroshiku' is a great way to soften a request."
+   },
+   "intent_error": false,
+   "error_note": ""
+  }
+ ]
+}

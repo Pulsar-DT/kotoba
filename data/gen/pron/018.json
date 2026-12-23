@@ -1,0 +1,34 @@
+{
+ "index": 18,
+ "target": "富士山は高いです。",
+ "heard": "ふじさんはたかいです。",
+ "report": {
+  "score": 82,
+  "kana_target": "富士山は高いです。",
+  "heard": "ふじさんはたかいです。",
+  "issues": [
+   {
+    "type": "pitch_accent",
+    "kana": "ふじさん",
+    "romaji": "fujisan",
+    "hint": "The pitch should rise on じ and fall on さん; your version stayed level."
+   },
+   {
+    "type": "vowel",
+    "kana": "ふ",
+    "romaji": "fu",
+    "hint": "ふ was too much like English 'hoo'; blow softly through both lips."
+   }
+  ],
+  "fluency": {
+   "speech_rate_mora_s": 6.0,
+   "pause_count": 0
+  }
+ },
+ "assistant": {
+  "reply": "Good effort, 82% score. Your speech rate was steady. Focus on two things: First, the pitch on 富士山 (fujisan). It should rise on じ and fall on さん; yours stayed level. Second, the sound ふ. It was too like English 'hoo'. Blow softly through your lips, like a gentle 'f', not an 'h'. Retry the sentence, focusing on the rise-fall pitch and the soft 'f' sound.",
+  "translation": "",
+  "corrections": [],
+  "tip": "Retry: Rise on じ, fall on さん. Soft 'f' for ふ."
+ }
+}

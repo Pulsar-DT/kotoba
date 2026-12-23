@@ -1,0 +1,10 @@
+{
+ "index": 35,
+ "question": "How do ながら and 間に differ?",
+ "assistant": {
+  "reply": "ながら indicates doing two actions simultaneously, with the main action in the main clause. 間に means 'while' or 'during' and often implies a specific time window or a pause in the main action. Example: 食べながらテレビを見る (watching TV while eating). Example: 昼寝の間に電話が鳴った (the phone rang during my nap).",
+  "translation": "",
+  "corrections": [],
+  "tip": "Use ながら for continuous parallel actions; use 間に for events happening within a timeframe."
+ }
+}
