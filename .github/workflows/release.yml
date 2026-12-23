@@ -240,6 +240,7 @@ jobs:
       - name: Download all release artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: kotoba-*
           path: release-assets
           merge-multiple: true
 
