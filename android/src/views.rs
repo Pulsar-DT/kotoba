@@ -1528,6 +1528,10 @@ fn ProgressModal(mut state: AppState) -> Element {
     let src_lang = state.source_lang.read().clone();
     let tgt_lang = state.target_lang.read().clone();
     let mut note_input = use_signal(String::new);
+    let mut catchup_input = use_signal(String::new);
+    let catchup_pending = *state.catchup_pending.read();
+    let catchup_error = state.catchup_error.read().clone();
+    let catchup_result = state.catchup_result.read().clone();
 
     rsx! {
         div { class: "card",
@@ -1543,6 +1547,61 @@ fn ProgressModal(mut state: AppState) -> Element {
                                 "{lvl}"
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        div { class: "card",
+            div { class: "section-title", "Catch Up with AI" }
+            div { class: "muted",
+                "Describe your study background to calibrate your level, known vocab, weak spots, and pair notes."
+            }
+            textarea {
+                class: "textarea catchup-textarea",
+                placeholder: "e.g. Passed N4, finished Genki II, struggle with keigo...",
+                value: "{catchup_input}",
+                oninput: move |e| catchup_input.set(e.value()),
+            }
+            div { class: "row space-between",
+                span { class: "muted",
+                    if catchup_pending { "Running AI calibration..." } else { "" }
+                }
+                button {
+                    class: "btn btn-primary btn-sm",
+                    disabled: catchup_pending || catchup_input.read().trim().is_empty(),
+                    onclick: move |_| {
+                        let bg = catchup_input.read().trim().to_owned();
+                        if !bg.is_empty() {
+                            catchup_input.set(String::new());
+                            state.catchup_progress(bg);
+                        }
+                    },
+                    if catchup_pending { "Calibrating..." } else { "Calibrate" }
+                }
+            }
+            if let Some(err) = &catchup_error {
+                div { class: "error-banner", "{err}" }
+            }
+            if let Some(res) = &catchup_result {
+                div { class: "catchup-result",
+                    if !res.level.is_empty() || !res.tool_events.is_empty() {
+                        div { class: "tool-badges",
+                            if !res.level.is_empty() {
+                                span { class: "tool-badge", "Level: {res.level}" }
+                            }
+                            for (ti, ev) in res.tool_events.iter().enumerate() {
+                                span { key: "cu-ev-{ti}", class: "tool-badge",
+                                    if ev.label.is_empty() { "{ev.tool}" } else { "{ev.label}" }
+                                }
+                            }
+                        }
+                    }
+                    if !res.summary.reply.is_empty() {
+                        div { "{res.summary.reply}" }
+                    }
+                    if !res.summary.tip.is_empty() {
+                        div { class: "tip-box", "{res.summary.tip}" }
                     }
                 }
             }

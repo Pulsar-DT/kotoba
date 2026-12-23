@@ -451,6 +451,30 @@ pub struct LearnerProgress {
     pub errors: Vec<ErrorPattern>,
 }
 
+pub type ProgressResponse = LearnerProgress;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct CatchUpRequest {
+    #[serde(default)]
+    pub background: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct CatchUpResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub summary: TeacherReply,
+    #[serde(default)]
+    pub level: String,
+    #[serde(default)]
+    pub tool_events: Vec<ToolEvent>,
+    #[serde(default)]
+    pub actions: Vec<Value>,
+    #[serde(default)]
+    pub profile: Option<ProgressResponse>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct LlmPreset {
     #[serde(default)]
@@ -1281,5 +1305,67 @@ mod tests {
         let req_none = SpeechChatRequest::default();
         let req_none_val = serde_json::to_value(&req_none).unwrap();
         assert!(req_none_val.get("feedback_mode").is_none());
+    }
+
+    #[test]
+    fn deserialize_catchup_response() {
+        let req = CatchUpRequest {
+            background: "Passed N4, finished Genki II, struggle with keigo".to_owned(),
+        };
+        let req_val = serde_json::to_value(&req).unwrap();
+        assert_eq!(
+            req_val["background"],
+            "Passed N4, finished Genki II, struggle with keigo"
+        );
+
+        let catchup_json = json!({
+            "ok": true,
+            "summary": {
+                "reply": "Calibrated your level to N3 and marked N5–N4 core vocab as known.",
+                "tip": "Let's start with polite keigo roleplays."
+            },
+            "level": "N3",
+            "tool_events": [
+                { "tool": "set_level", "label": "Level → N3" },
+                { "tool": "mark_known_up_to_tier", "label": "Marked N4 known" },
+                { "tool": "log_error", "label": "Logged keigo" }
+            ],
+            "actions": [
+                { "type": "set_level", "level": "N3" }
+            ],
+            "profile": {
+                "level": "N3",
+                "default_voice": "jf_alpha",
+                "vocab": {
+                    "total": 120,
+                    "new": 0,
+                    "due": 5,
+                    "learning": 10,
+                    "mastered": 105
+                },
+                "errors": [
+                    {
+                        "id": 7,
+                        "category": "grammar",
+                        "pattern": "keigo",
+                        "count": 1,
+                        "resolved": false
+                    }
+                ]
+            }
+        });
+        let parsed: CatchUpResponse = serde_json::from_value(catchup_json).unwrap();
+        assert!(parsed.ok);
+        assert_eq!(parsed.level, "N3");
+        assert!(parsed.summary.reply.contains("Calibrated"));
+        assert_eq!(parsed.summary.tip, "Let's start with polite keigo roleplays.");
+        assert_eq!(parsed.tool_events.len(), 3);
+        assert_eq!(parsed.tool_events[0].tool, "set_level");
+        assert_eq!(parsed.actions.len(), 1);
+        let prof = parsed.profile.expect("profile should be present");
+        assert_eq!(prof.level, "N3");
+        assert_eq!(prof.vocab.mastered, 105);
+        assert_eq!(prof.errors.len(), 1);
+        assert_eq!(prof.errors[0].pattern, "keigo");
     }
 }

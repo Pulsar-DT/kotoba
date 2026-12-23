@@ -289,6 +289,124 @@ impl Kotoba {
         if let Some(err) = &self.progress_error {
             body = body.child(div().text_size(px(13.)).text_color(self.error_color()).child(err.clone()));
         }
+
+        // Catch Up with AI card
+        let mut catchup_card = div()
+            .p(px(12.))
+            .rounded(px(14.))
+            .bg(control_fill(&self.look))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(self.accent_text())
+                            .child("CATCH UP WITH AI"),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(self.secondary())
+                            .line_height(relative(1.35))
+                            .child("Paste your study background to calibrate level, known vocab, weak spots, and notes."),
+                    ),
+            )
+            .child(
+                div()
+                    .min_h(px(58.))
+                    .px(px(10.))
+                    .py(px(8.))
+                    .rounded(px(12.))
+                    .bg(color(self.look.palette.foreground, 0.05))
+                    .flex()
+                    .items_center()
+                    .text_color(self.ink())
+                    .child(self.catchup_input.clone()),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_end()
+                    .child(self.pill_button(
+                        "kotoba-catchup-run",
+                        if self.catchup_pending {
+                            "Calibrating…"
+                        } else {
+                            "Calibrate"
+                        },
+                        true,
+                        cx,
+                        |this, _, cx| this.run_catchup_progress(cx),
+                    )),
+            );
+
+        if let Some(err) = &self.catchup_error {
+            catchup_card = catchup_card.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.error_color())
+                    .child(err.clone()),
+            );
+        }
+
+        if let Some(res) = &self.catchup_result {
+            let mut result_box = div()
+                .p(px(10.))
+                .rounded(px(12.))
+                .bg(color(self.look.accent, 0.12))
+                .flex()
+                .flex_col()
+                .gap(px(6.));
+
+            let mut badges = div().flex().items_center().gap(px(5.)).flex_wrap();
+            let mut has_badges = false;
+            if !res.level.is_empty() {
+                has_badges = true;
+                badges = badges.child(chip(&self.look).child(format!("Level: {}", res.level)));
+            }
+            for ev in &res.tool_events {
+                has_badges = true;
+                let label = if ev.label.is_empty() {
+                    ev.tool.clone()
+                } else {
+                    ev.label.clone()
+                };
+                badges = badges.child(chip(&self.look).child(label));
+            }
+            if has_badges {
+                result_box = result_box.child(badges);
+            }
+
+            if !res.summary.reply.is_empty() {
+                result_box = result_box.child(
+                    div()
+                        .text_size(px(13.))
+                        .line_height(relative(1.4))
+                        .text_color(self.ink())
+                        .child(res.summary.reply.clone()),
+                );
+            }
+            if !res.summary.tip.is_empty() {
+                result_box = result_box.child(
+                    div()
+                        .text_size(px(12.))
+                        .line_height(relative(1.35))
+                        .text_color(self.secondary())
+                        .child(res.summary.tip.clone()),
+                );
+            }
+            catchup_card = catchup_card.child(result_box);
+        }
+
+        body = body.child(catchup_card);
         if self.progress_loading {
             body = body.child(div().py(px(16.)).text_size(px(13.5)).text_color(self.secondary()).child("Loading learner progress…"));
         } else if let Some(p) = &self.progress {

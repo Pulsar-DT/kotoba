@@ -884,6 +884,66 @@ class KotobaDB:
             self._conn.commit()
         return self.get_vocab_by_word(card["id"])  # type: ignore[return-value]
 
+    def mark_vocab_mastered_bulk(self, items: list[dict[str, Any]], pair_key: str | None = None) -> int:
+        """Bulk-mark pack frequency vocabulary entries as mastered for learner catch-up."""
+        if not items:
+            return 0
+        pk = pair_key or self.active_pair_key()
+        now_dt = utc_now()
+        now = iso_utc(now_dt)
+        from datetime import timedelta
+        due_future = iso_utc(now_dt + timedelta(days=45))
+        count = 0
+        with self._lock:
+            for item in items:
+                w = str(item.get("word") or "").strip()
+                if not w:
+                    continue
+                existing = self._conn.execute(
+                    "SELECT id FROM vocab_cards WHERE pair_key = ? AND word = ? LIMIT 1",
+                    (pk, w),
+                ).fetchone()
+                if existing:
+                    self._conn.execute(
+                        """
+                        UPDATE vocab_cards
+                        SET reps = MAX(reps, 4), interval_days = MAX(interval_days, 45.0),
+                            stability = MAX(stability, 45.0), difficulty = MIN(difficulty, 3.5),
+                            due_at = ?, last_reviewed_at = ?
+                        WHERE id = ?
+                        """,
+                        (due_future, now, existing["id"]),
+                    )
+                else:
+                    cid = f"v-{uuid.uuid4().hex[:8]}"
+                    self._conn.execute(
+                        """
+                        INSERT INTO vocab_cards
+                            (id, pair_key, word, reading, romaji, meaning, example, example_reading, level, tags_json, notes,
+                             ease, stability, difficulty, interval_days, reps, lapses, due_at, last_reviewed_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2.6, 45.0, 3.5, 45.0, 4, 0, ?, ?, ?)
+                        """,
+                        (
+                            cid,
+                            pk,
+                            w,
+                            str(item.get("reading") or ""),
+                            str(item.get("romaji") or ""),
+                            str(item.get("meaning") or ""),
+                            str(item.get("example") or ""),
+                            str(item.get("example_reading") or ""),
+                            str(item.get("tier") or item.get("level") or "A1").upper(),
+                            json.dumps(["catchup_known"], ensure_ascii=False),
+                            "Marked known during progress catch-up",
+                            due_future,
+                            now,
+                            now,
+                        ),
+                    )
+                count += 1
+            self._conn.commit()
+        return count
+
     # ------------------------------------------------------------------
     # Error Patterns (Weak Spots)
     # ------------------------------------------------------------------

@@ -774,3 +774,20 @@ ruby.jp-ruby rt {
     font-weight: 700;
     color: var(--green);
 }
+
+/* AI Catch-Up / Placement Calibration */
+.catchup-textarea {
+    min-height: 76px;
+}
+
+.catchup-result {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    line-height: 1.5;
+}

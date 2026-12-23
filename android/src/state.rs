@@ -14,11 +14,11 @@ use kotoba_client::helpers::{
     teacher_from_value,
 };
 use kotoba_client::models::{
-    ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse, LearnerProgress,
-    LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote, PracticeSubMode,
-    PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail, SessionSummary,
-    Settings, SpeechChatRequest, TabMode, TranslationGrade, TranslationPrompt, TtsConfig,
-    VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
+    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse,
+    LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote,
+    PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail,
+    SessionSummary, Settings, SpeechChatRequest, TabMode, TranslationGrade, TranslationPrompt,
+    TtsConfig, VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
 };
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
@@ -151,6 +151,9 @@ pub struct AppState {
 
     // Progress, Language Packs, LLM & TTS Config
     pub progress: Signal<Option<LearnerProgress>>,
+    pub catchup_pending: Signal<bool>,
+    pub catchup_error: Signal<Option<String>>,
+    pub catchup_result: Signal<Option<CatchUpResponse>>,
     pub pair_notes: Signal<Vec<PairNote>>,
     pub pair_notes_loading: Signal<bool>,
     pub llm_config: Signal<LlmConfig>,
@@ -212,6 +215,9 @@ impl AppState {
             cloze_revealed: use_signal(|| false),
 
             progress: use_signal(|| None),
+            catchup_pending: use_signal(|| false),
+            catchup_error: use_signal(|| None),
+            catchup_result: use_signal(|| None),
             pair_notes: use_signal(Vec::new),
             pair_notes_loading: use_signal(|| false),
             llm_config: use_signal(LlmConfig::default),
@@ -605,6 +611,38 @@ impl AppState {
                 Ok(_) => state.refresh_progress(),
                 Err(e) => state.status_notice.set(Some(e)),
             }
+        });
+    }
+
+    pub fn catchup_progress(&mut self, background: String) {
+        let trimmed = background.trim().to_owned();
+        if trimmed.is_empty() || *self.catchup_pending.read() {
+            return;
+        }
+        let mut state = *self;
+        let client = self.client();
+        self.catchup_pending.set(true);
+        self.catchup_error.set(None);
+        spawn(async move {
+            match run_blocking(move || client.catchup_progress(&trimmed)).await {
+                Ok(resp) => {
+                    if !resp.level.is_empty() {
+                        let mut s = state.settings.write();
+                        s.level = resp.level.clone();
+                        let _ = save_settings(&s);
+                    }
+                    if let Some(profile) = resp.profile.clone() {
+                        state.vocab.write().counts = profile.vocab.clone();
+                        state.progress.set(Some(profile));
+                    }
+                    state.catchup_result.set(Some(resp));
+                    state.refresh_progress();
+                    state.refresh_pair_notes();
+                    state.refresh_vocab();
+                }
+                Err(e) => state.catchup_error.set(Some(e)),
+            }
+            state.catchup_pending.set(false);
         });
     }
 

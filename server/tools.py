@@ -137,6 +137,15 @@ CORE_TOOLS: list[dict[str, Any]] = [
         ["level"],
     ),
     _fn(
+        "mark_known_up_to_tier",
+        "Bulk-mark vocabulary from the active language pack up to and including a proficiency tier as already mastered (use during learner catch-up / placement so experienced learners skip basic words).",
+        {
+            "tier": {"type": "string", "description": "Highest already-mastered tier (e.g. 'N5', 'N4', 'A1', 'A2', 'HSK1')."},
+            "max_words": {"type": "integer", "minimum": 1, "maximum": 300, "description": "Maximum words to mark mastered (default 100)."},
+        },
+        ["tier"],
+    ),
+    _fn(
         "save_pair_note",
         "Add or refine a personalized coaching/interference note for the active language pair as you learn what helps this learner.",
         {
@@ -471,6 +480,27 @@ class ToolExecutor:
         ctx.tool_events.append({"tool": "set_level", "label": f"Level → {prof['level']}"})
         ctx.actions.append({"type": "set_level", "level": prof["level"]})
         return {"ok": True, "level": prof["level"]}
+
+    def _tool_mark_known_up_to_tier(self, args: dict, ctx: ToolRunContext) -> dict[str, Any]:
+        from server.packs import get_default_registry
+
+        tier = str(args.get("tier", "")).strip().upper()
+        max_words = max(1, min(300, int(args.get("max_words", 100))))
+        prof = self.db.get_profile()
+        tgt = prof.get("target_lang", "ja")
+        pack = get_default_registry().get_pack(tgt)
+        if not pack or not pack.frequency_vocab:
+            return {"ok": False, "error": f"No frequency vocab available for pack {tgt!r}"}
+        tiers_upper = [t.upper() for t in pack.tiers]
+        if tier in tiers_upper:
+            cutoff_idx = tiers_upper.index(tier)
+            allowed_tiers = set(tiers_upper[: cutoff_idx + 1])
+            selected = [it for it in pack.frequency_vocab if str(it.get("tier", "")).upper() in allowed_tiers][:max_words]
+        else:
+            selected = list(pack.frequency_vocab)[:max_words]
+        marked = self.db.mark_vocab_mastered_bulk(selected)
+        ctx.tool_events.append({"tool": "mark_known_up_to_tier", "label": f"Marked {marked} {tier or tgt} words mastered"})
+        return {"ok": True, "tier": tier, "marked_count": marked}
 
     def _tool_save_pair_note(self, args: dict, ctx: ToolRunContext) -> dict[str, Any]:
         category = str(args.get("category", "interference"))

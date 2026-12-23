@@ -8,9 +8,9 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::models::{
-    ClozeCardResponse, HvptQuizResponse, MinimalPairsResponse, PackVocabResponse, PacksResponse,
-    PairNotesResponse, SavePairNoteRequest, SavePairNoteResponse, SessionDebriefResponse,
-    TtsConfig,
+    CatchUpRequest, CatchUpResponse, ClozeCardResponse, HvptQuizResponse, MinimalPairsResponse,
+    PackVocabResponse, PacksResponse, PairNotesResponse, SavePairNoteRequest,
+    SavePairNoteResponse, SessionDebriefResponse, TtsConfig,
 };
 
 fn encode_query_component(s: &str) -> String {
@@ -360,5 +360,14 @@ impl KotobaClient {
         }
         let v = self.post_json("/api/practice/cloze", &body, 15)?;
         serde_json::from_value(v).map_err(|e| format!("Bad cloze card payload: {e}"))
+    }
+
+    pub fn catchup_progress(&self, background: &str) -> Result<CatchUpResponse, String> {
+        let req = CatchUpRequest {
+            background: background.to_owned(),
+        };
+        let body = serde_json::to_value(&req).map_err(|e| format!("Bad catch-up request: {e}"))?;
+        let v = self.post_json("/api/progress/catchup", &body, 90)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad catch-up payload: {e}"))
     }
 }

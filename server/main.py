@@ -317,6 +317,10 @@ class ShadowRequest(BaseModel):
     language: str | None = None
 
 
+class CatchUpRequest(BaseModel):
+    background: str
+
+
 class PronounceRequest(BaseModel):
     audio_b64: str
     target: str
@@ -542,8 +546,15 @@ def build_system(
         if (feedback_mode or "coach").strip().lower() == "flow"
         else ""
     )
+    catchup_block = (
+        "\n\n[Mode: PLACEMENT & PROGRESS CATCH-UP — You are calibrating Kotoba to the learner's existing proficiency in this language. "
+        "Ask concise, adaptive diagnostic questions (or process their stated background) and proactively call `set_level`, "
+        "`mark_known_up_to_tier`, `log_error`, and `save_pair_note` so their FSRS deck, weak spots, and tutor notes accurately match where they already are.]"
+        if (mode or "chat").strip().lower() == "catchup"
+        else ""
+    )
     if scenario is None:
-        return SYSTEM_PROMPT + pack_block + ctx_note + flow_block
+        return SYSTEM_PROMPT + pack_block + ctx_note + flow_block + catchup_block
     note = scenario_note(
         scenario.title_ja or scenario.en,
         scenario.tutor_role,
@@ -551,7 +562,7 @@ def build_system(
         scenario.register_,
         scenario.goal,
     )
-    return SYSTEM_PROMPT + pack_block + ctx_note + flow_block + note + DEFAULT_SYSTEM_ADDENDUM
+    return SYSTEM_PROMPT + pack_block + ctx_note + flow_block + catchup_block + note + DEFAULT_SYSTEM_ADDENDUM
 
 
 def enrich_teacher(teacher: dict, speak: bool, voice: str, tool_events: list[dict] | None = None, actions: list[dict] | None = None) -> dict:
@@ -1363,6 +1374,44 @@ def api_delete_pair_note(note_id: int):
     if not db.delete_pair_note(note_id):
         raise HTTPException(404, f"Pair note #{note_id} not found.")
     return {"ok": True}
+
+
+@app.post("/api/progress/catchup")
+def api_progress_catchup(req: CatchUpRequest):
+    """Use the LLM + native tools to calibrate level, mastered vocab, weak spots, and notes from learner background."""
+    bg = (req.background or "").strip()
+    if not bg:
+        raise HTTPException(400, "Please describe your current level or study background.")
+    prof = db.get_profile()
+    tgt = prof.get("target_lang", "ja")
+    pack = packs.get_pack(tgt)
+    tiers_str = ", ".join(pack.tiers) if pack else "A1, A2, B1, B2"
+    prompt = (
+        f"The learner wants to catch Kotoba up with their existing progress in {pack.english_name if pack else tgt} "
+        f"(available tiers: {tiers_str}). Based on their background below:\n"
+        "1. Call `set_level` with the best matching proficiency tier.\n"
+        "2. If they are past the beginner tier, call `mark_known_up_to_tier` for the highest tier they have already mastered "
+        "so they skip basic beginner flashcards.\n"
+        "3. Call `log_error` for any specific weak spots they mention (pronunciation or grammar).\n"
+        "4. Call `save_pair_note` (category='preference' or 'custom') summarizing their study history and goals.\n"
+        "Then reply in English summarizing what you calibrated and offer 1-2 quick follow-up calibration questions.\n\n"
+        f"Learner background:\n{bg}"
+    )
+    convo = [
+        {"role": "system", "content": build_system(None, mode="catchup")},
+        {"role": "user", "content": prompt},
+    ]
+    teacher, ctx = run_tutor_turn(convo, mode="catchup", voice=prof.get("default_voice", "jf_alpha"), max_tokens=650, temperature=0.35)
+    updated_prof = db.get_profile()
+    updated_prof["errors"] = db.list_errors(include_resolved=True)
+    return {
+        "ok": True,
+        "summary": teacher,
+        "level": updated_prof["level"],
+        "tool_events": ctx.tool_events,
+        "actions": ctx.actions,
+        "profile": updated_prof,
+    }
 
 
 # ---- HVPT, Cloze & Shadowing SLA Practice ----

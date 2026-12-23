@@ -33,11 +33,12 @@ use kotoba_client::helpers::{
     pron_from_report, session_detail_to_chat_items, teacher_from_value,
 };
 use kotoba_client::models::{
-    ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse, LearnerProgress,
-    LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote, PracticeSubMode,
-    PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail, SessionSummary,
-    Settings, SpeechChatRequest, TabMode, TeacherMsg, TranslationGrade, TranslationPrompt,
-    TtsConfig, VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
+    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse,
+    LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote,
+    PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail,
+    SessionSummary, Settings, SpeechChatRequest, TabMode, TeacherMsg, TranslationGrade,
+    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
+    save_history, save_settings,
 };
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
@@ -118,6 +119,10 @@ pub struct Kotoba {
     pub(crate) progress: Option<LearnerProgress>,
     pub(crate) progress_loading: bool,
     pub(crate) progress_error: Option<String>,
+    pub(crate) catchup_input: Entity<TextInput>,
+    pub(crate) catchup_pending: bool,
+    pub(crate) catchup_error: Option<String>,
+    pub(crate) catchup_result: Option<CatchUpResponse>,
     pub(crate) pair_notes: Vec<PairNote>,
     pub(crate) pair_notes_loading: bool,
     pub(crate) pair_note_input: Entity<TextInput>,
@@ -206,6 +211,14 @@ impl Kotoba {
         let tts_key_input = cx.new(|cx| TextInput::new("Optional TTS API key", &look, 1, cx));
         let pair_note_input =
             cx.new(|cx| TextInput::new("Add a personal note for this language pair…", &look, 1, cx));
+        let catchup_input = cx.new(|cx| {
+            TextInput::new(
+                "e.g. Passed N4, finished Genki II, struggle with keigo…",
+                &look,
+                2,
+                cx,
+            )
+        });
 
         let sub_chat = cx.subscribe_in(&input, window, |this, _, _: &Submitted, window, cx| {
             this.submit_composer(window, cx);
@@ -226,12 +239,17 @@ impl Kotoba {
             cx.subscribe_in(&pair_note_input, window, |this, _, _: &Submitted, _window, cx| {
                 this.save_pair_note_from_input(cx);
             });
+        let sub_catchup =
+            cx.subscribe_in(&catchup_input, window, |this, _, _: &Submitted, _window, cx| {
+                this.run_catchup_progress(cx);
+            });
 
         let mut subs: Vec<Subscription> = insets.into_iter().collect();
         subs.push(sub_chat);
         subs.push(sub_pron);
         subs.push(sub_vocab);
         subs.push(sub_pair_note);
+        subs.push(sub_catchup);
 
         let mut view = Self {
             look,
@@ -282,6 +300,10 @@ impl Kotoba {
             progress: None,
             progress_loading: false,
             progress_error: None,
+            catchup_input,
+            catchup_pending: false,
+            catchup_error: None,
+            catchup_result: None,
             pair_notes: Vec::new(),
             pair_notes_loading: false,
             pair_note_input,
@@ -362,6 +384,7 @@ impl Kotoba {
                     view.tts_model_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     view.tts_key_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     view.pair_note_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.catchup_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     cx.notify();
                 })
                 .is_err()
@@ -793,6 +816,49 @@ impl Kotoba {
                 match result {
                     Ok(_) => this.refresh_progress(cx),
                     Err(e) => this.progress_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn run_catchup_progress(&mut self, cx: &mut Context<Self>) {
+        if self.catchup_pending {
+            return;
+        }
+        let background = self.catchup_input.read(cx).text().trim().to_owned();
+        if background.is_empty() {
+            return;
+        }
+        self.catchup_pending = true;
+        self.catchup_error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.catchup_progress(&background) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.catchup_pending = false;
+                match result {
+                    Ok(resp) => {
+                        if !resp.level.is_empty() {
+                            this.settings.level = resp.level.clone();
+                            this.scenario_level = resp.level.clone();
+                            let _ = save_settings(&this.settings);
+                        }
+                        if let Some(profile) = resp.profile.clone() {
+                            this.vocab.counts = profile.vocab.clone();
+                            this.progress = Some(profile);
+                        }
+                        this.catchup_result = Some(resp);
+                        this.catchup_input.update(cx, |f, cx| f.clear(cx));
+                        this.refresh_progress(cx);
+                        this.refresh_pair_notes(cx);
+                        this.refresh_vocab(cx);
+                    }
+                    Err(e) => this.catchup_error = Some(e),
                 }
                 cx.notify();
             });

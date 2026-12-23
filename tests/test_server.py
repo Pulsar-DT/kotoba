@@ -411,6 +411,18 @@ def test_fsrs_lemmatized_srs_and_sla_endpoints(tmp_path):
         pv = client.get("/api/packs/es/vocab?q=gracias&limit=10")
         assert pv.status_code == 200
         assert pv.json()["total"] >= 1
+
+        # 4. Bulk catch-up tool (mark_known_up_to_tier)
+        from server.dictionary import JapaneseDictionary
+        from server.tools import ToolExecutor, ToolRunContext
+
+        ex = ToolExecutor(db, JapaneseDictionary(db), lambda: [])
+        ctx = ToolRunContext(mode="catchup")
+        res = ex.execute("mark_known_up_to_tier", {"tier": "N5", "max_words": 20}, ctx)
+        assert res["ok"] is True
+        assert res["marked_count"] == 20
+        counts = db.vocab_counts()
+        assert counts["mastered"] >= 20
     finally:
         sm.db = orig_db
         sm.API_TOKEN = orig_token
