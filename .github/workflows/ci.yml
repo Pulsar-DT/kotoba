@@ -13,51 +13,48 @@ concurrency:
 jobs:
   python-and-packs:
     name: Python tests & pack validation
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     steps:
-      - name: Ensure Homebrew & Cargo in PATH
-        run: |
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
-
       - uses: actions/checkout@v4
 
-      - name: Set up venv & install test dependencies
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-server.txt
+
+      - name: Install test dependencies
         run: |
-          python3 -m venv .ci-venv
-          .ci-venv/bin/python -m pip install --upgrade pip
-          .ci-venv/bin/pip install fastapi httpx pydantic numpy scipy soundfile pykakasi jamdict jamdict-data uvicorn pytest
+          python -m pip install --upgrade pip
+          pip install fastapi httpx pydantic numpy scipy soundfile pykakasi jamdict jamdict-data uvicorn pytest
 
       - name: Validate all 24 language packs & pair overlays
-        run: .ci-venv/bin/python scripts/validate_pack.py
+        run: python scripts/validate_pack.py
 
       - name: Run pytest suite
-        run: PYTHONPATH=. .ci-venv/bin/pytest -v tests/
+        run: PYTHONPATH=. pytest -v tests/
 
   rust-client-and-android:
     name: Rust kotoba-client tests & Android check
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     steps:
-      - name: Ensure Homebrew & Rust toolchain
-        run: |
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
-          if ! command -v cargo >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          fi
-
       - uses: actions/checkout@v4
         with:
           path: kotoba
 
       - name: Clone Denial GPUI fork (workspace path dep)
-        run: |
-          if [ -d gpui-ashare/.git ]; then
-            git -C gpui-ashare pull --ff-only || true
-          else
-            git clone --depth 1 https://github.com/denialwm/gpui.git gpui-ashare
-          fi
+        run: git clone --depth 1 https://github.com/denialwm/gpui.git gpui-ashare
+
+      - name: Install Linux audio & GTK/WebKit dev headers (for cpal & dioxus check)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libglib2.0-dev libsoup-3.0-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            kotoba -> target
+            kotoba/android -> target
 
       - name: Test shared kotoba-client crate
         working-directory: kotoba
