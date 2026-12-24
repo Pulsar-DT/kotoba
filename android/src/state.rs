@@ -1,5 +1,6 @@
 //! Shared Dioxus reactive state, blocking-HTTP bridge, and API action runners.
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -14,16 +15,29 @@ use kotoba_client::helpers::{
     teacher_from_value,
 };
 use kotoba_client::models::{
-    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse,
-    LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote,
+    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, DailyPlan,
+    GrammarMilestone, HvptQuizResponse, ImmersionResponse, ImportVocabResponse, LearnerProgress,
+    LlmConfig, MinimalPair, OnboardingRequest, PackSummary, PackVocabItem, PairNote,
     PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail,
-    SessionSummary, Settings, SpeechChatRequest, TabMode, TranslationGrade, TranslationPrompt,
-    TtsConfig, VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
+    SessionSummary, Settings, SpeechChatRequest, TabMode, TokenSpan, TranslationGrade,
+    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
+    save_history, save_settings,
 };
+use kotoba_client::offline::OfflineSrsStore;
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
 
 use crate::audio::{AudioRecorder, wav_bytes_to_data_url, wav_data_url};
+
+/// Modal sheets available in the mobile app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Modal {
+    Scenarios,
+    Sessions,
+    Progress,
+    Settings,
+    Onboarding,
+}
 
 /// Which screen currently owns an active microphone recording.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,13 +119,19 @@ pub fn url_encode(s: &str) -> String {
 pub struct AppState {
     pub tab: Signal<TabMode>,
     pub practice_sub: Signal<PracticeSubMode>,
-    pub overlay: Signal<Option<Overlay>>,
+    pub modal: Signal<Option<Modal>>,
     pub settings: Signal<Settings>,
     pub status_notice: Signal<Option<String>>,
     pub recorder: Signal<AudioRecorder>,
     pub recording_target: Signal<Option<RecordingTarget>>,
     pub audio_play: Signal<Option<(u64, String)>>,
     pub audio_nonce: Signal<u64>,
+
+    // Daily Plan & Onboarding
+    pub daily_plan: Signal<Option<DailyPlan>>,
+    pub onboarding_checked: Signal<bool>,
+    pub onboarding_pending: Signal<bool>,
+    pub onboarding_error: Signal<Option<String>>,
 
     // Chat & Sessions
     pub sessions: Signal<Vec<SessionSummary>>,
@@ -123,6 +143,9 @@ pub struct AppState {
     pub chat_pending: Signal<bool>,
     pub feedback_mode: Signal<String>,
     pub debrief_pending: Signal<bool>,
+    pub chat_tokens: Signal<HashMap<usize, Vec<TokenSpan>>>,
+    pub chat_tokens_loading: Signal<Option<usize>>,
+    pub selected_token: Signal<Option<(String, TokenSpan)>>,
 
     // Practice
     pub pron: Signal<PronunciationState>,
@@ -135,9 +158,14 @@ pub struct AppState {
     pub reading: Signal<ReadingState>,
     pub reading_topic_input: Signal<String>,
     pub reading_custom_input: Signal<String>,
+    pub reading_tokens: Signal<Vec<TokenSpan>>,
+    pub reading_tokens_loading: Signal<bool>,
+    pub immersion_result: Signal<Option<ImmersionResponse>>,
+    pub immersion_loading: Signal<bool>,
+    pub immersion_error: Signal<Option<String>>,
     pub translator: Signal<TranslatorState>,
 
-    // Vocab
+    // Vocab & Offline SRS & CSV Import
     pub vocab: Signal<VocabState>,
     pub vocab_sub: Signal<VocabSubTab>,
     pub pack_vocab: Signal<Vec<PackVocabItem>>,
@@ -148,9 +176,18 @@ pub struct AppState {
     pub cloze_loading: Signal<bool>,
     pub cloze_error: Signal<Option<String>>,
     pub cloze_revealed: Signal<bool>,
+    pub offline_queue_count: Signal<usize>,
+    pub offline_syncing: Signal<bool>,
+    pub csv_import_open: Signal<bool>,
+    pub csv_import_text: Signal<String>,
+    pub csv_importing: Signal<bool>,
+    pub csv_import_result: Signal<Option<ImportVocabResponse>>,
+    pub csv_import_error: Signal<Option<String>>,
 
-    // Progress, Language Packs, LLM & TTS Config
+    // Progress, Grammar Milestones, Language Packs, LLM & TTS Config
     pub progress: Signal<Option<LearnerProgress>>,
+    pub grammar_milestones: Signal<Vec<GrammarMilestone>>,
+    pub grammar_milestones_loading: Signal<bool>,
     pub catchup_pending: Signal<bool>,
     pub catchup_error: Signal<Option<String>>,
     pub catchup_result: Signal<Option<CatchUpResponse>>,
@@ -170,16 +207,26 @@ impl AppState {
         if initial_chat.is_empty() {
             initial_chat.push(ChatItem::Teacher(greeting()));
         }
+        let offline_store = OfflineSrsStore::open_default();
+        let initial_offline_count = offline_store.pending_count();
+        let mut initial_vocab = VocabState::default();
+        initial_vocab.cards = offline_store.load_cached_cards();
+
         Self {
             tab: use_signal(|| TabMode::Chat),
             practice_sub: use_signal(|| PracticeSubMode::Pronunciation),
-            overlay: use_signal(|| None),
+            modal: use_signal(|| None),
             settings: use_signal(|| settings),
             status_notice: use_signal(|| None),
             recorder: use_signal(AudioRecorder::new),
             recording_target: use_signal(|| None),
             audio_play: use_signal(|| None),
             audio_nonce: use_signal(|| 0),
+
+            daily_plan: use_signal(|| None),
+            onboarding_checked: use_signal(|| false),
+            onboarding_pending: use_signal(|| false),
+            onboarding_error: use_signal(|| None),
 
             sessions: use_signal(Vec::new),
             active_session_id: use_signal(|| None),
@@ -190,6 +237,9 @@ impl AppState {
             chat_pending: use_signal(|| false),
             feedback_mode: use_signal(|| "coach".to_owned()),
             debrief_pending: use_signal(|| false),
+            chat_tokens: use_signal(HashMap::new),
+            chat_tokens_loading: use_signal(|| None),
+            selected_token: use_signal(|| None),
 
             pron: use_signal(PronunciationState::default),
             pron_custom_input: use_signal(String::new),
@@ -201,9 +251,14 @@ impl AppState {
             reading: use_signal(ReadingState::default),
             reading_topic_input: use_signal(String::new),
             reading_custom_input: use_signal(String::new),
+            reading_tokens: use_signal(Vec::new),
+            reading_tokens_loading: use_signal(|| false),
+            immersion_result: use_signal(|| None),
+            immersion_loading: use_signal(|| false),
+            immersion_error: use_signal(|| None),
             translator: use_signal(TranslatorState::default),
 
-            vocab: use_signal(VocabState::default),
+            vocab: use_signal(|| initial_vocab),
             vocab_sub: use_signal(|| VocabSubTab::Deck),
             pack_vocab: use_signal(Vec::new),
             pack_vocab_total: use_signal(|| 0),
@@ -213,8 +268,17 @@ impl AppState {
             cloze_loading: use_signal(|| false),
             cloze_error: use_signal(|| None),
             cloze_revealed: use_signal(|| false),
+            offline_queue_count: use_signal(|| initial_offline_count),
+            offline_syncing: use_signal(|| false),
+            csv_import_open: use_signal(|| false),
+            csv_import_text: use_signal(String::new),
+            csv_importing: use_signal(|| false),
+            csv_import_result: use_signal(|| None),
+            csv_import_error: use_signal(|| None),
 
             progress: use_signal(|| None),
+            grammar_milestones: use_signal(Vec::new),
+            grammar_milestones_loading: use_signal(|| false),
             catchup_pending: use_signal(|| false),
             catchup_error: use_signal(|| None),
             catchup_result: use_signal(|| None),
@@ -281,6 +345,7 @@ impl AppState {
     pub fn bootstrap(&mut self) {
         self.refresh_config();
         self.refresh_packs();
+        self.refresh_daily_plan();
         self.refresh_tts_config();
         self.refresh_scenarios();
         self.refresh_sessions(true);
@@ -289,6 +354,318 @@ impl AppState {
         self.refresh_pair_notes();
         self.refresh_minimal_pairs();
         self.refresh_llm_config();
+    }
+
+    pub fn refresh_daily_plan(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            if let Ok(plan) = run_blocking(move || client.get_daily_plan()).await {
+                if !plan.onboarding_completed && !*state.onboarding_checked.read() {
+                    state.onboarding_checked.set(true);
+                    state.modal.set(Some(Modal::Onboarding));
+                } else if plan.onboarding_completed {
+                    state.onboarding_checked.set(true);
+                }
+                state.daily_plan.set(Some(plan));
+            }
+        });
+    }
+
+    pub fn complete_onboarding(&mut self, req: OnboardingRequest) {
+        if *self.onboarding_pending.read() {
+            return;
+        }
+        self.onboarding_pending.set(true);
+        self.onboarding_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.complete_onboarding(&req)).await {
+                Ok(resp) => {
+                    if !resp.source_lang.is_empty() {
+                        state.source_lang.set(resp.source_lang.clone());
+                    }
+                    if !resp.target_lang.is_empty() {
+                        state.target_lang.set(resp.target_lang.clone());
+                    }
+                    if !resp.level.is_empty() {
+                        let mut s = state.settings.write();
+                        s.level = resp.level.clone();
+                        let _ = save_settings(&s);
+                    }
+                    state.onboarding_checked.set(true);
+                    state.modal.set(None);
+                    let notice = if !resp.catchup_summary.trim().is_empty() {
+                        resp.catchup_summary.clone()
+                    } else {
+                        format!(
+                            "Ready for {} ({}, {} starter words).",
+                            resp.target_lang.to_uppercase(),
+                            resp.level,
+                            resp.seeded_vocab
+                        )
+                    };
+                    state.status_notice.set(Some(notice));
+                    state.refresh_daily_plan();
+                    state.refresh_scenarios();
+                    state.refresh_sessions(false);
+                    state.refresh_vocab();
+                    state.refresh_progress();
+                    state.refresh_pair_notes();
+                    state.refresh_minimal_pairs();
+                    state.refresh_grammar_milestones();
+                }
+                Err(e) => state.onboarding_error.set(Some(e)),
+            }
+            state.onboarding_pending.set(false);
+        });
+    }
+
+    pub fn toggle_autoplay(&mut self) {
+        let mut s = self.settings.write();
+        s.autoplay = !s.autoplay;
+        let _ = save_settings(&s);
+    }
+
+    pub fn tokenize_chat_message(&mut self, idx: usize, text: String) {
+        if text.trim().is_empty() {
+            return;
+        }
+        if self.chat_tokens.read().contains_key(&idx) {
+            self.chat_tokens.write().remove(&idx);
+            let clear_sel = self
+                .selected_token
+                .read()
+                .as_ref()
+                .map(|(k, _)| k == &format!("chat-{idx}"))
+                .unwrap_or(false);
+            if clear_sel {
+                self.selected_token.set(None);
+            }
+            return;
+        }
+        self.chat_tokens_loading.set(Some(idx));
+        let mut state = *self;
+        let client = self.client();
+        let lang = self.target_lang.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.tokenize(&text, Some(&lang))).await {
+                Ok(resp) => {
+                    state.chat_tokens.write().insert(idx, resp.tokens);
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            if *state.chat_tokens_loading.read() == Some(idx) {
+                state.chat_tokens_loading.set(None);
+            }
+        });
+    }
+
+    pub fn tokenize_reading_passage(&mut self, text: String) {
+        if text.trim().is_empty() {
+            return;
+        }
+        if !self.reading_tokens.read().is_empty() {
+            self.reading_tokens.set(Vec::new());
+            let clear_sel = self
+                .selected_token
+                .read()
+                .as_ref()
+                .map(|(k, _)| k == "reading")
+                .unwrap_or(false);
+            if clear_sel {
+                self.selected_token.set(None);
+            }
+            return;
+        }
+        self.reading_tokens_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        let lang = self.target_lang.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.tokenize(&text, Some(&lang))).await {
+                Ok(resp) => state.reading_tokens.set(resp.tokens),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.reading_tokens_loading.set(false);
+        });
+    }
+
+    pub fn add_token_to_deck(&mut self, tok: TokenSpan) {
+        let word = if !tok.lemma.trim().is_empty() {
+            tok.lemma.clone()
+        } else {
+            tok.surface.clone()
+        };
+        if word.trim().is_empty() {
+            return;
+        }
+        let mut state = *self;
+        let client = self.client();
+        let surface_match = tok.surface.clone();
+        let lemma_match = tok.lemma.clone();
+        spawn(async move {
+            let res = run_blocking(move || {
+                let tier_opt = if tok.tier.trim().is_empty() {
+                    None
+                } else {
+                    Some(tok.tier.as_str())
+                };
+                client.add_vocab(&word, &tok.reading, &tok.meaning, "", tier_opt)
+            })
+            .await;
+            match res {
+                Ok(_) => {
+                    for list in state.chat_tokens.write().values_mut() {
+                        for t in list.iter_mut() {
+                            if t.surface == surface_match
+                                || (!lemma_match.is_empty() && t.lemma == lemma_match)
+                            {
+                                t.in_deck = true;
+                            }
+                        }
+                    }
+                    for t in state.reading_tokens.write().iter_mut() {
+                        if t.surface == surface_match
+                            || (!lemma_match.is_empty() && t.lemma == lemma_match)
+                        {
+                            t.in_deck = true;
+                        }
+                    }
+                    if let Some((_, sel)) = state.selected_token.write().as_mut() {
+                        if sel.surface == surface_match
+                            || (!lemma_match.is_empty() && sel.lemma == lemma_match)
+                        {
+                            sel.in_deck = true;
+                        }
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Added \"{surface_match}\" to your deck.")));
+                    state.refresh_vocab();
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn refresh_grammar_milestones(&mut self) {
+        self.grammar_milestones_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.get_grammar_milestones()).await {
+                Ok(resp) => state.grammar_milestones.set(resp.milestones),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.grammar_milestones_loading.set(false);
+        });
+    }
+
+    pub fn cycle_grammar_milestone(
+        &mut self,
+        pattern_id: String,
+        current_status: String,
+        tier: String,
+    ) {
+        let next_status = match current_status.as_str() {
+            "practiced" => "mastered",
+            "mastered" => "not_started",
+            _ => "practiced",
+        };
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || {
+                client.update_grammar_milestone(&pattern_id, next_status, &tier)
+            })
+            .await
+            {
+                Ok(updated) => {
+                    let mut list = state.grammar_milestones.write();
+                    if let Some(item) = list.iter_mut().find(|m| m.pattern_id == updated.pattern_id)
+                    {
+                        item.status = updated.status;
+                        item.practice_count = updated.practice_count;
+                    }
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn analyze_immersion(&mut self, text: String) {
+        let trimmed = text.trim().to_owned();
+        if trimmed.is_empty() || *self.immersion_loading.read() {
+            return;
+        }
+        self.immersion_loading.set(true);
+        self.immersion_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        let lang = self.target_lang.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.analyze_immersion(&trimmed, Some(&lang))).await {
+                Ok(resp) => state.immersion_result.set(Some(resp)),
+                Err(e) => state.immersion_error.set(Some(e)),
+            }
+            state.immersion_loading.set(false);
+        });
+    }
+
+    pub fn import_vocab_csv(&mut self, csv_text: String) {
+        let trimmed = csv_text.trim().to_owned();
+        if trimmed.is_empty() || *self.csv_importing.read() {
+            return;
+        }
+        self.csv_importing.set(true);
+        self.csv_import_error.set(None);
+        self.csv_import_result.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.import_vocab_csv(&trimmed)).await {
+                Ok(resp) => {
+                    state.csv_import_text.set(String::new());
+                    state.csv_import_result.set(Some(resp));
+                    state.refresh_vocab();
+                    state.refresh_daily_plan();
+                }
+                Err(e) => state.csv_import_error.set(Some(e)),
+            }
+            state.csv_importing.set(false);
+        });
+    }
+
+    pub fn sync_offline_srs(&mut self) {
+        if *self.offline_syncing.read() {
+            return;
+        }
+        self.offline_syncing.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            let (flushed, remaining) = run_blocking(move || {
+                let mut store = OfflineSrsStore::open_default();
+                let flushed = store.flush_to_server(&client);
+                (flushed, store.pending_count())
+            })
+            .await;
+            state.offline_queue_count.set(remaining);
+            state.offline_syncing.set(false);
+            if flushed > 0 {
+                state
+                    .status_notice
+                    .set(Some(format!("Synced {flushed} offline review(s).")));
+                state.refresh_vocab();
+                state.refresh_daily_plan();
+            } else if remaining > 0 {
+                state.status_notice.set(Some(format!(
+                    "Still offline — {remaining} review(s) queued locally."
+                )));
+            }
+        });
     }
 
     pub fn active_tiers(&self) -> Vec<String> {
@@ -498,6 +875,8 @@ impl AppState {
                         }
                         let _ = save_history(&items);
                         state.chat_items.set(items);
+                        state.chat_tokens.write().clear();
+                        state.selected_token.set(None);
                     }
                 }
                 Err(e) => state.status_notice.set(Some(e)),
@@ -529,7 +908,9 @@ impl AppState {
                     let items = vec![ChatItem::Teacher(greeting())];
                     let _ = save_history(&items);
                     state.chat_items.set(items);
-                    state.overlay.set(None);
+                    state.chat_tokens.write().clear();
+                    state.selected_token.set(None);
+                    state.modal.set(None);
                     state.tab.set(TabMode::Chat);
                     state.refresh_sessions(false);
                 }
@@ -1120,6 +1501,7 @@ impl AppState {
                     let mut r = state.reading.write();
                     r.set_passage(passage);
                     r.generating = false;
+                    state.reading_tokens.set(Vec::new());
                 }
                 Err(e) => {
                     let mut r = state.reading.write();
@@ -1342,25 +1724,51 @@ impl AppState {
         let path = format!("/api/vocab?{}", params.join("&"));
 
         spawn(async move {
-            match run_blocking(move || client.get_json(&path, 12)).await {
-                Ok(v) => {
-                    let cards: Vec<VocabCard> = v
-                        .get("words")
-                        .and_then(|x| serde_json::from_value(x.clone()).ok())
-                        .unwrap_or_default();
-                    let counts: VocabCounts = v
-                        .get("counts")
-                        .and_then(|x| serde_json::from_value(x.clone()).ok())
-                        .unwrap_or_default();
+            let res = run_blocking(move || {
+                let mut store = OfflineSrsStore::open_default();
+                if store.pending_count() > 0 {
+                    let _ = store.flush_to_server(&client);
+                }
+                let fetched = client.get_json(&path, 12);
+                match fetched {
+                    Ok(v) => {
+                        let cards: Vec<VocabCard> = v
+                            .get("words")
+                            .and_then(|x| serde_json::from_value(x.clone()).ok())
+                            .unwrap_or_default();
+                        let counts: VocabCounts = v
+                            .get("counts")
+                            .and_then(|x| serde_json::from_value(x.clone()).ok())
+                            .unwrap_or_default();
+                        let _ = store.cache_cards(&cards);
+                        Ok((cards, counts, store.pending_count()))
+                    }
+                    Err(e) => {
+                        let cached = store.load_cached_cards();
+                        Err((e, cached, store.pending_count()))
+                    }
+                }
+            })
+            .await;
+
+            match res {
+                Ok((cards, counts, pending)) => {
                     let mut st = state.vocab.write();
                     st.cards = cards;
                     st.counts = counts;
                     st.loading = false;
+                    state.offline_queue_count.set(pending);
                 }
-                Err(e) => {
+                Err((e, cached, pending)) => {
                     let mut st = state.vocab.write();
-                    st.error = Some(e);
+                    if !cached.is_empty() {
+                        st.cards = cached;
+                        st.error = Some("Offline mode — showing locally cached cards.".to_owned());
+                    } else {
+                        st.error = Some(e);
+                    }
                     st.loading = false;
+                    state.offline_queue_count.set(pending);
                 }
             }
         });
@@ -1372,7 +1780,19 @@ impl AppState {
         self.vocab.write().loading = true;
 
         spawn(async move {
-            match run_blocking(move || client.get_json("/api/vocab/due?limit=30", 12)).await {
+            let res = run_blocking(move || {
+                let store = OfflineSrsStore::open_default();
+                match client.get_json("/api/vocab/due?limit=30", 12) {
+                    Ok(v) => Ok(v),
+                    Err(e) => {
+                        let cached = store.load_cached_cards();
+                        Err((e, cached))
+                    }
+                }
+            })
+            .await;
+
+            match res {
                 Ok(v) => {
                     let due: Vec<VocabCard> = v
                         .get("words")
@@ -1391,10 +1811,17 @@ impl AppState {
                         st.start_review(due);
                     }
                 }
-                Err(e) => {
+                Err((e, cached)) => {
                     let mut st = state.vocab.write();
-                    st.error = Some(e);
                     st.loading = false;
+                    if !cached.is_empty() {
+                        st.start_review(cached);
+                        state.status_notice.set(Some(
+                            "Offline review mode — grades will queue locally.".to_owned(),
+                        ));
+                    } else {
+                        st.error = Some(e);
+                    }
                 }
             }
         });
@@ -1406,18 +1833,41 @@ impl AppState {
         self.vocab.write().advance_review();
 
         spawn(async move {
-            let body = json!({ "word": word, "grade": grade });
-            match run_blocking(move || client.post_json("/api/vocab/review", &body, 10)).await {
-                Ok(v) => {
+            let res = run_blocking(move || {
+                let mut store = OfflineSrsStore::open_default();
+                match client.review_vocab(&word, grade) {
+                    Ok(v) => {
+                        if store.pending_count() > 0 {
+                            let _ = store.flush_to_server(&client);
+                        }
+                        Ok((v, store.pending_count()))
+                    }
+                    Err(_) => {
+                        let _ = store.queue_review_key(&word, grade);
+                        Err(store.pending_count())
+                    }
+                }
+            })
+            .await;
+
+            match res {
+                Ok((v, pending)) => {
                     if let Some(c) = v
                         .get("counts")
                         .and_then(|x| serde_json::from_value::<VocabCounts>(x.clone()).ok())
                     {
                         state.vocab.write().counts = c;
                     }
+                    state.offline_queue_count.set(pending);
                     state.refresh_vocab();
+                    state.refresh_daily_plan();
                 }
-                Err(e) => state.vocab.write().error = Some(e),
+                Err(pending) => {
+                    state.offline_queue_count.set(pending);
+                    state.status_notice.set(Some(format!(
+                        "Review queued offline ({pending} pending)."
+                    )));
+                }
             }
         });
     }

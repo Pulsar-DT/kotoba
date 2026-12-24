@@ -4,10 +4,10 @@ use denial_look::INSET;
 use denial_look::mobile::GESTURE_INSET;
 use denial_look_gpui::{Icon, chip, color, control_fill, icon, modal_sheet};
 use gpui::{Context, FontWeight, ScrollHandle, Stateful, div, prelude::*, px, relative};
-use kotoba_client::content::{LLM_PRESET_ORDER, TTS_BACKEND_ORDER};
-use kotoba_client::models::{Overlay, Scenario, save_settings};
+use kotoba_client::content::{JLPT_LEVELS, LLM_PRESET_ORDER, TTS_BACKEND_ORDER};
+use kotoba_client::models::{Scenario, save_settings};
 
-use crate::Kotoba;
+use crate::{Kotoba, Overlay};
 
 impl Kotoba {
     // --------------------------------------------------- Scenarios sheet
@@ -522,6 +522,172 @@ impl Kotoba {
             }
         }
 
+        // Grammar & Can-Do Milestones section
+        body = body.child(
+            div()
+                .pt(px(6.))
+                .text_size(px(12.))
+                .font_weight(FontWeight::BOLD)
+                .text_color(self.secondary())
+                .child(format!(
+                    "GRAMMAR & CAN-DO MILESTONES ({})",
+                    self.grammar_milestones.len()
+                )),
+        );
+        if let Some(err) = &self.grammar_error {
+            body = body.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.error_color())
+                    .child(err.clone()),
+            );
+        }
+        if self.grammar_loading {
+            body = body.child(
+                div()
+                    .py(px(8.))
+                    .text_size(px(13.))
+                    .text_color(self.secondary())
+                    .child("Loading grammar milestones…"),
+            );
+        } else if self.grammar_milestones.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(self.secondary())
+                    .child("No grammar milestones available for this language pair yet."),
+            );
+        } else {
+            let mut tiers_seen: Vec<String> = Vec::new();
+            for gm in &self.grammar_milestones {
+                let t = if gm.tier.is_empty() {
+                    "Core".to_owned()
+                } else {
+                    gm.tier.clone()
+                };
+                if !tiers_seen.contains(&t) {
+                    tiers_seen.push(t);
+                }
+            }
+            let mut gm_idx = 0usize;
+            for tier_group in tiers_seen {
+                body = body.child(
+                    div()
+                        .pt(px(2.))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(
+                            chip(&self.look)
+                                .bg(color(self.look.accent, 0.16))
+                                .text_color(self.accent_text())
+                                .child(tier_group.clone()),
+                        ),
+                );
+                for gm in self.grammar_milestones.iter().filter(|m| {
+                    let t = if m.tier.is_empty() { "Core" } else { m.tier.as_str() };
+                    t == tier_group
+                }) {
+                    let status = if gm.status.is_empty() {
+                        "unseen".to_owned()
+                    } else {
+                        gm.status.clone()
+                    };
+                    let (status_bg, status_fg) = match status.as_str() {
+                        "mastered" => (self.good_color().opacity(0.18), self.good_color()),
+                        "practicing" => (self.warn_color().opacity(0.18), self.warn_color()),
+                        _ => (color(self.look.palette.foreground, 0.08), self.secondary()),
+                    };
+                    let btn_label = match status.as_str() {
+                        "unseen" => "Mark Practicing",
+                        "practicing" => "Mark Mastered",
+                        _ => "Reset",
+                    };
+                    let pid = gm.pattern_id.clone();
+                    let cur_status = status.clone();
+                    let tier_str = gm.tier.clone();
+
+                    let mut info_col = div()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(3.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .flex_wrap()
+                                .child(
+                                    div()
+                                        .text_size(px(14.5))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(if gm.title.is_empty() {
+                                            gm.pattern_id.clone()
+                                        } else {
+                                            gm.title.clone()
+                                        }),
+                                )
+                                .child(
+                                    div()
+                                        .px(px(7.))
+                                        .py(px(2.))
+                                        .rounded_full()
+                                        .bg(status_bg)
+                                        .text_size(px(11.))
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(status_fg)
+                                        .child(status.clone()),
+                                ),
+                        );
+                    if !gm.description.is_empty() {
+                        info_col = info_col.child(
+                            div()
+                                .text_size(px(12.5))
+                                .line_height(relative(1.35))
+                                .text_color(self.secondary())
+                                .child(gm.description.clone()),
+                        );
+                    }
+                    if !gm.example.is_empty() {
+                        info_col = info_col.child(
+                            div()
+                                .text_size(px(12.5))
+                                .text_color(self.ink())
+                                .child(gm.example.clone()),
+                        );
+                    }
+
+                    body = body.child(
+                        div()
+                            .p(px(11.))
+                            .rounded(px(13.))
+                            .bg(control_fill(&self.look))
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .child(info_col)
+                            .child(self.pill_button(
+                                ("kotoba-gm-toggle", gm_idx),
+                                btn_label,
+                                status == "unseen",
+                                cx,
+                                move |this, _, cx| {
+                                    this.cycle_grammar_milestone(
+                                        pid.clone(),
+                                        cur_status.clone(),
+                                        tier_str.clone(),
+                                        cx,
+                                    );
+                                },
+                            )),
+                    );
+                    gm_idx += 1;
+                }
+            }
+        }
+
         // Living Pair Notes section
         body = body.child(
             div()
@@ -994,6 +1160,35 @@ impl Kotoba {
                 )),
         );
 
+        // Reopen Onboarding / Setup wizard
+        body = body.child(
+            div()
+                .w_full()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(10.))
+                .p(px(12.))
+                .rounded(px(14.))
+                .bg(control_fill(&self.look))
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.))
+                        .child(div().text_size(px(14.5)).font_weight(FontWeight::SEMIBOLD).child("Setup & Onboarding"))
+                        .child(div().text_size(px(12.)).text_color(self.secondary()).line_height(relative(1.35)).child("Pick languages, proficiency tier, or run AI Catch Up.")),
+                )
+                .child(self.pill_button(
+                    "kotoba-reopen-onboarding",
+                    "Open Setup",
+                    false,
+                    cx,
+                    |this, window, cx| this.open_onboarding(window, cx),
+                )),
+        );
+
         let sheet = modal_sheet(&self.look)
             .id("kotoba-settings-sheet")
             .h(px(sheet_h))
@@ -1006,6 +1201,234 @@ impl Kotoba {
             .on_click(|_, _, cx| cx.stop_propagation())
             .child(self.sheet_grabber())
             .child(self.sheet_header("Settings", "Server connection, Bearer auth, BYO-LLM, and voice.", Some(self.sheet_close(cx))))
+            .child(body);
+        Some(self.sheet_layer(sheet, vw))
+    }
+
+    // --------------------------------------------------- First-Run Onboarding sheet
+
+    pub(crate) fn onboarding_sheet(&self, vw: f32, vh: f32, cx: &mut Context<Self>) -> Option<Stateful<gpui::Div>> {
+        if self.overlay != Some(Overlay::Onboarding) {
+            return None;
+        }
+        let sheet_h = (vh * 0.84).clamp(420.0, 820.0);
+        let mut body = div()
+            .id("kotoba-onboarding-scroll")
+            .flex_1()
+            .min_h(px(0.))
+            .overflow_y_scroll()
+            .track_scroll(&self.sheet_scroll)
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .pr(px(2.));
+
+        if let Some(err) = &self.onboarding_error {
+            body = body.child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(self.error_color())
+                    .child(err.clone()),
+            );
+        }
+
+        // Source Language (L1) & Target Language (L2)
+        let mut src_row = div().flex().items_center().gap(px(5.)).flex_wrap();
+        let mut tgt_row = div().flex().items_center().gap(px(5.)).flex_wrap();
+        if self.packs.is_empty() {
+            src_row = src_row.child(self.stat_chip(format!("Source: {}", self.onboarding_source.to_uppercase())));
+            tgt_row = tgt_row.child(self.stat_chip(format!("Target: {}", self.onboarding_target.to_uppercase())));
+        } else {
+            for (i, pack) in self.packs.iter().enumerate() {
+                let src_code = pack.code.clone();
+                let tgt_code = pack.code.clone();
+                let default_tier = pack.default_tier.clone();
+                let first_tier = pack.tiers.first().cloned().unwrap_or_default();
+                let src_label = if pack.english_name.is_empty() {
+                    pack.code.to_uppercase()
+                } else {
+                    format!("{} ({})", pack.english_name, pack.code)
+                };
+                let tgt_label = if pack.native_name.is_empty() {
+                    pack.english_name.clone()
+                } else {
+                    format!("{} · {}", pack.native_name, pack.english_name)
+                };
+                src_row = src_row.child(self.pill_button(
+                    ("kotoba-ob-src", i),
+                    src_label,
+                    self.onboarding_source == pack.code,
+                    cx,
+                    move |this, _, cx| {
+                        this.onboarding_source = src_code.clone();
+                        cx.notify();
+                    },
+                ));
+                tgt_row = tgt_row.child(self.pill_button(
+                    ("kotoba-ob-tgt", i),
+                    tgt_label,
+                    self.onboarding_target == pack.code,
+                    cx,
+                    move |this, _, cx| {
+                        this.onboarding_target = tgt_code.clone();
+                        if !default_tier.is_empty() {
+                            this.onboarding_level = default_tier.clone();
+                        } else if !first_tier.is_empty() {
+                            this.onboarding_level = first_tier.clone();
+                        }
+                        cx.notify();
+                    },
+                ));
+            }
+        }
+
+        body = body
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(div().text_size(px(12.)).font_weight(FontWeight::BOLD).text_color(self.secondary()).child("1. YOUR NATIVE LANGUAGE (L1)"))
+                    .child(src_row),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(div().text_size(px(12.)).font_weight(FontWeight::BOLD).text_color(self.secondary()).child("2. LANGUAGE YOU ARE LEARNING (L2)"))
+                    .child(tgt_row),
+            );
+
+        // Proficiency Tier picker
+        let tiers: Vec<String> = self
+            .packs
+            .iter()
+            .find(|p| p.code == self.onboarding_target)
+            .filter(|p| !p.tiers.is_empty())
+            .map(|p| p.tiers.clone())
+            .unwrap_or_else(|| JLPT_LEVELS.iter().map(|s| (*s).to_owned()).collect());
+        let mut tier_row = div().flex().items_center().gap(px(5.)).flex_wrap();
+        for (i, t) in tiers.iter().enumerate() {
+            let t_val = t.clone();
+            tier_row = tier_row.child(self.pill_button(
+                ("kotoba-ob-tier", i),
+                t.clone(),
+                self.onboarding_level.eq_ignore_ascii_case(t),
+                cx,
+                move |this, _, cx| {
+                    this.onboarding_level = t_val.clone();
+                    cx.notify();
+                },
+            ));
+        }
+
+        body = body.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(6.))
+                .child(div().text_size(px(12.)).font_weight(FontWeight::BOLD).text_color(self.secondary()).child("3. STARTING PROFICIENCY TIER"))
+                .child(tier_row),
+        );
+
+        // Catch Up with AI optional background
+        body = body.child(
+            div()
+                .p(px(12.))
+                .rounded(px(14.))
+                .bg(control_fill(&self.look))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.accent_text())
+                        .child("4. CATCH UP WITH AI (OPTIONAL)"),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(self.secondary())
+                        .line_height(relative(1.35))
+                        .child("Already studied before? Paste your background (e.g. textbooks, exams, weak spots) to auto-calibrate."),
+                )
+                .child(
+                    div()
+                        .min_h(px(58.))
+                        .px(px(10.))
+                        .py(px(8.))
+                        .rounded(px(12.))
+                        .bg(color(self.look.palette.foreground, 0.05))
+                        .flex()
+                        .items_center()
+                        .text_color(self.ink())
+                        .child(self.onboarding_catchup_input.clone()),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .text_size(px(12.5))
+                                .text_color(self.secondary())
+                                .child("Seed starter vocab deck"),
+                        )
+                        .child(self.pill_button(
+                            "kotoba-ob-seed",
+                            if self.onboarding_seed_starter { "Yes" } else { "No" },
+                            self.onboarding_seed_starter,
+                            cx,
+                            |this, _, cx| {
+                                this.onboarding_seed_starter = !this.onboarding_seed_starter;
+                                cx.notify();
+                            },
+                        )),
+                ),
+        );
+
+        // Start Learning CTA
+        body = body.child(
+            div()
+                .pt(px(4.))
+                .flex()
+                .items_center()
+                .justify_end()
+                .gap(px(8.))
+                .child(self.pill_button(
+                    "kotoba-ob-start",
+                    if self.onboarding_pending {
+                        "Setting up…"
+                    } else {
+                        "Start Learning"
+                    },
+                    true,
+                    cx,
+                    |this, window, cx| this.complete_onboarding(window, cx),
+                )),
+        );
+
+        let sheet = modal_sheet(&self.look)
+            .id("kotoba-onboarding-sheet")
+            .h(px(sheet_h))
+            .px(px(16.))
+            .pt(px(14.))
+            .pb(px(GESTURE_INSET + INSET))
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(self.sheet_grabber())
+            .child(self.sheet_header(
+                "Welcome to Kotoba",
+                "Choose your language pair and starting level to personalize your tutor.",
+                Some(self.sheet_close(cx)),
+            ))
             .child(body);
         Some(self.sheet_layer(sheet, vw))
     }

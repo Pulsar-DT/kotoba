@@ -1,12 +1,12 @@
 //! Practice tab: Pronunciation Drill, Reading Aloud, and Live Translator.
 
 use denial_look::INSET;
-use denial_look_gpui::{Icon, color, control_fill, icon, island, solid};
+use denial_look_gpui::{Icon, chip, color, control_fill, icon, island, solid};
 use gpui::{Context, Div, FontWeight, Stateful, div, prelude::*, px, relative};
 use kotoba_client::helpers::display_issue_kind;
-use kotoba_client::models::PracticeSubMode;
+use kotoba_client::models::{PracticeSubMode, PronResult, ReadingPassage};
 
-use crate::{Kotoba, RecordTarget};
+use crate::{Kotoba, LookupSource, RecordTarget};
 
 impl Kotoba {
     pub(crate) fn render_practice(
@@ -618,6 +618,11 @@ impl Kotoba {
             );
             col = col.child(score_card);
 
+            // Acoustic Phoneme & Timing Visualizer
+            if let Some(viz) = self.render_phoneme_visualizer(res, max_w) {
+                col = col.child(viz);
+            }
+
             // Mora strip
             if !res.mora.is_empty() {
                 let mut mora_box = island(&self.look)
@@ -810,9 +815,203 @@ impl Kotoba {
                             this.reading_custom_input.update(cx, |f, cx| f.clear(cx));
                             this.generate_reading_passage(txt, cx);
                         }
-                    })),
+                    }))
+                    .child(self.pill_button(
+                        "kotoba-reading-analyze-immersion",
+                        if self.immersion_loading { "Analyzing…" } else { "Analyze Text (% Known)" },
+                        false,
+                        cx,
+                        |this, _, cx| {
+                            let mut txt = this.reading_custom_input.read(cx).text().trim().to_owned();
+                            if txt.is_empty() {
+                                if let Some(p) = &this.reading.passage {
+                                    txt = p.passage.clone();
+                                }
+                            }
+                            if !txt.is_empty() {
+                                this.analyze_immersion_text(txt, cx);
+                            }
+                        },
+                    )),
             );
         col = col.child(ctrl);
+
+        if let Some(err) = &self.immersion_error {
+            col = col.child(self.practice_error_card(max_w, err));
+        }
+
+        if let Some(imm) = &self.immersion_result {
+            let pct = imm.known_pct.clamp(0.0, 100.0);
+            let new_words = (imm.total_words - imm.known_words - imm.in_deck_words).max(0);
+            let src_for_read = self.immersion_source_text.clone();
+            let src_for_shadow = self.immersion_source_text.clone();
+            let bar_color = if pct >= 85.0 {
+                self.good_color()
+            } else if pct >= 60.0 {
+                self.warn_color()
+            } else {
+                self.accent()
+            };
+
+            let mut icard = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(14.))
+                .flex()
+                .flex_col()
+                .gap(px(9.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.accent_text())
+                                .child("IMMERSION · COMPREHENSIBLE INPUT"),
+                        )
+                        .child(
+                            chip(&self.look)
+                                .bg(bar_color.opacity(0.18))
+                                .text_color(bar_color)
+                                .child(format!(
+                                    "{:.0}% known · {} in deck · {} new",
+                                    pct, imm.in_deck_words, new_words
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .h(px(8.))
+                        .rounded_full()
+                        .bg(color(self.look.palette.foreground, 0.1))
+                        .child(
+                            div()
+                                .h(px(8.))
+                                .w(px(((max_w - 28.0) * (pct as f32 / 100.0)).max(6.0)))
+                                .rounded_full()
+                                .bg(bar_color),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .flex_wrap()
+                        .child(self.pill_button(
+                            "kotoba-immersion-read-aloud",
+                            "Read Aloud",
+                            true,
+                            cx,
+                            move |this, _, cx| {
+                                if !src_for_read.is_empty() {
+                                    this.reading.set_passage(ReadingPassage {
+                                        title: "Imported Text".to_owned(),
+                                        passage: src_for_read.clone(),
+                                        ..Default::default()
+                                    });
+                                    cx.notify();
+                                }
+                            },
+                        ))
+                        .child(self.pill_button(
+                            "kotoba-immersion-shadow",
+                            "Shadow",
+                            false,
+                            cx,
+                            move |this, _, cx| {
+                                if !src_for_shadow.is_empty() {
+                                    this.reading.set_passage(ReadingPassage {
+                                        title: "Shadowing Text".to_owned(),
+                                        passage: src_for_shadow.clone(),
+                                        ..Default::default()
+                                    });
+                                    let lang = this.target_lang.clone();
+                                    this.play_tts_text(src_for_shadow.clone(), 0.88, &lang, cx);
+                                }
+                            },
+                        )),
+                );
+
+            if !imm.recommended_vocab.is_empty() {
+                icard = icard.child(
+                    div()
+                        .pt(px(2.))
+                        .text_size(px(11.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.secondary())
+                        .child(format!(
+                            "i+1 RECOMMENDED UNKNOWN WORDS ({})",
+                            imm.recommended_vocab.len()
+                        )),
+                );
+                for (i, item) in imm.recommended_vocab.iter().take(8).enumerate() {
+                    let item_add = item.clone();
+                    let already_added = self.pack_vocab_added.contains(&item.word)
+                        || self.vocab.cards.iter().any(|c| c.word == item.word);
+                    icard = icard.child(
+                        div()
+                            .p(px(9.))
+                            .rounded(px(11.))
+                            .bg(control_fill(&self.look))
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(px(0.))
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(1.))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_baseline()
+                                            .gap(px(6.))
+                                            .child(
+                                                div()
+                                                    .text_size(px(15.))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .child(item.word.clone()),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_size(px(12.))
+                                                    .text_color(self.secondary())
+                                                    .child(item.reading.clone()),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(12.5))
+                                            .text_color(self.secondary())
+                                            .child(item.meaning.clone()),
+                                    ),
+                            )
+                            .child(self.pill_button(
+                                ("kotoba-imm-add", i),
+                                if already_added { "Added" } else { "+ Deck" },
+                                !already_added,
+                                cx,
+                                move |this, _, cx| {
+                                    if !already_added {
+                                        this.add_pack_vocab_to_deck(item_add.clone(), cx);
+                                    }
+                                },
+                            )),
+                    );
+                }
+            }
+
+            col = col.child(icard);
+        }
 
         if let Some(err) = &self.reading.error {
             col = col.child(self.practice_error_card(max_w, err));
@@ -833,17 +1032,36 @@ impl Kotoba {
                         .justify_between()
                         .gap(px(8.))
                         .child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child(p.title.clone()))
-                        .child(self.pill_button(
-                            "kotoba-reading-hear",
-                            if self.tts_pending { "Loading…" } else { "Hear it" },
-                            false,
-                            cx,
-                            |this, _, cx| {
-                                if let Some(p) = &this.reading.passage {
-                                    this.play_tts_text(p.passage.clone(), 0.90, "ja", cx);
-                                }
-                            },
-                        )),
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(5.))
+                                .child(self.pill_button(
+                                    "kotoba-reading-lookup",
+                                    "Lookup Words",
+                                    self.lookup_source == Some(LookupSource::Reading),
+                                    cx,
+                                    |this, _, cx| {
+                                        if let Some(p) = &this.reading.passage {
+                                            let txt = p.passage.clone();
+                                            this.lookup_words(LookupSource::Reading, txt, cx);
+                                        }
+                                    },
+                                ))
+                                .child(self.pill_button(
+                                    "kotoba-reading-hear",
+                                    if self.tts_pending { "Loading…" } else { "Hear it" },
+                                    false,
+                                    cx,
+                                    |this, _, cx| {
+                                        if let Some(p) = &this.reading.passage {
+                                            let lang = this.target_lang.clone();
+                                            this.play_tts_text(p.passage.clone(), 0.90, &lang, cx);
+                                        }
+                                    },
+                                )),
+                        ),
                 )
                 .child(
                     div()
@@ -852,6 +1070,9 @@ impl Kotoba {
                         .text_color(self.ink())
                         .child(p.passage.clone()),
                 );
+            if self.lookup_source == Some(LookupSource::Reading) {
+                pcard = pcard.child(self.render_word_lookup_panel("reading-tok", cx));
+            }
             if self.reading.show_furigana && !p.reading.is_empty() {
                 pcard = pcard.child(
                     div()
@@ -964,6 +1185,11 @@ impl Kotoba {
                     );
                 }
                 col = col.child(fcard);
+                if let Some(pr) = &self.reading.pronunciation {
+                    if let Some(viz) = self.render_phoneme_visualizer(pr, max_w) {
+                        col = col.child(viz);
+                    }
+                }
             }
         } else {
             col = col.child(
@@ -1211,6 +1437,134 @@ impl Kotoba {
         }
 
         col
+    }
+
+    fn render_phoneme_visualizer(&self, res: &PronResult, max_w: f32) -> Option<Div> {
+        let bars = res.phoneme_bars();
+        if bars.is_empty() {
+            return None;
+        }
+        let max_dur = bars
+            .iter()
+            .filter_map(|b| b.duration_ms)
+            .fold(120.0_f64, f64::max)
+            .max(1.0);
+
+        let mut row = div().flex().flex_wrap().items_end().gap(px(6.));
+        for bar in &bars {
+            let tone = match bar.status.as_str() {
+                "good" => self.good_color(),
+                "warn" => self.warn_color(),
+                "error" => self.error_color(),
+                _ => {
+                    if bar.confidence >= 0.80 {
+                        self.good_color()
+                    } else if bar.confidence >= 0.60 {
+                        self.warn_color()
+                    } else {
+                        self.error_color()
+                    }
+                }
+            };
+            let conf_pct = (bar.confidence * 100.0).round() as i64;
+            let dur_ms = bar.duration_ms.unwrap_or(0.0);
+            let bar_w = if dur_ms > 0.0 {
+                ((dur_ms / max_dur) as f32 * 52.0).clamp(14.0, 56.0)
+            } else {
+                20.0
+            };
+
+            let mut pill = div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(3.))
+                .px(px(8.))
+                .py(px(6.))
+                .min_w(px(46.))
+                .rounded(px(11.))
+                .bg(tone.opacity(0.15))
+                .border(px(1.))
+                .border_color(tone.opacity(0.45))
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(tone)
+                        .child(bar.phoneme.clone()),
+                );
+
+            if !bar.expected.is_empty() && bar.expected != bar.phoneme {
+                pill = pill.child(
+                    div()
+                        .text_size(px(10.))
+                        .text_color(self.secondary())
+                        .child(bar.expected.clone()),
+                );
+            }
+
+            pill = pill
+                .child(
+                    div()
+                        .text_size(px(10.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(tone)
+                        .child(format!("{conf_pct}%")),
+                )
+                .child(
+                    div()
+                        .w(px(bar_w))
+                        .h(px(5.))
+                        .rounded_full()
+                        .bg(tone.opacity(0.85)),
+                );
+
+            if dur_ms > 0.0 {
+                pill = pill.child(
+                    div()
+                        .text_size(px(9.5))
+                        .text_color(self.secondary())
+                        .child(format!("{:.0}ms", dur_ms)),
+                );
+            }
+
+            row = row.child(pill);
+        }
+
+        Some(
+            island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(13.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(6.))
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.secondary())
+                                .child("ACOUSTIC PHONEME & TIMING"),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .child(div().text_size(px(10.)).text_color(self.good_color()).child("● Clear"))
+                                .child(div().text_size(px(10.)).text_color(self.warn_color()).child("● Close"))
+                                .child(div().text_size(px(10.)).text_color(self.error_color()).child("● Fix")),
+                        ),
+                )
+                .child(row),
+        )
     }
 
     fn practice_error_card(&self, max_w: f32, err: &str) -> Div {

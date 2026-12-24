@@ -7,4 +7,5 @@ pub mod api;
 pub mod content;
 pub mod helpers;
 pub mod models;
+pub mod offline;
 pub mod state;

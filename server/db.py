@@ -6,6 +6,7 @@ import os
 import sqlite3
 import threading
 import uuid
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -190,6 +191,36 @@ class KotobaDB:
                     updated_at TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_pair_notes_pair ON pair_notes(pair_key, updated_at);
+
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS study_activity (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    pair TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    seconds INTEGER NOT NULL DEFAULT 0,
+                    reviews INTEGER NOT NULL DEFAULT 0,
+                    turns INTEGER NOT NULL DEFAULT 0,
+                    drills INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE(pair, day)
+                );
+                CREATE INDEX IF NOT EXISTS idx_study_activity_pair_day ON study_activity(pair, day);
+
+                CREATE TABLE IF NOT EXISTS grammar_progress (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    pair TEXT NOT NULL,
+                    pattern_id TEXT NOT NULL,
+                    tier TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'unseen',
+                    practice_count INTEGER NOT NULL DEFAULT 0,
+                    last_practiced_at TEXT,
+                    UNIQUE(pair, pattern_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_grammar_progress_pair ON grammar_progress(pair, pattern_id);
                 """
             )
             now = iso_utc(utc_now())
@@ -1115,3 +1146,300 @@ class KotobaDB:
             cur = self._conn.execute("DELETE FROM pair_notes WHERE id = ? AND pair_key = ?", (int(note_id), pk))
             self._conn.commit()
             return cur.rowcount > 0
+
+    # ------------------------------------------------------------------
+    # Meta key/value store (e.g., onboarding_completed)
+    # ------------------------------------------------------------------
+    def get_meta(self, key: str, default: str | None = None) -> str | None:
+        k = (key or "").strip()
+        if not k:
+            return default
+        with self._lock:
+            row = self._conn.execute("SELECT value FROM meta WHERE key = ?", (k,)).fetchone()
+        return row["value"] if row is not None else default
+
+    def set_meta(self, key: str, value: str) -> None:
+        k = (key or "").strip()
+        if not k:
+            raise ValueError("Meta key cannot be empty.")
+        now = iso_utc(utc_now())
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO meta (key, value, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET
+                    value = excluded.value,
+                    updated_at = excluded.updated_at
+                """,
+                (k, str(value), now),
+            )
+            self._conn.commit()
+
+    # ------------------------------------------------------------------
+    # Study Activity & Streaks
+    # ------------------------------------------------------------------
+    def record_activity(
+        self,
+        pair: str | None = None,
+        seconds: int = 0,
+        reviews: int = 0,
+        turns: int = 0,
+        drills: int = 0,
+        day: str | None = None,
+    ) -> dict[str, Any]:
+        pk = (pair or "").strip() or self.active_pair_key()
+        day_str = (day or "").strip() or utc_now().strftime("%Y-%m-%d")
+        sec = max(0, int(seconds))
+        rev = max(0, int(reviews))
+        trn = max(0, int(turns))
+        drl = max(0, int(drills))
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO study_activity (pair, day, seconds, reviews, turns, drills)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(pair, day) DO UPDATE SET
+                    seconds = study_activity.seconds + excluded.seconds,
+                    reviews = study_activity.reviews + excluded.reviews,
+                    turns = study_activity.turns + excluded.turns,
+                    drills = study_activity.drills + excluded.drills
+                """,
+                (pk, day_str, sec, rev, trn, drl),
+            )
+            self._conn.commit()
+            row = self._conn.execute(
+                "SELECT id, pair, day, seconds, reviews, turns, drills FROM study_activity WHERE pair = ? AND day = ?",
+                (pk, day_str),
+            ).fetchone()
+        return {
+            "id": row["id"],
+            "pair": row["pair"],
+            "day": row["day"],
+            "seconds": row["seconds"],
+            "reviews": row["reviews"],
+            "turns": row["turns"],
+            "drills": row["drills"],
+        }
+
+    def get_streak_stats(self, pair: str | None = None) -> dict[str, int]:
+        pk = (pair or "").strip() or self.active_pair_key()
+        today = utc_now().date()
+        today_str = today.isoformat()
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT day, seconds, reviews, turns, drills
+                FROM study_activity
+                WHERE pair = ?
+                """,
+                (pk,),
+            ).fetchall()
+
+        today_seconds = 0
+        today_reviews = 0
+        today_turns = 0
+        today_drills = 0
+        active_dates: set[date] = set()
+
+        for r in rows:
+            is_active = (
+                int(r["seconds"]) > 0
+                or int(r["reviews"]) > 0
+                or int(r["turns"]) > 0
+                or int(r["drills"]) > 0
+            )
+            if r["day"] == today_str:
+                today_seconds = int(r["seconds"])
+                today_reviews = int(r["reviews"])
+                today_turns = int(r["turns"])
+                today_drills = int(r["drills"])
+            if is_active:
+                try:
+                    active_dates.add(date.fromisoformat(str(r["day"])))
+                except ValueError:
+                    pass
+
+        streak_days = 0
+        if today in active_dates:
+            cursor = today
+        elif (today - timedelta(days=1)) in active_dates:
+            cursor = today - timedelta(days=1)
+        else:
+            cursor = None
+        while cursor is not None and cursor in active_dates:
+            streak_days += 1
+            cursor = cursor - timedelta(days=1)
+
+        active_days_30d = sum(1 for d in active_dates if 0 <= (today - d).days < 30)
+        today_minutes = int(round(today_seconds / 60.0)) if today_seconds > 0 else 0
+
+        return {
+            "streak_days": streak_days,
+            "today_minutes": today_minutes,
+            "today_reviews": today_reviews,
+            "today_turns": today_turns,
+            "today_drills": today_drills,
+            "active_days_30d": active_days_30d,
+        }
+
+    # ------------------------------------------------------------------
+    # Grammar Progress Milestones
+    # ------------------------------------------------------------------
+    def get_grammar_progress(self, pair: str | None = None) -> dict[str, dict[str, Any]]:
+        pk = (pair or "").strip() or self.active_pair_key()
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT id, pair, pattern_id, tier, status, practice_count, last_practiced_at
+                FROM grammar_progress
+                WHERE pair = ?
+                """,
+                (pk,),
+            ).fetchall()
+        return {
+            r["pattern_id"]: {
+                "id": r["id"],
+                "pair": r["pair"],
+                "pattern_id": r["pattern_id"],
+                "tier": r["tier"],
+                "status": r["status"],
+                "practice_count": r["practice_count"],
+                "last_practiced_at": r["last_practiced_at"],
+            }
+            for r in rows
+        }
+
+    def upsert_grammar_progress(
+        self,
+        pair: str,
+        pattern_id: str,
+        tier: str = "",
+        status: str = "practicing",
+        increment: int = 1,
+    ) -> dict[str, Any]:
+        pk = (pair or "").strip() or self.active_pair_key()
+        pid = (pattern_id or "").strip()
+        if not pid:
+            raise ValueError("Grammar pattern_id cannot be empty.")
+        t = (tier or "").strip().upper()
+        st = (status or "practicing").strip().lower()
+        inc = max(0, int(increment))
+        now = iso_utc(utc_now())
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO grammar_progress (pair, pattern_id, tier, status, practice_count, last_practiced_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(pair, pattern_id) DO UPDATE SET
+                    tier = COALESCE(NULLIF(excluded.tier, ''), grammar_progress.tier),
+                    status = excluded.status,
+                    practice_count = grammar_progress.practice_count + excluded.practice_count,
+                    last_practiced_at = excluded.last_practiced_at
+                """,
+                (pk, pid, t, st, inc, now),
+            )
+            self._conn.commit()
+            r = self._conn.execute(
+                """
+                SELECT id, pair, pattern_id, tier, status, practice_count, last_practiced_at
+                FROM grammar_progress
+                WHERE pair = ? AND pattern_id = ?
+                """,
+                (pk, pid),
+            ).fetchone()
+        return {
+            "id": r["id"],
+            "pair": r["pair"],
+            "pattern_id": r["pattern_id"],
+            "tier": r["tier"],
+            "status": r["status"],
+            "practice_count": r["practice_count"],
+            "last_practiced_at": r["last_practiced_at"],
+        }
+
+    # ------------------------------------------------------------------
+    # Immersion & Bulk Import Helpers
+    # ------------------------------------------------------------------
+    def list_known_and_deck_words(self, pair: str | None = None) -> tuple[set[str], set[str]]:
+        """Return (mastered_words, all_deck_words) for fast immersion/tokenization checks."""
+        pk = (pair or "").strip() or self.active_pair_key()
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT word, reps, interval_days, due_at FROM vocab_cards WHERE pair_key = ?",
+                (pk,),
+            ).fetchall()
+        now = utc_now()
+        mastered: set[str] = set()
+        all_deck: set[str] = set()
+        for r in rows:
+            w = str(r["word"] or "").strip()
+            if not w:
+                continue
+            all_deck.add(w)
+            if card_status(r["reps"], r["interval_days"], r["due_at"], now) == "mastered":
+                mastered.add(w)
+        return mastered, all_deck
+
+    def bulk_import_vocab(
+        self,
+        cards: list[dict[str, Any]],
+        pair: str | None = None,
+        default_level: str = "N5",
+    ) -> dict[str, int]:
+        """Bulk-insert vocabulary cards for a pair, skipping empty or duplicate words."""
+        pk = (pair or "").strip() or self.active_pair_key()
+        fallback_level = (default_level or "N5").strip().upper() or "N5"
+        total = len(cards)
+        imported = 0
+        skipped = 0
+        if not cards:
+            return {"imported": 0, "skipped": 0, "total": 0}
+        now = iso_utc(utc_now())
+        with self._lock:
+            for item in cards:
+                if not isinstance(item, dict):
+                    skipped += 1
+                    continue
+                word = str(item.get("word") or "").strip()
+                if not word:
+                    skipped += 1
+                    continue
+                raw_tags = item.get("tags")
+                if isinstance(raw_tags, list):
+                    tags = [str(t).strip() for t in raw_tags if str(t).strip()]
+                elif isinstance(raw_tags, str):
+                    tags = [t.strip() for t in raw_tags.split(",") if t.strip()]
+                else:
+                    tags = []
+                level = str(item.get("level") or item.get("tier") or fallback_level).strip().upper() or fallback_level
+                cid = f"v-{uuid.uuid4().hex[:8]}"
+                cur = self._conn.execute(
+                    """
+                    INSERT OR IGNORE INTO vocab_cards
+                        (id, pair_key, word, reading, romaji, meaning, example, example_reading, level, tags_json, notes,
+                         ease, interval_days, reps, lapses, due_at, last_reviewed_at, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2.5, 0.0, 0, 0, ?, '', ?)
+                    """,
+                    (
+                        cid,
+                        pk,
+                        word,
+                        str(item.get("reading") or "").strip(),
+                        str(item.get("romaji") or item.get("ipa") or "").strip(),
+                        str(item.get("meaning") or "").strip(),
+                        str(item.get("example") or "").strip(),
+                        str(item.get("example_reading") or "").strip(),
+                        level,
+                        json.dumps(tags, ensure_ascii=False),
+                        str(item.get("notes") or "").strip(),
+                        now,
+                        now,
+                    ),
+                )
+                if cur.rowcount > 0:
+                    imported += 1
+                else:
+                    skipped += 1
+            self._conn.commit()
+        return {"imported": imported, "skipped": skipped, "total": total}

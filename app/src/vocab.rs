@@ -27,6 +27,40 @@ impl Kotoba {
             .pb(px(20.));
 
         // Summary + mode toggle bar
+        let pending_offline = self.offline_srs.pending_count();
+        let mut stats_row = div()
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .flex_wrap()
+            .child(self.stat_chip(format!("{} total", self.vocab.counts.total)))
+            .child(
+                chip(&self.look)
+                    .bg(color(self.look.accent, 0.2))
+                    .text_color(self.accent_text())
+                    .child(format!("{due_total} due")),
+            )
+            .child(self.stat_chip(format!("{} mastered", self.vocab.counts.mastered)));
+
+        if pending_offline > 0 {
+            stats_row = stats_row.child(
+                div()
+                    .id("kotoba-offline-queue-pill")
+                    .px(px(10.))
+                    .py(px(4.))
+                    .rounded_full()
+                    .bg(self.warn_color().opacity(0.18))
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(self.warn_color())
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _: &gpui::ClickEvent, _window, cx| {
+                        this.flush_offline_srs(cx);
+                    }))
+                    .child(format!("Offline queue: {pending_offline}")),
+            );
+        }
+
         let header = island(&self.look)
             .w_full()
             .max_w(px(max_w))
@@ -36,21 +70,7 @@ impl Kotoba {
             .justify_between()
             .gap(px(8.))
             .flex_wrap()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .flex_wrap()
-                    .child(self.stat_chip(format!("{} total", self.vocab.counts.total)))
-                    .child(
-                        chip(&self.look)
-                            .bg(color(self.look.accent, 0.2))
-                            .text_color(self.accent_text())
-                            .child(format!("{due_total} due")),
-                    )
-                    .child(self.stat_chip(format!("{} mastered", self.vocab.counts.mastered))),
-            )
+            .child(stats_row)
             .child(if self.vocab.review_mode {
                 self.pill_button("kotoba-vocab-exit-review", "Back to deck", false, cx, |this, _, cx| {
                     this.vocab.review_mode = false;
@@ -290,7 +310,7 @@ impl Kotoba {
             ));
         }
 
-        let search_card = island(&self.look)
+        let mut search_card = island(&self.look)
             .w_full()
             .max_w(px(max_w))
             .p(px(12.))
@@ -326,7 +346,100 @@ impl Kotoba {
                         |this, _, cx| this.refresh_vocab(cx),
                     )),
             )
-            .child(frow);
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(6.))
+                    .flex_wrap()
+                    .child(frow)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(5.))
+                            .child(self.pill_button(
+                                "kotoba-vocab-import-toggle",
+                                "Import CSV",
+                                self.vocab_import_open,
+                                cx,
+                                |this, _, cx| {
+                                    this.vocab_import_open = !this.vocab_import_open;
+                                    cx.notify();
+                                },
+                            ))
+                            .child(self.pill_button(
+                                "kotoba-vocab-export-btn",
+                                if self.vocab_export_pending { "Exporting…" } else { "Export CSV" },
+                                false,
+                                cx,
+                                |this, _, cx| this.export_vocab_csv_to_file(cx),
+                            )),
+                    ),
+            );
+
+        if let Some(status) = &self.vocab_import_status {
+            search_card = search_card.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.good_color())
+                    .child(status.clone()),
+            );
+        }
+        if let Some(status) = &self.vocab_export_status {
+            search_card = search_card.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.good_color())
+                    .child(status.clone()),
+            );
+        }
+
+        if self.vocab_import_open {
+            search_card = search_card.child(
+                div()
+                    .p(px(10.))
+                    .rounded(px(12.))
+                    .bg(color(self.look.palette.foreground, 0.05))
+                    .flex()
+                    .flex_col()
+                    .gap(px(7.))
+                    .child(
+                        div()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(self.secondary())
+                            .child("IMPORT ANKI / CSV / TSV LINES"),
+                    )
+                    .child(
+                        div()
+                            .min_h(px(72.))
+                            .px(px(10.))
+                            .py(px(8.))
+                            .rounded(px(11.))
+                            .bg(control_fill(&self.look))
+                            .flex()
+                            .items_center()
+                            .text_color(self.ink())
+                            .child(self.vocab_import_input.clone()),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_end()
+                            .gap(px(6.))
+                            .child(self.pill_button(
+                                "kotoba-vocab-import-run",
+                                if self.vocab_import_pending { "Importing…" } else { "Import Lines" },
+                                true,
+                                cx,
+                                |this, _, cx| this.import_vocab_csv_from_input(cx),
+                            )),
+                    ),
+            );
+        }
         col = col.child(search_card);
 
         if self.vocab.loading {

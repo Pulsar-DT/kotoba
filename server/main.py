@@ -25,7 +25,7 @@ import pykakasi
 import soundfile as sf
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from scipy.signal import resample_poly
 
@@ -41,9 +41,14 @@ from prompts import (  # noqa: E402
     scenario_note,
     translation_prompt,
 )
+from server.anki import export_vocab_csv, parse_anki_apkg, parse_vocab_csv  # noqa: E402
 from server.asr import WhisperASR  # noqa: E402
 from server.db import VALID_LEVELS, KotobaDB  # noqa: E402
-from server.dictionary import JapaneseDictionary  # noqa: E402
+from server.dictionary import (  # noqa: E402
+    JapaneseDictionary,
+    analyze_immersion_text,
+    tokenize_text,
+)
 from server.llm import (  # noqa: E402
     DEFAULT_SYSTEM_ADDENDUM,
     LLMUnavailable,
@@ -425,6 +430,35 @@ class PairNoteRequest(BaseModel):
     note_id: int | None = None
 
 
+class OnboardingRequest(BaseModel):
+    source_lang: str = "en"
+    target_lang: str = "ja"
+    level: str = ""
+    catchup_text: str | None = None
+    seed_starter: bool = True
+
+
+class TokenizeRequest(BaseModel):
+    text: str = ""
+    lang: str | None = None
+
+
+class ImmersionAnalyzeRequest(BaseModel):
+    text: str = ""
+    lang: str | None = None
+
+
+class GrammarMilestoneUpdateRequest(BaseModel):
+    pattern_id: str = ""
+    tier: str = ""
+    status: str = "practicing"
+
+
+class VocabImportRequest(BaseModel):
+    csv: str = ""
+    level: str | None = None
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -651,7 +685,88 @@ def do_chat(
         db.append_message(sid, "user", history[-1]["content"])
         db.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
     enriched["session_id"] = sid or ""
+    _safe_record_activity(turns=1)
     return enriched
+
+
+def _safe_record_activity(
+    seconds: int = 0,
+    reviews: int = 0,
+    turns: int = 0,
+    drills: int = 0,
+    pair: str | None = None,
+) -> None:
+    try:
+        pk = pair or db.active_pair_key()
+        db.record_activity(pk, seconds=seconds, reviews=reviews, turns=turns, drills=drills)
+    except Exception:
+        pass
+
+
+def _build_grammar_milestones(pair: str, target_lang: str) -> list[dict[str, Any]]:
+    pack = packs.get_pack(target_lang)
+    taxonomy = list(pack.grammar_taxonomy) if pack else []
+    default_tier = pack.default_tier if pack else ""
+    progress_map = db.get_grammar_progress(pair)
+
+    milestones: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in taxonomy:
+        if not isinstance(item, dict):
+            continue
+        pid = str(item.get("id") or "").strip()
+        if not pid or pid in seen:
+            continue
+        seen.add(pid)
+        prog = progress_map.get(pid) or {}
+        milestones.append({
+            "pattern_id": pid,
+            "title": str(item.get("title") or item.get("name") or pid),
+            "tier": str(prog.get("tier") or item.get("tier") or default_tier),
+            "description": str(item.get("description") or ""),
+            "example": str(item.get("example") or ""),
+            "status": str(prog.get("status") or "unseen"),
+            "practice_count": int(prog.get("practice_count") or 0),
+        })
+
+    for pid, prog in progress_map.items():
+        if pid in seen:
+            continue
+        milestones.append({
+            "pattern_id": pid,
+            "title": pid.replace("_", " ").title(),
+            "tier": str(prog.get("tier") or default_tier),
+            "description": "",
+            "example": "",
+            "status": str(prog.get("status") or "unseen"),
+            "practice_count": int(prog.get("practice_count") or 0),
+        })
+    return milestones
+
+
+def _extract_multipart_file(content_type: str, raw_body: bytes) -> bytes:
+    """Extract the uploaded file payload from a multipart/form-data body using stdlib only."""
+    from email.parser import BytesParser
+    from email.policy import default as email_default
+
+    header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("utf-8")
+    msg = BytesParser(policy=email_default).parsebytes(header + raw_body)
+    if msg.is_multipart():
+        for part in msg.iter_parts():
+            if part.get_filename() or part.get_param("name", header="content-disposition") == "file":
+                payload = part.get_payload(decode=True)
+                if payload is not None:
+                    return payload
+        for part in msg.iter_parts():
+            payload = part.get_payload(decode=True)
+            if payload:
+                return payload
+    return raw_body
+
+
+def _sse_event(event: str, payload: Any) -> str:
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    return f"event: {event}\ndata: {data}\n\n"
 
 
 def compact_report(report: dict) -> dict:
@@ -950,6 +1065,107 @@ def api_chat(req: ChatRequest):
     )
 
 
+@app.post("/api/chat/stream")
+def api_chat_stream(req: ChatRequest):
+    history = format_history(req.messages)
+    if not history or history[-1]["role"] != "user":
+        raise HTTPException(400, "The last message must be from the user.")
+
+    convo = [
+        {
+            "role": "system",
+            "content": build_system(
+                req.scenario,
+                mode=req.mode,
+                active_drill_summary=req.active_drill_summary,
+                feedback_mode=req.feedback_mode,
+            ),
+        }
+    ] + history
+
+    def event_stream():
+        yield _sse_event("status", {"status": "thinking"})
+        try:
+            teacher, ctx = run_tutor_turn(
+                convo,
+                mode=req.mode,
+                voice=req.voice,
+                max_tokens=768,
+                temperature=req.temperature,
+            )
+        except HTTPException as exc:
+            yield _sse_event("error", {"status_code": exc.status_code, "detail": exc.detail})
+            return
+        except Exception as exc:  # noqa: BLE001
+            yield _sse_event("error", {"status_code": 500, "detail": str(exc)})
+            return
+
+        if not teacher.get("reply") and not ctx.actions:
+            yield _sse_event("error", {"status_code": 502, "detail": "The tutor model returned an empty reply."})
+            return
+
+        # Emit reply text immediately before TTS synthesis
+        enriched = enrich_teacher(teacher, speak=False, voice=req.voice, tool_events=ctx.tool_events, actions=ctx.actions)
+        reply_text = enriched.get("reply", "")
+        if reply_text:
+            yield _sse_event("token", {"text": reply_text})
+        yield _sse_event(
+            "reply",
+            {
+                "reply": reply_text,
+                "translation": enriched.get("translation", ""),
+                "reading": enriched.get("reading", ""),
+                "romaji": enriched.get("romaji", ""),
+                "corrections": enriched.get("corrections", []),
+                "tip": enriched.get("tip", ""),
+                "tool_events": enriched.get("tool_events", []),
+                "actions": enriched.get("actions", []),
+            },
+        )
+
+        # Synthesize TTS if requested
+        if req.speak and enriched.get("reading"):
+            yield _sse_event("status", {"status": "synthesizing"})
+            try:
+                wav, ms = tts.synth(reply_text, voice=req.voice, language="ja")
+                enriched["audio_wav_b64"] = base64.b64encode(wav).decode()
+                enriched["audio_ms"] = ms
+                yield _sse_event(
+                    "audio",
+                    {
+                        "ready": True,
+                        "audio_wav_b64": enriched["audio_wav_b64"],
+                        "audio_ms": ms,
+                    },
+                )
+            except Exception as exc:  # noqa: BLE001
+                enriched["tts_error"] = str(exc)
+                yield _sse_event("audio", {"ready": False, "error": str(exc)})
+
+        # Persist to SQLite session if session_id is supplied
+        sid = req.session_id
+        if sid:
+            if db.get_session(sid) is None:
+                title = (req.scenario.title_ja or req.scenario.en) if req.scenario else "Free chat"
+                sid = db.create_session(
+                    title=title,
+                    mode=req.mode,
+                    scenario=req.scenario.model_dump(by_alias=True) if req.scenario else None,
+                )["id"]
+            db.append_message(sid, "user", history[-1]["content"])
+            db.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
+        enriched["session_id"] = sid or ""
+
+        _safe_record_activity(turns=1)
+        yield _sse_event("done", enriched)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.post("/api/correct")
 def api_correct(req: CorrectRequest):
     text = req.text.strip()
@@ -980,6 +1196,7 @@ def speech_pronounce_inner(
     teacher["translation"] = ""
     teacher["corrections"] = []
     enriched = enrich_teacher(teacher, speak=False, voice=voice, tool_events=ctx.tool_events, actions=ctx.actions)
+    _safe_record_activity(drills=1)
     return {
         "ok": True,
         "target": target,
@@ -1109,6 +1326,7 @@ def api_reading_evaluate(req: ReadingEvaluateRequest):
     ]
     teacher, ctx = run_tutor_turn(convo, mode="reading", voice=req.voice, max_tokens=600, temperature=0.45)
     enriched = enrich_teacher(teacher, speak=False, voice=req.voice, tool_events=ctx.tool_events, actions=ctx.actions)
+    _safe_record_activity(drills=1)
     return {
         "ok": True,
         "title": req.title,
@@ -1194,6 +1412,7 @@ def api_translate_evaluate(req: TranslateEvaluateRequest):
     ]
     teacher, ctx = run_tutor_turn(convo, mode="translation", voice=req.voice, max_tokens=600, temperature=0.45)
     enriched = enrich_teacher(teacher, speak=False, voice=req.voice, tool_events=ctx.tool_events, actions=ctx.actions)
+    _safe_record_activity(drills=1)
     return {
         "ok": True,
         "direction": direction,
@@ -1248,7 +1467,100 @@ def api_vocab_review(req: VocabReviewRequest):
         raise HTTPException(404, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
+    _safe_record_activity(reviews=1)
     return {"ok": True, "card": card, "counts": db.vocab_counts()}
+
+
+@app.post("/api/vocab/import")
+def api_vocab_import_csv(req: VocabImportRequest):
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    tgt = prof.get("target_lang", "ja")
+    parsed = parse_vocab_csv(req.csv)
+    enriched_cards: list[dict[str, Any]] = []
+    for item in parsed:
+        word = item.get("word", "").strip()
+        if not word:
+            continue
+        reading, romaji, meaning = dictionary.enrich_vocab_fields(
+            word,
+            item.get("reading", ""),
+            item.get("meaning", ""),
+            lang=tgt,
+        )
+        enriched_cards.append({
+            **item,
+            "word": word,
+            "reading": reading,
+            "romaji": romaji,
+            "meaning": meaning,
+        })
+    default_level = (req.level or prof.get("level") or "N5").strip().upper()
+    return db.bulk_import_vocab(enriched_cards, pair=pair, default_level=default_level)
+
+
+@app.post("/api/vocab/import/anki")
+async def api_vocab_import_anki(request: Request):
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    tgt = prof.get("target_lang", "ja")
+
+    content_type = request.headers.get("content-type", "")
+    raw_body = await request.body()
+    data = raw_body
+    if content_type.lower().startswith("multipart/"):
+        extracted = None
+        try:
+            form = await request.form()
+            f = form.get("file")
+            if f is None:
+                for val in form.values():
+                    if hasattr(val, "read"):
+                        f = val
+                        break
+            if f is not None and hasattr(f, "read"):
+                extracted = await f.read()
+        except Exception:
+            extracted = None
+        data = extracted if extracted is not None else _extract_multipart_file(content_type, raw_body)
+
+    if not data:
+        raise HTTPException(400, "No .apkg file data provided.")
+    try:
+        parsed = parse_anki_apkg(data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    enriched_cards: list[dict[str, Any]] = []
+    for item in parsed:
+        word = item.get("word", "").strip()
+        if not word:
+            continue
+        reading, romaji, meaning = dictionary.enrich_vocab_fields(
+            word,
+            item.get("reading", ""),
+            item.get("meaning", ""),
+            lang=tgt,
+        )
+        enriched_cards.append({
+            **item,
+            "word": word,
+            "reading": reading,
+            "romaji": romaji,
+            "meaning": meaning,
+        })
+    return db.bulk_import_vocab(enriched_cards, pair=pair, default_level=prof.get("level") or "N5")
+
+
+@app.get("/api/vocab/export")
+def api_vocab_export_csv():
+    cards = db.list_vocab(limit=100_000)
+    csv_text = export_vocab_csv(cards)
+    return PlainTextResponse(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="kotoba-vocab.csv"'},
+    )
 
 
 @app.post("/api/vocab/drill")
@@ -1447,6 +1759,7 @@ def api_practice_hvpt_quiz(req: HVPTQuizRequest):
             audio_b64 = base64.b64encode(wav).decode()
         except Exception as e:  # noqa: BLE001
             tts_error = str(e)
+    _safe_record_activity(drills=1)
     return {
         "ok": True,
         "pack": code,
@@ -1504,6 +1817,7 @@ def api_practice_cloze(req: ClozeRequest):
         blanked = full[:idx] + "____" + full[idx + len(word):]
     else:
         blanked = f"{full} (____)"
+    _safe_record_activity(drills=1)
     return {
         "ok": True,
         "card_id": picked.get("id", ""),
@@ -1536,6 +1850,7 @@ def api_practice_shadow(req: ShadowRequest):
         audio_b64 = base64.b64encode(wav).decode()
     except Exception as e:  # noqa: BLE001
         tts_error = str(e)
+    _safe_record_activity(drills=1)
     return {
         "ok": True,
         "text": text,
@@ -1547,6 +1862,205 @@ def api_practice_shadow(req: ShadowRequest):
         "tts_error": tts_error,
         "prosody_benchmarks": pack.prosody_benchmarks if pack else {},
     }
+
+
+# ---- Daily Plan, Onboarding, Tokenization, Grammar Milestones & Immersion ----
+
+@app.get("/api/daily-plan")
+@app.get("/api/daily/plan")
+def api_daily_plan():
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    tgt = prof.get("target_lang", "ja")
+    level = str(prof.get("level") or "").upper()
+
+    onboarding_completed = str(db.get_meta("onboarding_completed") or "").strip().lower() in ("1", "true", "yes")
+    streak = db.get_streak_stats(pair)
+    counts = db.vocab_counts(pair)
+    due_vocab_count = int(counts.get("due", 0) + counts.get("new", 0))
+
+    active_errors = db.list_errors(include_resolved=False, pair_key=pair)
+    top_weak_spot = active_errors[0] if active_errors else None
+
+    scens = scenarios_list(tgt)
+    suggested_scenario = None
+    if scens:
+        matched = [s for s in scens if str(s.get("level") or "").upper() == level]
+        picked_scen = matched[0] if matched else scens[0]
+        suggested_scenario = dict(picked_scen)
+        if "id" not in suggested_scenario or suggested_scenario["id"] is None:
+            suggested_scenario["id"] = 0
+
+    milestones = _build_grammar_milestones(pair, tgt)
+    suggested_grammar = None
+    if milestones:
+        unseen_or_practicing = [m for m in milestones if m["status"] in ("unseen", "practicing")]
+        tier_matched = [m for m in unseen_or_practicing if str(m.get("tier") or "").upper() == level]
+        if tier_matched:
+            suggested_grammar = tier_matched[0]
+        elif unseen_or_practicing:
+            suggested_grammar = unseen_or_practicing[0]
+        else:
+            suggested_grammar = milestones[0]
+
+    est_minutes = 0
+    if due_vocab_count > 0:
+        est_minutes += max(2, min(10, (due_vocab_count + 3) // 4))
+    if suggested_scenario is not None:
+        est_minutes += 5
+    if suggested_grammar is not None:
+        est_minutes += 3
+    if top_weak_spot is not None:
+        est_minutes += 2
+    estimated_minutes = max(5, min(30, est_minutes))
+
+    return {
+        "onboarding_completed": onboarding_completed,
+        "streak": streak,
+        "due_vocab_count": due_vocab_count,
+        "top_weak_spot": top_weak_spot,
+        "suggested_scenario": suggested_scenario,
+        "suggested_grammar": suggested_grammar,
+        "estimated_minutes": estimated_minutes,
+    }
+
+
+@app.post("/api/onboarding/complete")
+def api_onboarding_complete(req: OnboardingRequest):
+    src = (req.source_lang or "en").strip().lower()
+    tgt = (req.target_lang or "ja").strip().lower()
+    pack = packs.get_pack(tgt)
+    if not pack:
+        raise HTTPException(404, f"Language pack {tgt!r} not found.")
+
+    tiers_upper = [t.upper() for t in pack.tiers]
+    req_level = (req.level or "").strip().upper()
+    chosen_level = req_level if req_level in tiers_upper else pack.default_tier.upper()
+    default_voice = pack.tts_voices[0] if pack.tts_voices else None
+
+    db.set_pair(
+        source_lang=src,
+        target_lang=pack.code,
+        default_level=chosen_level,
+        default_voice=default_voice,
+    )
+    prof = db.set_level(chosen_level, valid_levels=pack.tiers)
+
+    seeded = 0
+    if req.seed_starter:
+        seeded = db.seed_vocab_items_for_pair(pack.frequency_vocab)
+        if pack.code == "ja" and seeded == 0 and db.vocab_counts()["total"] == 0:
+            seeded = db.seed_vocab_from_file()
+
+    catchup_summary = ""
+    catchup_text = (req.catchup_text or "").strip()
+    if catchup_text:
+        llm_ok = False
+        try:
+            if llm.is_up():
+                res = api_progress_catchup(CatchUpRequest(background=catchup_text))
+                catchup_summary = str((res.get("summary") or {}).get("reply") or "").strip()
+                prof = db.get_profile()
+                llm_ok = True
+        except Exception:
+            llm_ok = False
+
+        if not llm_ok:
+            # Graceful offline fallback: mark lower-tier pack vocab as mastered
+            marked = 0
+            if chosen_level in tiers_upper:
+                lvl_idx = tiers_upper.index(chosen_level)
+                if lvl_idx > 0:
+                    lower_tiers = set(tiers_upper[:lvl_idx])
+                    lower_items = [
+                        it for it in pack.frequency_vocab
+                        if str(it.get("tier") or "").upper() in lower_tiers
+                    ]
+                    if lower_items:
+                        marked = db.mark_vocab_mastered_bulk(lower_items)
+            if marked > 0:
+                catchup_summary = (
+                    f"Calibrated to {prof['level']} and marked {marked} lower-tier words as known."
+                )
+            else:
+                catchup_summary = f"Calibrated to {prof['level']}."
+
+    db.set_meta("onboarding_completed", "1")
+    return {
+        "ok": True,
+        "source_lang": prof["source_lang"],
+        "target_lang": prof["target_lang"],
+        "level": prof["level"],
+        "seeded_vocab": int(seeded),
+        "catchup_summary": catchup_summary,
+    }
+
+
+@app.post("/api/tokenize")
+def api_tokenize(req: TokenizeRequest):
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    target_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
+    known_words, deck_words = db.list_known_and_deck_words(pair)
+    tokens = tokenize_text(req.text, target_lang, known_words=known_words, deck_words=deck_words)
+    return {"tokens": tokens}
+
+
+@app.get("/api/grammar/milestones")
+def api_get_grammar_milestones():
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    tgt = prof.get("target_lang", "ja")
+    milestones = _build_grammar_milestones(pair, tgt)
+    return {"pair": pair, "milestones": milestones}
+
+
+def _update_grammar_milestone_impl(pattern_id: str, tier: str, status: str) -> dict[str, Any]:
+    pid = (pattern_id or "").strip()
+    if not pid:
+        raise HTTPException(400, "Grammar pattern_id is required.")
+    st = (status or "practicing").strip().lower()
+    if st not in ("unseen", "practicing", "mastered"):
+        raise HTTPException(400, f"Invalid status {status!r}; expected unseen, practicing, or mastered.")
+
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    tgt = prof.get("target_lang", "ja")
+    eff_tier = (tier or prof.get("level") or "").strip().upper()
+    db.upsert_grammar_progress(pair, pid, tier=eff_tier, status=st, increment=1)
+    _safe_record_activity(drills=1, pair=pair)
+
+    for m in _build_grammar_milestones(pair, tgt):
+        if m["pattern_id"] == pid:
+            return m
+    return {
+        "pattern_id": pid,
+        "title": pid.replace("_", " ").title(),
+        "tier": eff_tier,
+        "description": "",
+        "example": "",
+        "status": st,
+        "practice_count": 1,
+    }
+
+
+@app.post("/api/grammar/milestones")
+def api_update_grammar_milestone(req: GrammarMilestoneUpdateRequest):
+    return _update_grammar_milestone_impl(req.pattern_id, req.tier, req.status)
+
+
+@app.post("/api/grammar/milestones/{pattern_id}")
+def api_update_grammar_milestone_by_id(pattern_id: str, req: GrammarMilestoneUpdateRequest):
+    return _update_grammar_milestone_impl(pattern_id, req.tier, req.status)
+
+
+@app.post("/api/immersion/analyze")
+def api_immersion_analyze(req: ImmersionAnalyzeRequest):
+    prof = db.get_profile()
+    pair = db.active_pair_key()
+    target_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
+    known_words, deck_words = db.list_known_and_deck_words(pair)
+    return analyze_immersion_text(req.text, target_lang, known_words=known_words, deck_words=deck_words)
 
 
 # ---- TTS & Debug ASR ----

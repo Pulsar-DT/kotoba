@@ -804,3 +804,232 @@ ruby.jp-ruby rt {
     font-size: 13.5px;
     line-height: 1.5;
 }
+
+/* Today's 10-Min Session Card */
+.daily-plan-card {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, var(--card) 0%, var(--surface) 100%);
+}
+
+.streak-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.daily-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+/* Tap-Any-Word Inline Lookup */
+.token-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.token-pill {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.token-pill.known {
+    border-color: var(--green);
+    background: var(--green-soft);
+    color: #d7f2dc;
+}
+
+.token-pill.in-deck {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+    color: #fce2aa;
+}
+
+.token-pill.new {
+    border-color: var(--accent);
+    border-style: dashed;
+    background: var(--accent-soft);
+    color: var(--text);
+}
+
+.token-pill.selected {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+.token-lookup-card {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Acoustic Phoneme Heatmap & Timing Visualizer */
+.phoneme-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 46px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.phoneme-chip.good {
+    border-color: var(--green);
+    background: var(--green-soft);
+}
+
+.phoneme-chip.warn {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+}
+
+.phoneme-chip.error {
+    border-color: var(--red);
+    background: var(--red-soft);
+}
+
+.phoneme-pct {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.timing-visualizer {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.timing-bar {
+    min-width: 28px;
+    padding: 4px 3px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.timing-bar.good {
+    background: var(--green-soft);
+    border: 1px solid var(--green);
+    color: var(--green);
+}
+
+.timing-bar.warn {
+    background: var(--amber-soft);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+}
+
+.timing-bar.error {
+    background: var(--red-soft);
+    border: 1px solid var(--red);
+    color: var(--red);
+}
+
+.timing-label {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.timing-ms {
+    font-size: 9px;
+    opacity: 0.85;
+}
+
+/* Immersion % Known Bar */
+.immersion-bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.immersion-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--green) 100%);
+    transition: width 0.25s ease;
+}
+
+/* Offline SRS Queue */
+.offline-bar {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--amber-soft);
+    border: 1px solid var(--amber);
+}
+
+.offline-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+}
+
+/* Grammar & Can-Do Milestones */
+.milestone-tier-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.milestone-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.milestone-badge.mastered {
+    background: var(--green-soft);
+    border: 1px solid var(--green);
+    color: var(--green);
+}
+
+.milestone-badge.practiced {
+    background: var(--amber-soft);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+}
+
+.milestone-badge.not-started {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    color: var(--muted);
+}

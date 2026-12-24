@@ -244,9 +244,17 @@ pub struct PronMora {
     #[serde(default)]
     pub romaji: String,
     #[serde(default)]
+    pub ipa: String,
+    #[serde(default)]
     pub score: Option<i64>,
     #[serde(default)]
     pub kana_score: i64,
+    #[serde(default)]
+    pub start_ms: Option<i64>,
+    #[serde(default)]
+    pub end_ms: Option<i64>,
+    #[serde(default)]
+    pub center_ms: Option<i64>,
     #[serde(default)]
     pub flags: Vec<String>,
     #[serde(default)]
@@ -293,6 +301,78 @@ pub struct PronResult {
     pub coach_reply: String,
     #[serde(default)]
     pub coach_tip: String,
+}
+
+pub type PronunciationReport = PronResult;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct PhonemeBar {
+    #[serde(default)]
+    pub phoneme: String,
+    #[serde(default)]
+    pub expected: String,
+    #[serde(default)]
+    pub confidence: f64,
+    #[serde(default)]
+    pub duration_ms: Option<f64>,
+    #[serde(default)]
+    pub status: String,
+}
+
+impl PronResult {
+    /// Extract normalized per-phoneme/mora bars for acoustic heatmaps and F0/mora timing displays.
+    pub fn phoneme_bars(&self) -> Vec<PhonemeBar> {
+        let base_mora = if self.fluency.base_mora_ms > 0 {
+            Some(self.fluency.base_mora_ms as f64)
+        } else {
+            None
+        };
+        self.mora
+            .iter()
+            .map(|m| {
+                let phoneme = if !m.ipa.is_empty() {
+                    m.ipa.clone()
+                } else if !m.kana.is_empty() {
+                    m.kana.clone()
+                } else {
+                    m.romaji.clone()
+                };
+                let expected = if !m.romaji.is_empty() {
+                    m.romaji.clone()
+                } else if !m.kana.is_empty() {
+                    m.kana.clone()
+                } else {
+                    phoneme.clone()
+                };
+                let raw_score = m.score.unwrap_or(m.kana_score).clamp(0, 100);
+                let confidence = (raw_score as f64 / 100.0).clamp(0.0, 1.0);
+                let duration_ms = match (m.start_ms, m.end_ms) {
+                    (Some(s), Some(e)) if e >= s => Some((e - s) as f64),
+                    _ => base_mora.map(|b| {
+                        if m.flags.iter().any(|f| f == "long") {
+                            b * 2.0
+                        } else {
+                            b
+                        }
+                    }),
+                };
+                let status = if m.issue.is_some() || raw_score < 60 {
+                    "error".to_owned()
+                } else if raw_score < 80 {
+                    "warn".to_owned()
+                } else {
+                    "good".to_owned()
+                };
+                PhonemeBar {
+                    phoneme,
+                    expected,
+                    confidence,
+                    duration_ms,
+                    status,
+                }
+            })
+            .collect()
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -409,7 +489,7 @@ pub struct VocabCounts {
     pub mastered: usize,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct ErrorPattern {
     #[serde(default)]
     pub id: i64,
@@ -432,6 +512,8 @@ pub struct ErrorPattern {
     #[serde(default)]
     pub last_seen_at: String,
 }
+
+pub type WeakSpot = ErrorPattern;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LearnerProgress {
@@ -735,6 +817,156 @@ pub struct TranslationGrade {
     pub missing_nuances: Vec<String>,
     #[serde(default)]
     pub better_translation: String,
+}
+
+// ---------------------------------------------------------------------------
+// Tokenization, Daily Plan, Onboarding, Grammar Milestones, Immersion & Import
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct TokenSpan {
+    #[serde(default)]
+    pub surface: String,
+    #[serde(default)]
+    pub lemma: String,
+    #[serde(default)]
+    pub reading: String,
+    #[serde(default)]
+    pub ipa: String,
+    #[serde(default)]
+    pub meaning: String,
+    #[serde(default)]
+    pub pos: String,
+    #[serde(default)]
+    pub tier: String,
+    #[serde(default)]
+    pub in_deck: bool,
+    #[serde(default)]
+    pub known: bool,
+    #[serde(default)]
+    pub is_punct: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct TokenizeResponse {
+    #[serde(default)]
+    pub tokens: Vec<TokenSpan>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct StreakStats {
+    #[serde(default)]
+    pub streak_days: i64,
+    #[serde(default)]
+    pub today_minutes: i64,
+    #[serde(default)]
+    pub today_reviews: i64,
+    #[serde(default)]
+    pub today_turns: i64,
+    #[serde(default)]
+    pub today_drills: i64,
+    #[serde(default)]
+    pub active_days_30d: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct GrammarMilestone {
+    #[serde(default)]
+    pub pattern_id: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub tier: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub example: String,
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub practice_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct GrammarMilestonesResponse {
+    #[serde(default)]
+    pub pair: String,
+    #[serde(default)]
+    pub milestones: Vec<GrammarMilestone>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct DailyPlan {
+    #[serde(default)]
+    pub onboarding_completed: bool,
+    #[serde(default)]
+    pub streak: StreakStats,
+    #[serde(default)]
+    pub due_vocab_count: i64,
+    #[serde(default)]
+    pub top_weak_spot: Option<WeakSpot>,
+    #[serde(default)]
+    pub suggested_scenario: Option<Scenario>,
+    #[serde(default)]
+    pub suggested_grammar: Option<GrammarMilestone>,
+    #[serde(default)]
+    pub estimated_minutes: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct OnboardingRequest {
+    #[serde(default)]
+    pub source_lang: String,
+    #[serde(default)]
+    pub target_lang: String,
+    #[serde(default)]
+    pub level: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catchup_text: Option<String>,
+    #[serde(default)]
+    pub seed_starter: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct OnboardingResponse {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub source_lang: String,
+    #[serde(default)]
+    pub target_lang: String,
+    #[serde(default)]
+    pub level: String,
+    #[serde(default)]
+    pub seeded_vocab: i64,
+    #[serde(default)]
+    pub catchup_summary: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct ImmersionResponse {
+    #[serde(default)]
+    pub tokens: Vec<TokenSpan>,
+    #[serde(default)]
+    pub total_words: i64,
+    #[serde(default)]
+    pub known_words: i64,
+    #[serde(default)]
+    pub in_deck_words: i64,
+    #[serde(default)]
+    pub known_pct: f64,
+    #[serde(default)]
+    pub recommended_vocab: Vec<PackVocabItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ImportVocabResponse {
+    #[serde(default)]
+    pub imported: i64,
+    #[serde(default)]
+    pub skipped: i64,
+    #[serde(default)]
+    pub total: i64,
 }
 
 // ---------------------------------------------------------------------------
@@ -1367,5 +1599,177 @@ mod tests {
         assert_eq!(prof.vocab.mastered, 105);
         assert_eq!(prof.errors.len(), 1);
         assert_eq!(prof.errors[0].pattern, "keigo");
+    }
+
+    #[test]
+    fn deserialize_viability_upgrade_models_and_phoneme_bars() {
+        let tok_json = json!({
+            "tokens": [
+                {
+                    "surface": "食べました",
+                    "lemma": "食べる",
+                    "reading": "たべました",
+                    "ipa": "tabemaɕita",
+                    "meaning": "to eat",
+                    "pos": "verb",
+                    "tier": "N5",
+                    "in_deck": true,
+                    "known": false,
+                    "is_punct": false
+                },
+                {
+                    "surface": "。",
+                    "lemma": "。",
+                    "reading": "",
+                    "ipa": "",
+                    "meaning": "",
+                    "pos": "punct",
+                    "tier": "",
+                    "in_deck": false,
+                    "known": false,
+                    "is_punct": true
+                }
+            ]
+        });
+        let tok: TokenizeResponse = serde_json::from_value(tok_json).unwrap();
+        assert_eq!(tok.tokens.len(), 2);
+        assert_eq!(tok.tokens[0].lemma, "食べる");
+        assert!(tok.tokens[0].in_deck);
+        assert!(!tok.tokens[0].known);
+        assert!(tok.tokens[1].is_punct);
+
+        let plan_json = json!({
+            "onboarding_completed": true,
+            "streak": {
+                "streak_days": 5,
+                "today_minutes": 14,
+                "today_reviews": 12,
+                "today_turns": 6,
+                "today_drills": 2,
+                "active_days_30d": 18
+            },
+            "due_vocab_count": 9,
+            "top_weak_spot": {
+                "id": 3,
+                "category": "pronunciation",
+                "pattern": "long_vowel",
+                "severity": "high",
+                "count": 4,
+                "resolved": false
+            },
+            "suggested_scenario": {
+                "id": 1,
+                "title_ja": "カフェで注文",
+                "en": "Ordering at a cafe",
+                "level": "N5"
+            },
+            "suggested_grammar": {
+                "pattern_id": "ja-te-form",
+                "title": "て-form requests",
+                "tier": "N5",
+                "description": "Polite requests with 〜てください",
+                "example": "少し待ってください。",
+                "status": "learning",
+                "practice_count": 2
+            },
+            "estimated_minutes": 10
+        });
+        let plan: DailyPlan = serde_json::from_value(plan_json).unwrap();
+        assert!(plan.onboarding_completed);
+        assert_eq!(plan.streak.streak_days, 5);
+        assert_eq!(plan.due_vocab_count, 9);
+        assert_eq!(plan.top_weak_spot.as_ref().unwrap().pattern, "long_vowel");
+        assert_eq!(plan.suggested_scenario.as_ref().unwrap().id, 1);
+        assert_eq!(plan.suggested_grammar.as_ref().unwrap().pattern_id, "ja-te-form");
+        assert_eq!(plan.estimated_minutes, 10);
+
+        let onb_req = OnboardingRequest {
+            source_lang: "en".to_owned(),
+            target_lang: "ja".to_owned(),
+            level: "N4".to_owned(),
+            catchup_text: Some("Finished Genki I".to_owned()),
+            seed_starter: true,
+        };
+        let onb_req_v = serde_json::to_value(&onb_req).unwrap();
+        assert_eq!(onb_req_v["target_lang"], "ja");
+        assert_eq!(onb_req_v["catchup_text"], "Finished Genki I");
+        assert_eq!(onb_req_v["seed_starter"], true);
+
+        let onb_resp: OnboardingResponse = serde_json::from_value(json!({
+            "ok": true,
+            "source_lang": "en",
+            "target_lang": "ja",
+            "level": "N4",
+            "seeded_vocab": 40,
+            "catchup_summary": "Ready at N4!"
+        }))
+        .unwrap();
+        assert!(onb_resp.ok);
+        assert_eq!(onb_resp.seeded_vocab, 40);
+
+        let gm_resp: GrammarMilestonesResponse = serde_json::from_value(json!({
+            "pair": "en->ja",
+            "milestones": [
+                {
+                    "pattern_id": "ja-wa-ga",
+                    "title": "は vs が",
+                    "tier": "N5",
+                    "description": "Topic vs subject marker",
+                    "example": "私は学生です。",
+                    "status": "mastered",
+                    "practice_count": 7
+                }
+            ]
+        }))
+        .unwrap();
+        assert_eq!(gm_resp.pair, "en->ja");
+        assert_eq!(gm_resp.milestones.len(), 1);
+        assert_eq!(gm_resp.milestones[0].status, "mastered");
+
+        let imm: ImmersionResponse = serde_json::from_value(json!({
+            "tokens": [],
+            "total_words": 20,
+            "known_words": 15,
+            "in_deck_words": 17,
+            "known_pct": 75.0,
+            "recommended_vocab": [
+                { "id": "ja-1", "word": "図書館", "reading": "としょかん", "meaning": "library", "tier": "N5" }
+            ]
+        }))
+        .unwrap();
+        assert_eq!(imm.total_words, 20);
+        assert_eq!(imm.known_pct, 75.0);
+        assert_eq!(imm.recommended_vocab.len(), 1);
+
+        let imp: ImportVocabResponse = serde_json::from_value(json!({
+            "imported": 12,
+            "skipped": 3,
+            "total": 15
+        }))
+        .unwrap();
+        assert_eq!(imp.imported, 12);
+        assert_eq!(imp.skipped, 3);
+        assert_eq!(imp.total, 15);
+
+        let report: PronunciationReport = serde_json::from_value(json!({
+            "score": 82,
+            "mora": [
+                { "kana": "お", "romaji": "o", "ipa": "o", "score": 92, "start_ms": 0, "end_ms": 110, "flags": [] },
+                { "kana": "ばあ", "romaji": "baa", "ipa": "baː", "score": 52, "start_ms": 110, "end_ms": 230, "flags": ["long"], "issue": "long_vowel" },
+                { "kana": "さん", "romaji": "san", "ipa": "saɴ", "score": 74, "flags": [] }
+            ],
+            "fluency": { "base_mora_ms": 120 }
+        }))
+        .unwrap();
+        let bars = report.phoneme_bars();
+        assert_eq!(bars.len(), 3);
+        assert_eq!(bars[0].phoneme, "o");
+        assert_eq!(bars[0].status, "good");
+        assert_eq!(bars[0].duration_ms, Some(110.0));
+        assert!((bars[0].confidence - 0.92).abs() < 1e-6);
+        assert_eq!(bars[1].status, "error");
+        assert_eq!(bars[1].duration_ms, Some(120.0));
+        assert_eq!(bars[2].status, "warn");
+        assert_eq!(bars[2].duration_ms, Some(120.0));
     }
 }

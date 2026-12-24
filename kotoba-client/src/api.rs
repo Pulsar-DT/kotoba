@@ -8,9 +8,11 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::models::{
-    CatchUpRequest, CatchUpResponse, ClozeCardResponse, HvptQuizResponse, MinimalPairsResponse,
-    PackVocabResponse, PacksResponse, PairNotesResponse, SavePairNoteRequest,
-    SavePairNoteResponse, SessionDebriefResponse, TtsConfig,
+    CatchUpRequest, CatchUpResponse, ClozeCardResponse, DailyPlan, GrammarMilestone,
+    GrammarMilestonesResponse, HvptQuizResponse, ImmersionResponse, ImportVocabResponse,
+    MinimalPairsResponse, OnboardingRequest, OnboardingResponse, PackVocabResponse, PacksResponse,
+    PairNotesResponse, SavePairNoteRequest, SavePairNoteResponse, SessionDebriefResponse,
+    TokenizeResponse, TtsConfig,
 };
 
 fn encode_query_component(s: &str) -> String {
@@ -75,6 +77,16 @@ pub fn get_json(url: &str, api_token: Option<&str>, timeout_secs: u64) -> Result
         Ok(resp) => resp
             .into_json::<Value>()
             .map_err(|e| format!("Bad response from server: {e}")),
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn get_text(url: &str, api_token: Option<&str>, timeout_secs: u64) -> Result<String, String> {
+    let req = apply_auth(agent(timeout_secs).get(url), api_token);
+    match req.call() {
+        Ok(resp) => resp
+            .into_string()
+            .map_err(|e| format!("Bad text response from server: {e}")),
         Err(e) => Err(describe(e)),
     }
 }
@@ -167,6 +179,8 @@ pub struct KotobaClient {
     api_token: Option<String>,
 }
 
+pub type ApiClient = KotobaClient;
+
 impl KotobaClient {
     pub fn new(base_url: impl Into<String>, api_token: Option<String>) -> Self {
         let base_url = base_url.into().trim().trim_end_matches('/').to_owned();
@@ -194,6 +208,10 @@ impl KotobaClient {
 
     pub fn get_json(&self, path: &str, timeout_secs: u64) -> Result<Value, String> {
         get_json(&self.url(path), self.token(), timeout_secs)
+    }
+
+    pub fn get_text(&self, path: &str, timeout_secs: u64) -> Result<String, String> {
+        get_text(&self.url(path), self.token(), timeout_secs)
     }
 
     pub fn post_json(&self, path: &str, body: &Value, timeout_secs: u64) -> Result<Value, String> {
@@ -369,5 +387,82 @@ impl KotobaClient {
         let body = serde_json::to_value(&req).map_err(|e| format!("Bad catch-up request: {e}"))?;
         let v = self.post_json("/api/progress/catchup", &body, 90)?;
         serde_json::from_value(v).map_err(|e| format!("Bad catch-up payload: {e}"))
+    }
+
+    pub fn review_vocab(&self, word_or_id: &str, grade: &str) -> Result<Value, String> {
+        let body = json!({
+            "word": word_or_id,
+            "grade": grade,
+        });
+        self.post_json("/api/vocab/review", &body, 12)
+    }
+
+    pub fn get_daily_plan(&self) -> Result<DailyPlan, String> {
+        let v = self.get_json("/api/daily-plan", 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad daily plan payload: {e}"))
+    }
+
+    pub fn complete_onboarding(&self, req: &OnboardingRequest) -> Result<OnboardingResponse, String> {
+        let body =
+            serde_json::to_value(req).map_err(|e| format!("Bad onboarding request: {e}"))?;
+        let v = self.post_json("/api/onboarding/complete", &body, 90)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad onboarding payload: {e}"))
+    }
+
+    pub fn tokenize(&self, text: &str, lang: Option<&str>) -> Result<TokenizeResponse, String> {
+        let mut body = json!({ "text": text });
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            body["lang"] = json!(l);
+        }
+        let v = self.post_json("/api/tokenize", &body, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad tokenize payload: {e}"))
+    }
+
+    pub fn get_grammar_milestones(&self) -> Result<GrammarMilestonesResponse, String> {
+        let v = self.get_json("/api/grammar/milestones", 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad grammar milestones payload: {e}"))
+    }
+
+    pub fn update_grammar_milestone(
+        &self,
+        pattern_id: &str,
+        status: &str,
+        tier: &str,
+    ) -> Result<GrammarMilestone, String> {
+        let body = json!({
+            "pattern_id": pattern_id,
+            "status": status,
+            "tier": tier,
+        });
+        let v = self.post_json("/api/grammar/milestones", &body, 12)?;
+        if let Some(m) = v.get("milestone") {
+            serde_json::from_value(m.clone())
+                .map_err(|e| format!("Bad grammar milestone payload: {e}"))
+        } else {
+            serde_json::from_value(v).map_err(|e| format!("Bad grammar milestone payload: {e}"))
+        }
+    }
+
+    pub fn analyze_immersion(
+        &self,
+        text: &str,
+        lang: Option<&str>,
+    ) -> Result<ImmersionResponse, String> {
+        let mut body = json!({ "text": text });
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            body["lang"] = json!(l);
+        }
+        let v = self.post_json("/api/immersion/analyze", &body, 20)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad immersion payload: {e}"))
+    }
+
+    pub fn import_vocab_csv(&self, csv_text: &str) -> Result<ImportVocabResponse, String> {
+        let body = json!({ "csv": csv_text });
+        let v = self.post_json("/api/vocab/import", &body, 30)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad vocab import payload: {e}"))
+    }
+
+    pub fn export_vocab_csv(&self) -> Result<String, String> {
+        self.get_text("/api/vocab/export", 20)
     }
 }

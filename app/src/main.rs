@@ -33,19 +33,35 @@ use kotoba_client::helpers::{
     pron_from_report, session_detail_to_chat_items, teacher_from_value,
 };
 use kotoba_client::models::{
-    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, HvptQuizResponse,
-    LearnerProgress, LlmConfig, MinimalPair, Overlay, PackSummary, PackVocabItem, PairNote,
-    PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail,
-    SessionSummary, Settings, SpeechChatRequest, TabMode, TeacherMsg, TranslationGrade,
-    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
-    save_history, save_settings,
+    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, DailyPlan,
+    GrammarMilestone, HvptQuizResponse, ImmersionResponse, LearnerProgress, LlmConfig, MinimalPair,
+    OnboardingRequest, PackSummary, PackVocabItem, PairNote, PracticeSubMode, PronResult,
+    ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail, SessionSummary, Settings,
+    SpeechChatRequest, TabMode, TeacherMsg, TokenSpan, TranslationGrade, TranslationPrompt,
+    TtsConfig, VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
 };
+use kotoba_client::offline::OfflineSrsStore;
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
 use serde_json::{Value, json};
 
 actions!(kotoba, [Back]);
 
 pub(crate) const COMPOSER_H: f32 = 72.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Overlay {
+    Scenarios,
+    Sessions,
+    Progress,
+    Settings,
+    Onboarding,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LookupSource {
+    Chat(usize),
+    Reading,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RecordTarget {
@@ -86,10 +102,32 @@ pub struct Kotoba {
     pub(crate) sessions_error: Option<String>,
     pub(crate) items: Vec<ChatItem>,
     pub(crate) feedback_mode: String,
+    pub(crate) hands_free_mic: bool,
+    pub(crate) pending_voice_b64: Option<String>,
     pub(crate) debrief_pending: bool,
     pub(crate) pending: Option<&'static str>,
     pub(crate) input: Entity<TextInput>,
     pub(crate) auto_scroll: bool,
+
+    // Daily Plan & Onboarding
+    pub(crate) daily_plan: Option<DailyPlan>,
+    pub(crate) daily_plan_loading: bool,
+    pub(crate) onboarding_checked: bool,
+    pub(crate) onboarding_source: String,
+    pub(crate) onboarding_target: String,
+    pub(crate) onboarding_level: String,
+    pub(crate) onboarding_seed_starter: bool,
+    pub(crate) onboarding_catchup_input: Entity<TextInput>,
+    pub(crate) onboarding_pending: bool,
+    pub(crate) onboarding_error: Option<String>,
+
+    // Tap-any-word inline lookup
+    pub(crate) lookup_source: Option<LookupSource>,
+    pub(crate) lookup_tokens: Vec<TokenSpan>,
+    pub(crate) lookup_loading: bool,
+    pub(crate) lookup_error: Option<String>,
+    pub(crate) lookup_selected: Option<usize>,
+    pub(crate) lookup_added_words: Vec<String>,
 
     // Practice & Vocab states
     pub(crate) pron: PronunciationState,
@@ -102,6 +140,10 @@ pub struct Kotoba {
     pub(crate) hvpt_picked: Option<String>,
     pub(crate) reading: ReadingState,
     pub(crate) reading_custom_input: Entity<TextInput>,
+    pub(crate) immersion_result: Option<ImmersionResponse>,
+    pub(crate) immersion_source_text: String,
+    pub(crate) immersion_loading: bool,
+    pub(crate) immersion_error: Option<String>,
     pub(crate) translator: TranslatorState,
     pub(crate) vocab: VocabState,
     pub(crate) vocab_search_input: Entity<TextInput>,
@@ -114,11 +156,21 @@ pub struct Kotoba {
     pub(crate) cloze_loading: bool,
     pub(crate) cloze_error: Option<String>,
     pub(crate) cloze_revealed: bool,
+    pub(crate) offline_srs: OfflineSrsStore,
+    pub(crate) vocab_import_open: bool,
+    pub(crate) vocab_import_input: Entity<TextInput>,
+    pub(crate) vocab_import_pending: bool,
+    pub(crate) vocab_import_status: Option<String>,
+    pub(crate) vocab_export_pending: bool,
+    pub(crate) vocab_export_status: Option<String>,
 
     // Progress & Settings overlays
     pub(crate) progress: Option<LearnerProgress>,
     pub(crate) progress_loading: bool,
     pub(crate) progress_error: Option<String>,
+    pub(crate) grammar_milestones: Vec<GrammarMilestone>,
+    pub(crate) grammar_loading: bool,
+    pub(crate) grammar_error: Option<String>,
     pub(crate) catchup_input: Entity<TextInput>,
     pub(crate) catchup_pending: bool,
     pub(crate) catchup_error: Option<String>,
@@ -219,6 +271,22 @@ impl Kotoba {
                 cx,
             )
         });
+        let onboarding_catchup_input = cx.new(|cx| {
+            TextInput::new(
+                "Optional: paste study background for Catch Up with AI…",
+                &look,
+                2,
+                cx,
+            )
+        });
+        let vocab_import_input = cx.new(|cx| {
+            TextInput::new(
+                "Paste CSV/TSV lines: word,reading,meaning,example,level",
+                &look,
+                3,
+                cx,
+            )
+        });
 
         let sub_chat = cx.subscribe_in(&input, window, |this, _, _: &Submitted, window, cx| {
             this.submit_composer(window, cx);
@@ -251,6 +319,7 @@ impl Kotoba {
         subs.push(sub_pair_note);
         subs.push(sub_catchup);
 
+        let initial_level = settings.level.clone();
         let mut view = Self {
             look,
             font,
@@ -271,10 +340,28 @@ impl Kotoba {
             sessions_error: None,
             items: load_history(),
             feedback_mode: "coach".to_owned(),
+            hands_free_mic: true,
+            pending_voice_b64: None,
             debrief_pending: false,
             pending: None,
             input,
             auto_scroll: true,
+            daily_plan: None,
+            daily_plan_loading: false,
+            onboarding_checked: false,
+            onboarding_source: "en".to_owned(),
+            onboarding_target: "ja".to_owned(),
+            onboarding_level: initial_level,
+            onboarding_seed_starter: true,
+            onboarding_catchup_input,
+            onboarding_pending: false,
+            onboarding_error: None,
+            lookup_source: None,
+            lookup_tokens: Vec::new(),
+            lookup_loading: false,
+            lookup_error: None,
+            lookup_selected: None,
+            lookup_added_words: Vec::new(),
             pron: PronunciationState::default(),
             pron_custom_input,
             minimal_pairs: Vec::new(),
@@ -285,6 +372,10 @@ impl Kotoba {
             hvpt_picked: None,
             reading: ReadingState::default(),
             reading_custom_input,
+            immersion_result: None,
+            immersion_source_text: String::new(),
+            immersion_loading: false,
+            immersion_error: None,
             translator: TranslatorState::default(),
             vocab: VocabState::default(),
             vocab_search_input,
@@ -297,9 +388,19 @@ impl Kotoba {
             cloze_loading: false,
             cloze_error: None,
             cloze_revealed: false,
+            offline_srs: OfflineSrsStore::open_default(),
+            vocab_import_open: false,
+            vocab_import_input,
+            vocab_import_pending: false,
+            vocab_import_status: None,
+            vocab_export_pending: false,
+            vocab_export_status: None,
             progress: None,
             progress_loading: false,
             progress_error: None,
+            grammar_milestones: Vec::new(),
+            grammar_loading: false,
+            grammar_error: None,
             catchup_input,
             catchup_pending: false,
             catchup_error: None,
@@ -346,6 +447,7 @@ impl Kotoba {
         view.refresh_sessions(cx);
         view.refresh_vocab(cx);
         view.refresh_minimal_pairs(cx);
+        view.refresh_daily_plan(cx);
         if let Ok(tab_env) = std::env::var("KOTOBA_INITIAL_TAB") {
             match tab_env.trim().to_ascii_lowercase().as_str() {
                 "practice" => {
@@ -365,12 +467,14 @@ impl Kotoba {
                     view.overlay = Some(Overlay::Progress);
                     view.refresh_progress(cx);
                     view.refresh_pair_notes(cx);
+                    view.refresh_grammar_milestones(cx);
                 }
                 "settings" => {
                     view.overlay = Some(Overlay::Settings);
                     view.refresh_llm_config(cx);
                 }
                 "sessions" => view.overlay = Some(Overlay::Sessions),
+                "onboarding" => view.overlay = Some(Overlay::Onboarding),
                 _ => {}
             }
         }
@@ -413,6 +517,8 @@ impl Kotoba {
                     view.tts_key_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     view.pair_note_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     view.catchup_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.onboarding_catchup_input.update(cx, |i, cx| i.restyle(look_ref, cx));
+                    view.vocab_import_input.update(cx, |i, cx| i.restyle(look_ref, cx));
                     cx.notify();
                 })
                 .is_err()
@@ -496,7 +602,7 @@ impl Kotoba {
         Ok(())
     }
 
-    pub(crate) fn play_tts_text(&mut self, text: String, speed: f32, language: &'static str, cx: &mut Context<Self>) {
+    pub(crate) fn play_tts_text(&mut self, text: String, speed: f32, language: &str, cx: &mut Context<Self>) {
         if self.tts_pending || text.trim().is_empty() {
             return;
         }
@@ -1573,7 +1679,15 @@ impl Kotoba {
                 Ok(bytes) => {
                     let b64 = encode_b64(&bytes);
                     match target {
-                        RecordTarget::Chat => this.send_voice_chat(b64, cx),
+                        RecordTarget::Chat => {
+                            if this.hands_free_mic {
+                                this.pending_voice_b64 = None;
+                                this.send_voice_chat(b64, cx);
+                            } else {
+                                this.pending_voice_b64 = Some(b64);
+                                cx.notify();
+                            }
+                        }
                         RecordTarget::Pronunciation => this.send_pronounce(b64, cx),
                         RecordTarget::Reading => this.send_reading_eval(b64, cx),
                         RecordTarget::Translator => this.send_translate_eval(b64, cx),
@@ -1582,6 +1696,12 @@ impl Kotoba {
             });
         })
         .detach();
+    }
+
+    pub(crate) fn send_pending_voice(&mut self, cx: &mut Context<Self>) {
+        if let Some(b64) = self.pending_voice_b64.take() {
+            self.send_voice_chat(b64, cx);
+        }
     }
 
     fn send_voice_chat(&mut self, audio_b64: String, cx: &mut Context<Self>) {
@@ -1906,23 +2026,63 @@ impl Kotoba {
 
     // --------------------------------------------------- vocab networking
 
+    pub(crate) fn flush_offline_srs(&mut self, cx: &mut Context<Self>) {
+        if self.offline_srs.pending_count() == 0 {
+            return;
+        }
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let flushed = cx
+                .background_spawn(async move {
+                    let mut store = OfflineSrsStore::open_default();
+                    store.flush_to_server(&client)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.offline_srs = OfflineSrsStore::open_default();
+                if flushed > 0 {
+                    this.vocab_export_status = Some(format!("Synced {flushed} offline review(s)."));
+                    this.refresh_vocab(cx);
+                    this.refresh_daily_plan(cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(crate) fn refresh_vocab(&mut self, cx: &mut Context<Self>) {
         self.vocab.loading = true;
         self.vocab.error = None;
         self.vocab.search_query = self.vocab_search_input.read(cx).text().trim().to_owned();
         cx.notify();
         let client = self.client();
-        let mut path = format!("/api/vocab?limit=100&status={}", self.vocab.filter_status);
-        if !self.vocab.search_query.is_empty() {
-            let q = self.vocab.search_query.replace(' ', "%20");
+        let filter_status = self.vocab.filter_status.clone();
+        let search_query = self.vocab.search_query.clone();
+        let mut path = format!("/api/vocab?limit=100&status={filter_status}");
+        if !search_query.is_empty() {
+            let q = search_query.replace(' ', "%20");
             path.push_str(&format!("&q={q}"));
         }
         cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(async move { client.get_json(&path, 15) })
+            let (flushed, result) = cx
+                .background_spawn(async move {
+                    let mut store = OfflineSrsStore::open_default();
+                    let flushed = if store.pending_count() > 0 {
+                        store.flush_to_server(&client)
+                    } else {
+                        0
+                    };
+                    let res = client.get_json(&path, 15);
+                    (flushed, res)
+                })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.vocab.loading = false;
+                this.offline_srs = OfflineSrsStore::open_default();
+                if flushed > 0 {
+                    this.vocab_export_status = Some(format!("Synced {flushed} offline review(s)."));
+                }
                 match result {
                     Ok(v) => {
                         this.vocab.cards = v
@@ -1935,8 +2095,19 @@ impl Kotoba {
                                 this.vocab.counts = counts;
                             }
                         }
+                        if filter_status == "all" && search_query.is_empty() && !this.vocab.cards.is_empty() {
+                            let _ = this.offline_srs.cache_cards(&this.vocab.cards);
+                        }
                     }
-                    Err(e) => this.vocab.error = Some(e),
+                    Err(e) => {
+                        let cached = this.offline_srs.load_cached_cards();
+                        if !cached.is_empty() {
+                            this.vocab.cards = cached;
+                            this.vocab.error = Some(format!("Offline — showing cached deck ({e})"));
+                        } else {
+                            this.vocab.error = Some(e);
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -1971,10 +2142,19 @@ impl Kotoba {
                             this.vocab.review_mode = false;
                             this.vocab.error = Some("No cards due right now! Great work.".into());
                         } else {
+                            let _ = this.offline_srs.cache_cards(&due);
                             this.vocab.start_review(due);
                         }
                     }
-                    Err(e) => this.vocab.error = Some(e),
+                    Err(e) => {
+                        let cached = this.offline_srs.load_cached_cards();
+                        if !cached.is_empty() {
+                            this.vocab.start_review(cached);
+                            this.vocab.error = Some("Offline review — grades will sync when reconnected.".into());
+                        } else {
+                            this.vocab.error = Some(e);
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -1987,7 +2167,12 @@ impl Kotoba {
             return;
         };
         let client = self.client();
-        let payload = json!({"word": card.word, "grade": grade});
+        let card_key = if !card.word.is_empty() {
+            card.word.clone()
+        } else {
+            card.id.clone()
+        };
+        let payload = json!({"word": card_key, "grade": grade});
         self.vocab.advance_review();
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -2003,7 +2188,379 @@ impl Kotoba {
                             }
                         }
                     }
+                    Err(_) => {
+                        let _ = this.offline_srs.queue_review_key(&card_key, grade);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn import_vocab_csv_from_input(&mut self, cx: &mut Context<Self>) {
+        if self.vocab_import_pending {
+            return;
+        }
+        let csv_text = self.vocab_import_input.read(cx).text().trim().to_owned();
+        if csv_text.is_empty() {
+            return;
+        }
+        self.vocab_import_pending = true;
+        self.vocab_import_status = None;
+        self.vocab.error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.import_vocab_csv(&csv_text) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.vocab_import_pending = false;
+                match result {
+                    Ok(resp) => {
+                        this.vocab_import_status = Some(format!(
+                            "Imported {} · Skipped {} · Total {}",
+                            resp.imported, resp.skipped, resp.total
+                        ));
+                        this.vocab_import_input.update(cx, |f, cx| f.clear(cx));
+                        this.refresh_vocab(cx);
+                        this.refresh_daily_plan(cx);
+                    }
                     Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn export_vocab_csv_to_file(&mut self, cx: &mut Context<Self>) {
+        if self.vocab_export_pending {
+            return;
+        }
+        self.vocab_export_pending = true;
+        self.vocab_export_status = None;
+        self.vocab.error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let csv = client.export_vocab_csv()?;
+                    let base = std::env::var_os("XDG_DATA_HOME")
+                        .map(std::path::PathBuf::from)
+                        .or_else(|| {
+                            std::env::var_os("HOME")
+                                .map(|h| std::path::PathBuf::from(h).join(".local/share"))
+                        })
+                        .unwrap_or_else(|| std::path::PathBuf::from("."));
+                    let dir = base.join("kotoba");
+                    std::fs::create_dir_all(&dir)
+                        .map_err(|e| format!("Could not create export folder: {e}"))?;
+                    let out_path = dir.join("vocab-export.csv");
+                    std::fs::write(&out_path, csv.as_bytes())
+                        .map_err(|e| format!("Could not write CSV export: {e}"))?;
+                    Ok::<String, String>(out_path.display().to_string())
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.vocab_export_pending = false;
+                match result {
+                    Ok(path_str) => {
+                        this.vocab_export_status = Some(format!("Exported CSV to {path_str}"));
+                    }
+                    Err(e) => this.vocab.error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- daily plan & onboarding
+
+    pub(crate) fn refresh_daily_plan(&mut self, cx: &mut Context<Self>) {
+        self.daily_plan_loading = true;
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_daily_plan() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.daily_plan_loading = false;
+                if let Ok(plan) = result {
+                    let should_onboard = !plan.onboarding_completed && !this.onboarding_checked;
+                    this.daily_plan = Some(plan);
+                    if should_onboard {
+                        this.onboarding_checked = true;
+                        if this.overlay.is_none() {
+                            this.onboarding_source = this.source_lang.clone();
+                            this.onboarding_target = this.target_lang.clone();
+                            this.onboarding_level = this.settings.level.clone();
+                            this.overlay = Some(Overlay::Onboarding);
+                        }
+                    } else {
+                        this.onboarding_checked = true;
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn open_onboarding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.cancel_recording();
+        self.onboarding_source = self.source_lang.clone();
+        self.onboarding_target = self.target_lang.clone();
+        self.onboarding_level = self.settings.level.clone();
+        self.onboarding_error = None;
+        self.overlay = Some(Overlay::Onboarding);
+        self.sheet_scroll = ScrollHandle::new();
+        if self.packs.is_empty() {
+            self.refresh_packs(cx);
+        }
+        window.focus(&self.focus_handle, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn complete_onboarding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.onboarding_pending {
+            return;
+        }
+        self.onboarding_pending = true;
+        self.onboarding_error = None;
+        cx.notify();
+        let catchup_raw = self.onboarding_catchup_input.read(cx).text().trim().to_owned();
+        let req = OnboardingRequest {
+            source_lang: self.onboarding_source.clone(),
+            target_lang: self.onboarding_target.clone(),
+            level: self.onboarding_level.clone(),
+            catchup_text: if catchup_raw.is_empty() {
+                None
+            } else {
+                Some(catchup_raw)
+            },
+            seed_starter: self.onboarding_seed_starter,
+        };
+        let client = self.client();
+        window.focus(&self.focus_handle, cx);
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.complete_onboarding(&req) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.onboarding_pending = false;
+                match result {
+                    Ok(resp) => {
+                        if !resp.source_lang.is_empty() {
+                            this.source_lang = resp.source_lang;
+                        } else {
+                            this.source_lang = this.onboarding_source.clone();
+                        }
+                        if !resp.target_lang.is_empty() {
+                            this.target_lang = resp.target_lang;
+                        } else {
+                            this.target_lang = this.onboarding_target.clone();
+                        }
+                        if !resp.level.is_empty() {
+                            this.settings.level = resp.level.clone();
+                            this.scenario_level = resp.level;
+                        } else {
+                            this.settings.level = this.onboarding_level.clone();
+                            this.scenario_level = this.onboarding_level.clone();
+                        }
+                        let _ = save_settings(&this.settings);
+                        this.onboarding_catchup_input.update(cx, |f, cx| f.clear(cx));
+                        this.overlay = None;
+                        this.refresh_packs(cx);
+                        this.refresh_scenarios(cx);
+                        this.refresh_sessions(cx);
+                        this.refresh_vocab(cx);
+                        this.refresh_progress(cx);
+                        this.refresh_daily_plan(cx);
+                    }
+                    Err(e) => this.onboarding_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- tap-any-word lookup
+
+    pub(crate) fn lookup_words(&mut self, source: LookupSource, text: String, cx: &mut Context<Self>) {
+        if self.lookup_source == Some(source) && !self.lookup_loading {
+            self.lookup_source = None;
+            self.lookup_selected = None;
+            cx.notify();
+            return;
+        }
+        if text.trim().is_empty() {
+            return;
+        }
+        self.lookup_source = Some(source);
+        self.lookup_loading = true;
+        self.lookup_error = None;
+        self.lookup_tokens.clear();
+        self.lookup_selected = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.tokenize(&text, Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.lookup_loading = false;
+                match result {
+                    Ok(resp) => {
+                        this.lookup_tokens = resp.tokens;
+                    }
+                    Err(e) => this.lookup_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn add_token_to_deck(&mut self, tok: TokenSpan, cx: &mut Context<Self>) {
+        let word = if !tok.lemma.is_empty() {
+            tok.lemma.clone()
+        } else {
+            tok.surface.clone()
+        };
+        if word.trim().is_empty() {
+            return;
+        }
+        let client = self.client();
+        let mark = word.clone();
+        let surface_mark = tok.surface.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.add_vocab(
+                        &word,
+                        &tok.reading,
+                        &tok.meaning,
+                        "",
+                        if tok.tier.is_empty() { None } else { Some(tok.tier.as_str()) },
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(_) => {
+                        if !this.lookup_added_words.contains(&mark) {
+                            this.lookup_added_words.push(mark);
+                        }
+                        if !this.lookup_added_words.contains(&surface_mark) {
+                            this.lookup_added_words.push(surface_mark.clone());
+                        }
+                        for t in &mut this.lookup_tokens {
+                            if t.surface == surface_mark {
+                                t.in_deck = true;
+                            }
+                        }
+                        this.refresh_vocab(cx);
+                    }
+                    Err(e) => this.lookup_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- grammar milestones
+
+    pub(crate) fn refresh_grammar_milestones(&mut self, cx: &mut Context<Self>) {
+        self.grammar_loading = true;
+        self.grammar_error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_grammar_milestones() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.grammar_loading = false;
+                match result {
+                    Ok(resp) => this.grammar_milestones = resp.milestones,
+                    Err(e) => this.grammar_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn cycle_grammar_milestone(
+        &mut self,
+        pattern_id: String,
+        current_status: String,
+        tier: String,
+        cx: &mut Context<Self>,
+    ) {
+        let next_status = match current_status.as_str() {
+            "unseen" => "practicing",
+            "practicing" => "mastered",
+            _ => "unseen",
+        }
+        .to_owned();
+        let client = self.client();
+        let pid = pattern_id.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.update_grammar_milestone(&pid, &next_status, &tier)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(updated) => {
+                        if let Some(slot) = this
+                            .grammar_milestones
+                            .iter_mut()
+                            .find(|m| m.pattern_id == pattern_id)
+                        {
+                            *slot = updated;
+                        } else {
+                            this.refresh_grammar_milestones(cx);
+                        }
+                    }
+                    Err(e) => this.grammar_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- immersion analysis
+
+    pub(crate) fn analyze_immersion_text(&mut self, text: String, cx: &mut Context<Self>) {
+        if self.immersion_loading || text.trim().is_empty() {
+            return;
+        }
+        self.immersion_loading = true;
+        self.immersion_error = None;
+        self.immersion_source_text = text.clone();
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.analyze_immersion(&text, Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.immersion_loading = false;
+                match result {
+                    Ok(resp) => this.immersion_result = Some(resp),
+                    Err(e) => this.immersion_error = Some(e),
                 }
                 cx.notify();
             });
@@ -2435,6 +2992,7 @@ impl Kotoba {
                     this.sheet_scroll = ScrollHandle::new();
                     this.refresh_progress(cx);
                     this.refresh_pair_notes(cx);
+                    this.refresh_grammar_milestones(cx);
                     window.focus(&this.focus_handle, cx);
                     cx.notify();
                 },
@@ -2544,6 +3102,224 @@ impl Kotoba {
                     .child(scenarios_btn)
                     .child(level_pill),
             )
+    }
+
+    // --------------------------------------------------- word lookup panel
+
+    pub(crate) fn render_word_lookup_panel(&self, id_prefix: &'static str, cx: &mut Context<Self>) -> Div {
+        let mut panel = div()
+            .w_full()
+            .mt(px(4.))
+            .p(px(10.))
+            .rounded(px(12.))
+            .bg(color(self.look.palette.foreground, 0.05))
+            .flex()
+            .flex_col()
+            .gap(px(8.));
+
+        panel = panel.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(6.))
+                .flex_wrap()
+                .child(
+                    div()
+                        .text_size(px(11.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.secondary())
+                        .child("TAP ANY WORD TO LOOK UP"),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(self.good_color())
+                                .child("● Known"),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(self.warn_color())
+                                .child("● In deck"),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(self.accent_text())
+                                .child("● New"),
+                        ),
+                ),
+        );
+
+        if self.lookup_loading {
+            return panel.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.secondary())
+                    .child("Tokenizing…"),
+            );
+        }
+        if let Some(err) = &self.lookup_error {
+            return panel.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.error_color())
+                    .child(err.clone()),
+            );
+        }
+        if self.lookup_tokens.is_empty() {
+            return panel.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.secondary())
+                    .child("No tokens found."),
+            );
+        }
+
+        let mut chips_row = div().flex().items_center().gap(px(5.)).flex_wrap();
+        for (i, tok) in self.lookup_tokens.iter().enumerate() {
+            if tok.is_punct {
+                chips_row = chips_row.child(
+                    div()
+                        .text_size(px(13.5))
+                        .text_color(self.secondary())
+                        .child(tok.surface.clone()),
+                );
+                continue;
+            }
+            let in_deck = tok.in_deck
+                || self.lookup_added_words.contains(&tok.surface)
+                || (!tok.lemma.is_empty() && self.lookup_added_words.contains(&tok.lemma));
+            let (bg, fg) = if tok.known {
+                (self.good_color().opacity(0.16), self.good_color())
+            } else if in_deck {
+                (self.warn_color().opacity(0.18), self.warn_color())
+            } else {
+                (color(self.look.accent, 0.16), self.accent_text())
+            };
+            let selected = self.lookup_selected == Some(i);
+            let mut chip_btn = div()
+                .id((id_prefix, i))
+                .px(px(8.))
+                .py(px(4.))
+                .rounded(px(9.))
+                .bg(bg)
+                .text_size(px(14.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(fg)
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
+                    this.lookup_selected = if this.lookup_selected == Some(i) {
+                        None
+                    } else {
+                        Some(i)
+                    };
+                    cx.notify();
+                }))
+                .child(tok.surface.clone());
+            if selected {
+                chip_btn = chip_btn.border(px(1.5)).border_color(fg);
+            }
+            chips_row = chips_row.child(chip_btn);
+        }
+        panel = panel.child(chips_row);
+
+        if let Some(sel_idx) = self.lookup_selected {
+            if let Some(tok) = self.lookup_tokens.get(sel_idx) {
+                let in_deck = tok.in_deck
+                    || self.lookup_added_words.contains(&tok.surface)
+                    || (!tok.lemma.is_empty() && self.lookup_added_words.contains(&tok.lemma));
+                let hear_text = tok.surface.clone();
+                let tok_for_add = tok.clone();
+                let mut pop = div()
+                    .w_full()
+                    .p(px(10.))
+                    .rounded(px(11.))
+                    .bg(control_fill(&self.look))
+                    .flex()
+                    .flex_col()
+                    .gap(px(5.));
+
+                let mut head = div().flex().items_baseline().gap(px(7.)).flex_wrap().child(
+                    div()
+                        .text_size(px(17.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(self.ink())
+                        .child(tok.surface.clone()),
+                );
+                if !tok.reading.is_empty() && tok.reading != tok.surface {
+                    head = head.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(self.secondary())
+                            .child(tok.reading.clone()),
+                    );
+                }
+                if !tok.ipa.is_empty() {
+                    head = head.child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(self.secondary())
+                            .child(format!("/{}/", tok.ipa)),
+                    );
+                }
+                if !tok.pos.is_empty() {
+                    head = head.child(chip(&self.look).child(tok.pos.clone()));
+                }
+                if !tok.tier.is_empty() {
+                    head = head.child(chip(&self.look).child(tok.tier.clone()));
+                }
+                pop = pop.child(head);
+
+                if !tok.meaning.is_empty() {
+                    pop = pop.child(
+                        div()
+                            .text_size(px(13.5))
+                            .line_height(relative(1.35))
+                            .text_color(self.ink())
+                            .child(tok.meaning.clone()),
+                    );
+                }
+
+                pop = pop.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .pt(px(2.))
+                        .child(self.pill_button(
+                            (id_prefix, 10_000 + sel_idx),
+                            "Hear",
+                            false,
+                            cx,
+                            move |this, _, cx| {
+                                let lang = this.target_lang.clone();
+                                this.play_tts_text(hear_text.clone(), 0.88, &lang, cx);
+                            },
+                        ))
+                        .child(self.pill_button(
+                            (id_prefix, 20_000 + sel_idx),
+                            if in_deck { "In Deck" } else { "+ Deck" },
+                            !in_deck,
+                            cx,
+                            move |this, _, cx| {
+                                if !in_deck {
+                                    this.add_token_to_deck(tok_for_add.clone(), cx);
+                                }
+                            },
+                        )),
+                );
+                panel = panel.child(pop);
+            }
+        }
+
+        panel
     }
 
     // --------------------------------------------------- chat rendering
@@ -2698,38 +3474,93 @@ impl Kotoba {
         let audio = msg.audio_wav_b64.clone();
         let can_hear = !audio.is_empty() || (reply_is_jp && !msg.reply.trim().is_empty());
         let can_practice = reply_is_jp && msg.reply.chars().count() <= 80;
+        let can_lookup = !msg.reply.trim().is_empty();
         let reply = msg.reply.clone();
         let reading = msg.reading.clone();
         let romaji = msg.romaji.clone();
         let mut actions_row = div().flex().items_center().gap(px(6.)).pt(px(2.)).flex_wrap();
         if can_hear {
             let reply_for_tts = reply.clone();
+            let reply_for_slow = reply.clone();
+            actions_row = actions_row
+                .child(
+                    div()
+                        .id(("kotoba-replay", idx))
+                        .h(px(36.))
+                        .px(px(11.))
+                        .rounded_full()
+                        .flex()
+                        .items_center()
+                        .gap(px(5.))
+                        .bg(control_fill(&self.look))
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(self.accent_text())
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
+                            if !audio.is_empty() {
+                                if let Err(e) = this.play_b64(&audio) {
+                                    this.items.push(ChatItem::Error(e));
+                                }
+                                cx.notify();
+                            } else {
+                                let lang = this.target_lang.clone();
+                                this.play_tts_text(reply_for_tts.clone(), 1.0, &lang, cx);
+                            }
+                        }))
+                        .child(icon(Icon::Speaker, px(15.), self.accent_text()))
+                        .child("Hear"),
+                )
+                .child(
+                    div()
+                        .id(("kotoba-replay-slow", idx))
+                        .h(px(36.))
+                        .px(px(10.))
+                        .rounded_full()
+                        .flex()
+                        .items_center()
+                        .gap(px(4.))
+                        .bg(control_fill(&self.look))
+                        .text_size(px(12.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(self.secondary())
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
+                            let lang = this.target_lang.clone();
+                            this.play_tts_text(reply_for_slow.clone(), 0.75, &lang, cx);
+                        }))
+                        .child("0.75×"),
+                );
+        }
+        if can_lookup {
+            let reply_for_lookup = reply.clone();
+            let active_lookup = self.lookup_source == Some(LookupSource::Chat(idx));
             actions_row = actions_row.child(
                 div()
-                    .id(("kotoba-replay", idx))
+                    .id(("kotoba-lookup", idx))
                     .h(px(36.))
-                    .px(px(11.))
+                    .px(px(10.))
                     .rounded_full()
                     .flex()
                     .items_center()
-                    .gap(px(5.))
-                    .bg(control_fill(&self.look))
-                    .text_size(px(12.5))
+                    .gap(px(4.))
+                    .bg(if active_lookup {
+                        color(self.look.accent, 0.2)
+                    } else {
+                        control_fill(&self.look)
+                    })
+                    .text_size(px(12.))
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(self.accent_text())
+                    .text_color(if active_lookup {
+                        self.accent_text()
+                    } else {
+                        self.ink()
+                    })
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
-                        if !audio.is_empty() {
-                            if let Err(e) = this.play_b64(&audio) {
-                                this.items.push(ChatItem::Error(e));
-                            }
-                            cx.notify();
-                        } else {
-                            this.play_tts_text(reply_for_tts.clone(), 0.90, "ja", cx);
-                        }
+                        this.lookup_words(LookupSource::Chat(idx), reply_for_lookup.clone(), cx);
                     }))
-                    .child(icon(Icon::Speaker, px(15.), self.accent_text()))
-                    .child("Hear it"),
+                    .child("Lookup Words"),
             );
         }
         if can_practice {
@@ -2754,8 +3585,11 @@ impl Kotoba {
                     .child("Practice speaking"),
             );
         }
-        if can_hear || can_practice {
+        if can_hear || can_practice || can_lookup {
             card = card.child(actions_row);
+        }
+        if self.lookup_source == Some(LookupSource::Chat(idx)) {
+            card = card.child(self.render_word_lookup_panel("chat-tok", cx));
         }
         div().w_full().flex().justify_start().child(card)
     }
@@ -2921,8 +3755,153 @@ impl Kotoba {
         div().w_full().flex().justify_start().child(card)
     }
 
+    fn render_daily_session_card(&self, max_w: f32, cx: &mut Context<Self>) -> Option<Div> {
+        let plan = self.daily_plan.as_ref()?;
+        let mins = if plan.estimated_minutes > 0 {
+            plan.estimated_minutes
+        } else {
+            10
+        };
+        let streak_badge = format!(
+            "🔥 {} day streak · {}m today",
+            plan.streak.streak_days, plan.streak.today_minutes
+        );
+        let due_count = plan.due_vocab_count;
+        let weak_spot = plan.top_weak_spot.clone();
+        let suggested_scenario = plan.suggested_scenario.clone();
+
+        let mut card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(14.))
+            .flex()
+            .flex_col()
+            .gap(px(9.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .flex_wrap()
+                    .child(
+                        div()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(self.accent_text())
+                            .child(format!("TODAY'S {mins}-MIN SESSION")),
+                    )
+                    .child(
+                        chip(&self.look)
+                            .bg(color(self.look.accent, 0.16))
+                            .text_color(self.accent_text())
+                            .child(streak_badge),
+                    ),
+            );
+
+        let mut meta_row = div()
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .flex_wrap()
+            .child(self.stat_chip(format!("{due_count} due FSRS reviews")));
+        if let Some(ws) = &weak_spot {
+            meta_row = meta_row.child(
+                chip(&self.look)
+                    .bg(self.warn_color().opacity(0.16))
+                    .text_color(self.warn_color())
+                    .child(format!("Weak spot: {}", ws.pattern.replace('_', " "))),
+            );
+        }
+        if let Some(gm) = &plan.suggested_grammar {
+            if !gm.title.is_empty() {
+                meta_row = meta_row.child(self.stat_chip(format!("Grammar: {}", gm.title)));
+            }
+        }
+        card = card.child(meta_row);
+
+        let ws_for_btn = weak_spot.clone();
+        let sc_for_btn = suggested_scenario.clone();
+        let roleplay_label = suggested_scenario
+            .as_ref()
+            .map(|s| {
+                if !s.en.is_empty() {
+                    format!("Quick Roleplay: {}", s.en)
+                } else {
+                    "Quick Roleplay".to_owned()
+                }
+            })
+            .unwrap_or_else(|| "Quick Roleplay".to_owned());
+
+        card = card.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .flex_wrap()
+                .child(self.pill_button(
+                    "kotoba-daily-review",
+                    if due_count > 0 {
+                        format!("Review Due ({due_count})")
+                    } else {
+                        "Review Due".to_owned()
+                    },
+                    due_count > 0,
+                    cx,
+                    |this, window, cx| {
+                        this.open_vocab(window, cx);
+                        this.start_vocab_review_from_server(cx);
+                    },
+                ))
+                .child(self.pill_button(
+                    "kotoba-daily-drill",
+                    "Drill Weak Spot",
+                    false,
+                    cx,
+                    move |this, window, cx| {
+                        if let Some(ws) = &ws_for_btn {
+                            this.pron.focus_hint = if !ws.note.is_empty() {
+                                ws.note.clone()
+                            } else {
+                                ws.pattern.replace('_', " ")
+                            };
+                            if !ws.last_example.is_empty() {
+                                this.pron.set_target(
+                                    ws.last_example.clone(),
+                                    String::new(),
+                                    String::new(),
+                                );
+                            }
+                        }
+                        this.open_practice(PracticeSubMode::Pronunciation, window, cx);
+                        this.start_hvpt_quiz(cx);
+                    },
+                ))
+                .child(self.pill_button(
+                    "kotoba-daily-roleplay",
+                    roleplay_label,
+                    false,
+                    cx,
+                    move |this, window, cx| {
+                        if let Some(sc) = sc_for_btn.clone() {
+                            this.choose_scenario(sc, window, cx);
+                        } else {
+                            this.overlay = Some(Overlay::Scenarios);
+                            window.focus(&this.focus_handle, cx);
+                            cx.notify();
+                        }
+                    },
+                )),
+        );
+
+        Some(card)
+    }
+
     fn render_chat_empty_welcome(&self, max_w: f32, cx: &mut Context<Self>) -> Div {
-        let mut col = div().w_full().flex().flex_col().items_center().gap(px(12.)).pt(px(14.));
+        let mut col = div().w_full().flex().flex_col().items_center().gap(px(12.)).pt(px(8.));
+        if let Some(session_card) = self.render_daily_session_card(max_w, cx) {
+            col = col.child(session_card);
+        }
         col = col.child(
             div()
                 .w_full()
@@ -3039,6 +4018,27 @@ impl Kotoba {
                         cx,
                         |this, _, cx| {
                             this.feedback_mode = "flow".to_owned();
+                            cx.notify();
+                        },
+                    ))
+                    .child(self.pill_button(
+                        "kotoba-chat-autoplay",
+                        if self.settings.autoplay { "Auto-play" } else { "Muted" },
+                        self.settings.autoplay,
+                        cx,
+                        |this, _, cx| {
+                            this.settings.autoplay = !this.settings.autoplay;
+                            let _ = save_settings(&this.settings);
+                            cx.notify();
+                        },
+                    ))
+                    .child(self.pill_button(
+                        "kotoba-chat-handsfree",
+                        if self.hands_free_mic { "Auto-send" } else { "Manual mic" },
+                        self.hands_free_mic,
+                        cx,
+                        |this, _, cx| {
+                            this.hands_free_mic = !this.hands_free_mic;
                             cx.notify();
                         },
                     )),
@@ -3181,6 +4181,48 @@ impl Kotoba {
             ))
     }
 
+    fn pending_voice_banner(&self, cx: &mut Context<Self>) -> Div {
+        div()
+            .absolute()
+            .left(px(0.))
+            .right(px(0.))
+            .bottom(px(GESTURE_INSET + INSET + COMPOSER_H + 8.0))
+            .flex()
+            .justify_center()
+            .child(
+                glass_group(&self.look)
+                    .px(px(10.))
+                    .py(px(6.))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(12.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(self.ink())
+                            .child("Voice clip ready"),
+                    )
+                    .child(self.pill_button(
+                        "kotoba-voice-send-now",
+                        "Send",
+                        true,
+                        cx,
+                        |this, _, cx| this.send_pending_voice(cx),
+                    ))
+                    .child(self.pill_button(
+                        "kotoba-voice-discard",
+                        "Discard",
+                        false,
+                        cx,
+                        |this, _, cx| {
+                            this.pending_voice_b64 = None;
+                            cx.notify();
+                        },
+                    )),
+            )
+    }
+
     fn listening_banner(&self) -> Div {
         div()
             .absolute()
@@ -3249,6 +4291,8 @@ impl Render for Kotoba {
             root = root.child(self.composer(cx));
             if self.recording.is_some() && self.record_target == Some(RecordTarget::Chat) {
                 root = root.child(self.listening_banner());
+            } else if self.pending_voice_b64.is_some() {
+                root = root.child(self.pending_voice_banner(cx));
             }
         }
         if let Some(sheet) = self.scenario_sheet(vw, vh, cx) {
@@ -3261,6 +4305,9 @@ impl Render for Kotoba {
             root = root.child(sheet);
         }
         if let Some(sheet) = self.settings_sheet(vw, vh, cx) {
+            root = root.child(sheet);
+        }
+        if let Some(sheet) = self.onboarding_sheet(vw, vh, cx) {
             root = root.child(sheet);
         }
         root
