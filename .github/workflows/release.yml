@@ -244,6 +244,57 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Generate checksums and GPG-sign release artifacts
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.PULSAR_GPG_SIGNING_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.PULSAR_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          (
+            cd release-assets
+            sha256sum * > SHA256SUMS.txt
+          )
+
+          if [ -z "${GPG_SIGNING_KEY}" ]; then
+            echo "::warning::PULSAR_GPG_SIGNING_KEY is not set; skipping GPG signing."
+            exit 0
+          fi
+
+          export GNUPGHOME="$(mktemp -d)"
+          chmod 700 "$GNUPGHOME"
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+
+          KEY_FILE="$GNUPGHOME/signing.key"
+          if printf '%s' "$GPG_SIGNING_KEY" | grep -q "BEGIN PGP"; then
+            printf '%s\n' "$GPG_SIGNING_KEY" > "$KEY_FILE"
+          else
+            printf '%s' "$GPG_SIGNING_KEY" | base64 -d > "$KEY_FILE"
+          fi
+          chmod 600 "$KEY_FILE"
+
+          GPG_OPTS=(--batch --yes --pinentry-mode loopback)
+          if [ -n "${GPG_PASSPHRASE}" ]; then
+            PASS_FILE="$GNUPGHOME/passphrase"
+            printf '%s' "$GPG_PASSPHRASE" > "$PASS_FILE"
+            chmod 600 "$PASS_FILE"
+            GPG_OPTS+=(--passphrase-file "$PASS_FILE")
+          fi
+
+          gpg "${GPG_OPTS[@]}" --import "$KEY_FILE"
+          FPR="$(gpg --list-secret-keys --with-colons | awk -F: '$1=="fpr"{print $10; exit}')"
+          if [ -z "$FPR" ]; then
+            echo "Error: Failed to locate imported GPG secret key fingerprint." >&2
+            exit 1
+          fi
+          echo "Signing release artifacts with GPG key $FPR"
+
+          for f in release-assets/*; do
+            [ -f "$f" ] || continue
+            gpg "${GPG_OPTS[@]}" --local-user "$FPR" --armor --detach-sign --output "${f}.asc" "$f"
+            gpg --batch --verify "${f}.asc" "$f"
+          done
+          ls -la release-assets/
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
