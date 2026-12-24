@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import threading
 import uuid
@@ -221,6 +222,64 @@ class KotobaDB:
                     UNIQUE(pair, pattern_id)
                 );
                 CREATE INDEX IF NOT EXISTS idx_grammar_progress_pair ON grammar_progress(pair, pattern_id);
+
+                CREATE TABLE IF NOT EXISTS phoneme_stats (
+                    lang TEXT NOT NULL,
+                    phoneme TEXT NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    errors INTEGER NOT NULL DEFAULT 0,
+                    confidence_sum REAL NOT NULL DEFAULT 0.0,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (lang, phoneme)
+                );
+
+                CREATE TABLE IF NOT EXISTS immersion_library (
+                    id TEXT PRIMARY KEY,
+                    lang TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    source_type TEXT NOT NULL DEFAULT 'article',
+                    text TEXT NOT NULL,
+                    known_pct REAL NOT NULL DEFAULT 0.0,
+                    word_count INTEGER NOT NULL DEFAULT 0,
+                    read_progress REAL NOT NULL DEFAULT 0.0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_immersion_library_lang ON immersion_library(lang, updated_at);
+
+                CREATE TABLE IF NOT EXISTS mistake_notebook (
+                    id TEXT PRIMARY KEY,
+                    lang TEXT NOT NULL,
+                    session_id TEXT NOT NULL DEFAULT '',
+                    user_said TEXT NOT NULL,
+                    natural_phrasing TEXT NOT NULL,
+                    explanation TEXT NOT NULL DEFAULT '',
+                    category TEXT NOT NULL DEFAULT 'phrasing',
+                    mastered INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_mistake_notebook_lang ON mistake_notebook(lang, created_at);
+
+                CREATE TABLE IF NOT EXISTS journal_entries (
+                    id TEXT PRIMARY KEY,
+                    lang TEXT NOT NULL,
+                    prompt TEXT NOT NULL DEFAULT '',
+                    user_text TEXT NOT NULL,
+                    corrected_text TEXT NOT NULL DEFAULT '',
+                    feedback_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_journal_entries_lang ON journal_entries(lang, created_at);
+
+                CREATE TABLE IF NOT EXISTS script_progress (
+                    lang TEXT NOT NULL,
+                    char TEXT NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    correct INTEGER NOT NULL DEFAULT 0,
+                    mastered INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (lang, char)
+                );
                 """
             )
             now = iso_utc(utc_now())
@@ -239,6 +298,12 @@ class KotobaDB:
                 self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN stability REAL NOT NULL DEFAULT 0.0")
             if "difficulty" not in vcols:
                 self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN difficulty REAL NOT NULL DEFAULT 5.0")
+            if "context_sentence" not in vcols:
+                self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN context_sentence TEXT NOT NULL DEFAULT ''")
+            if "context_source" not in vcols:
+                self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN context_source TEXT NOT NULL DEFAULT ''")
+            if "audio_b64" not in vcols:
+                self._conn.execute("ALTER TABLE vocab_cards ADD COLUMN audio_b64 TEXT NOT NULL DEFAULT ''")
             self._conn.execute(
                 "INSERT OR IGNORE INTO learner_profile (id, level, default_voice, source_lang, target_lang, updated_at) VALUES (1, 'N5', 'jf_alpha', 'en', 'ja', ?)",
                 (now,),
@@ -730,6 +795,9 @@ class KotobaDB:
             "level": r["level"],
             "tags": json.loads(r["tags_json"]) if r["tags_json"] else [],
             "notes": r["notes"],
+            "context_sentence": r["context_sentence"] if "context_sentence" in r.keys() else "",
+            "context_source": r["context_source"] if "context_source" in r.keys() else "",
+            "audio_b64": r["audio_b64"] if "audio_b64" in r.keys() else "",
             "ease": r["ease"],
             "stability": r["stability"] if "stability" in r.keys() else 0.0,
             "difficulty": r["difficulty"] if "difficulty" in r.keys() else 5.0,
@@ -818,6 +886,9 @@ class KotobaDB:
         level: str = "N5",
         tags: list[str] | None = None,
         notes: str = "",
+        context_sentence: str = "",
+        context_source: str = "",
+        audio_b64: str = "",
     ) -> tuple[dict[str, Any], bool]:
         """Insert or update a vocab card. Returns (card_dict, created)."""
         w = (word or "").strip()
@@ -832,7 +903,8 @@ class KotobaDB:
                     """
                     UPDATE vocab_cards
                     SET reading = ?, romaji = ?, meaning = ?, example = ?, example_reading = ?,
-                        level = ?, tags_json = ?, notes = ?
+                        level = ?, tags_json = ?, notes = ?,
+                        context_sentence = ?, context_source = ?, audio_b64 = ?
                     WHERE id = ?
                     """,
                     (
@@ -844,6 +916,9 @@ class KotobaDB:
                         (level or existing["level"]).upper(),
                         json.dumps(merged_tags, ensure_ascii=False),
                         notes or existing["notes"],
+                        context_sentence or existing.get("context_sentence", ""),
+                        context_source or existing.get("context_source", ""),
+                        audio_b64 or existing.get("audio_b64", ""),
                         existing["id"],
                     ),
                 )
@@ -857,8 +932,9 @@ class KotobaDB:
                 """
                 INSERT INTO vocab_cards
                     (id, pair_key, word, reading, romaji, meaning, example, example_reading, level, tags_json, notes,
+                     context_sentence, context_source, audio_b64,
                      ease, interval_days, reps, lapses, due_at, last_reviewed_at, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2.5, 0.0, 0, 0, ?, '', ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2.5, 0.0, 0, 0, ?, '', ?)
                 """,
                 (
                     cid,
@@ -872,12 +948,61 @@ class KotobaDB:
                     (level or "N5").upper(),
                     json.dumps(tags or [], ensure_ascii=False),
                     notes,
+                    context_sentence,
+                    context_source,
+                    audio_b64,
                     now,
                     now,
                 ),
             )
             self._conn.commit()
         return self.get_vocab_by_word(cid, pair_key=pk), True  # type: ignore[return-value]
+
+    def get_srs_study_queue(
+        self,
+        lang: str | None = None,
+        mode: str = "recognition",
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        """Fetch due (or upcoming) vocab cards for multi-mode SRS study."""
+        study_mode = (mode or "recognition").strip().lower()
+        if study_mode not in ("recognition", "cloze", "listening", "speaking"):
+            study_mode = "recognition"
+        lim = max(1, int(limit))
+        lang_val = (lang or "").strip()
+        if not lang_val:
+            sql = "SELECT * FROM vocab_cards WHERE pair_key = ? ORDER BY due_at ASC, created_at DESC"
+            params: list[Any] = [self.active_pair_key()]
+        elif "->" in lang_val:
+            sql = "SELECT * FROM vocab_cards WHERE pair_key = ? ORDER BY due_at ASC, created_at DESC"
+            params = [lang_val]
+        else:
+            sql = "SELECT * FROM vocab_cards WHERE pair_key LIKE ? ORDER BY due_at ASC, created_at DESC"
+            params = [f"%->{lang_val.lower()}"]
+
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+
+        cards = [self._row_to_vocab(r) for r in rows]
+        due_cards = [c for c in cards if c["status"] in ("due", "new")]
+        upcoming_cards = [c for c in cards if c["status"] not in ("due", "new")]
+        selected = (due_cards + upcoming_cards)[:lim]
+
+        for card in selected:
+            card["mode"] = study_mode
+            ctx = (card.get("context_sentence") or "").strip()
+            word = (card.get("word") or "").strip()
+            if ctx:
+                if word and word in ctx:
+                    cloze = ctx.replace(word, "_____")
+                elif word:
+                    cloze = re.sub(re.escape(word), "_____", ctx, flags=re.IGNORECASE)
+                else:
+                    cloze = ctx
+            else:
+                cloze = ""
+            card["cloze_sentence"] = cloze
+        return selected
 
     def review_vocab(self, word_or_id: str, grade: str) -> dict[str, Any]:
         card = self.get_vocab_by_word(word_or_id)
@@ -1443,3 +1568,399 @@ class KotobaDB:
                     skipped += 1
             self._conn.commit()
         return {"imported": imported, "skipped": skipped, "total": total}
+
+    # ------------------------------------------------------------------
+    # Weak-Phoneme Mastery Tracking
+    # ------------------------------------------------------------------
+    def record_phoneme_stats(self, lang: str, observations: list[dict[str, Any]]) -> None:
+        """Record per-phoneme pronunciation observations (phoneme, is_error, confidence)."""
+        if not observations:
+            return
+        lang_code = (lang or "").strip().lower()
+        if not lang_code:
+            pk = self.active_pair_key()
+            lang_code = pk.split("->", 1)[1] if "->" in pk else "ja"
+        now = iso_utc(utc_now())
+        with self._lock:
+            for obs in observations:
+                if not isinstance(obs, dict):
+                    continue
+                ph = str(obs.get("phoneme") or "").strip()
+                if not ph:
+                    continue
+                err = 1 if bool(obs.get("is_error", False)) else 0
+                try:
+                    conf = float(obs.get("confidence", 1.0))
+                except (TypeError, ValueError):
+                    conf = 1.0
+                self._conn.execute(
+                    """
+                    INSERT INTO phoneme_stats (lang, phoneme, attempts, errors, confidence_sum, updated_at)
+                    VALUES (?, ?, 1, ?, ?, ?)
+                    ON CONFLICT(lang, phoneme) DO UPDATE SET
+                        attempts = phoneme_stats.attempts + 1,
+                        errors = phoneme_stats.errors + excluded.errors,
+                        confidence_sum = phoneme_stats.confidence_sum + excluded.confidence_sum,
+                        updated_at = excluded.updated_at
+                    """,
+                    (lang_code, ph, err, conf, now),
+                )
+            self._conn.commit()
+
+    def get_weak_phonemes(self, lang: str, limit: int = 8) -> list[dict[str, Any]]:
+        """Return weakest phonemes sorted by highest error_rate and lowest avg_confidence."""
+        lang_code = (lang or "").strip().lower()
+        lim = max(1, int(limit))
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT phoneme, attempts, errors, confidence_sum
+                FROM phoneme_stats
+                WHERE lang = ? AND attempts > 0
+                """,
+                (lang_code,),
+            ).fetchall()
+        results: list[dict[str, Any]] = []
+        for r in rows:
+            attempts = int(r["attempts"])
+            errors = int(r["errors"])
+            conf_sum = float(r["confidence_sum"])
+            error_rate = errors / attempts if attempts > 0 else 0.0
+            avg_conf = conf_sum / attempts if attempts > 0 else 0.0
+            results.append({
+                "phoneme": r["phoneme"],
+                "attempts": attempts,
+                "errors": errors,
+                "error_rate": round(error_rate, 4),
+                "avg_confidence": round(avg_conf, 4),
+            })
+        results.sort(key=lambda x: (-x["error_rate"], x["avg_confidence"], -x["attempts"], x["phoneme"]))
+        return results[:lim]
+
+    # ------------------------------------------------------------------
+    # Persistent Immersion Library
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _row_to_library_item(r: sqlite3.Row, include_text: bool = True) -> dict[str, Any]:
+        item: dict[str, Any] = {
+            "id": r["id"],
+            "lang": r["lang"],
+            "title": r["title"],
+            "source_type": r["source_type"],
+            "known_pct": float(r["known_pct"]),
+            "word_count": int(r["word_count"]),
+            "read_progress": float(r["read_progress"]),
+            "created_at": r["created_at"],
+            "updated_at": r["updated_at"],
+        }
+        if include_text:
+            item["text"] = r["text"]
+        else:
+            item["preview"] = (r["text"] or "")[:160]
+        return item
+
+    def save_library_item(
+        self,
+        lang: str,
+        title: str,
+        text: str,
+        source_type: str = "article",
+        known_pct: float = 0.0,
+        word_count: int = 0,
+    ) -> dict[str, Any]:
+        """Save a new reading/immersion text into the persistent library."""
+        item_id = f"lib-{uuid.uuid4().hex[:10]}"
+        lang_code = (lang or "ja").strip().lower()
+        t = (title or "").strip() or "Untitled"
+        src_type = (source_type or "article").strip().lower()
+        body = text or ""
+        kp = float(known_pct)
+        wc = max(0, int(word_count))
+        now = iso_utc(utc_now())
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO immersion_library
+                    (id, lang, title, source_type, text, known_pct, word_count, read_progress, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?)
+                """,
+                (item_id, lang_code, t, src_type, body, kp, wc, now, now),
+            )
+            self._conn.commit()
+            row = self._conn.execute("SELECT * FROM immersion_library WHERE id = ?", (item_id,)).fetchone()
+        return self._row_to_library_item(row, include_text=True)
+
+    def list_library_items(self, lang: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        """List saved library items with a 160-char preview instead of full text."""
+        lim = max(1, int(limit))
+        sql = "SELECT * FROM immersion_library"
+        params: list[Any] = []
+        if lang and lang.strip():
+            sql += " WHERE lang = ?"
+            params.append(lang.strip().lower())
+        sql += " ORDER BY updated_at DESC, created_at DESC LIMIT ?"
+        params.append(lim)
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [self._row_to_library_item(r, include_text=False) for r in rows]
+
+    def get_library_item(self, item_id: str) -> dict[str, Any] | None:
+        """Fetch a single immersion library item including full text."""
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM immersion_library WHERE id = ?", (item_id,)).fetchone()
+        if not row:
+            return None
+        return self._row_to_library_item(row, include_text=True)
+
+    def update_library_progress(
+        self,
+        item_id: str,
+        read_progress: float,
+        known_pct: float | None = None,
+    ) -> dict[str, Any] | None:
+        """Update reading progress (and optionally known_pct) on a library item."""
+        now = iso_utc(utc_now())
+        rp = max(0.0, float(read_progress))
+        with self._lock:
+            if known_pct is not None:
+                cur = self._conn.execute(
+                    "UPDATE immersion_library SET read_progress = ?, known_pct = ?, updated_at = ? WHERE id = ?",
+                    (rp, float(known_pct), now, item_id),
+                )
+            else:
+                cur = self._conn.execute(
+                    "UPDATE immersion_library SET read_progress = ?, updated_at = ? WHERE id = ?",
+                    (rp, now, item_id),
+                )
+            self._conn.commit()
+            if cur.rowcount == 0:
+                return None
+            row = self._conn.execute("SELECT * FROM immersion_library WHERE id = ?", (item_id,)).fetchone()
+        return self._row_to_library_item(row, include_text=True) if row else None
+
+    def delete_library_item(self, item_id: str) -> bool:
+        """Delete a library item by ID."""
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM immersion_library WHERE id = ?", (item_id,))
+            self._conn.commit()
+            return cur.rowcount > 0
+
+    # ------------------------------------------------------------------
+    # Conversation Debriefs & Mistake Notebook
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _row_to_mistake(r: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "id": r["id"],
+            "lang": r["lang"],
+            "session_id": r["session_id"],
+            "user_said": r["user_said"],
+            "natural_phrasing": r["natural_phrasing"],
+            "explanation": r["explanation"],
+            "category": r["category"],
+            "mastered": bool(r["mastered"]),
+            "created_at": r["created_at"],
+        }
+
+    def add_mistake(
+        self,
+        lang: str,
+        user_said: str,
+        natural_phrasing: str,
+        explanation: str = "",
+        category: str = "phrasing",
+        session_id: str = "",
+    ) -> dict[str, Any]:
+        """Record a conversation mistake / more-natural phrasing entry."""
+        mid = f"mk-{uuid.uuid4().hex[:10]}"
+        lang_code = (lang or "ja").strip().lower()
+        cat = (category or "phrasing").strip().lower()
+        now = iso_utc(utc_now())
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO mistake_notebook
+                    (id, lang, session_id, user_said, natural_phrasing, explanation, category, mastered, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    mid,
+                    lang_code,
+                    (session_id or "").strip(),
+                    (user_said or "").strip(),
+                    (natural_phrasing or "").strip(),
+                    (explanation or "").strip(),
+                    cat,
+                    now,
+                ),
+            )
+            self._conn.commit()
+            row = self._conn.execute("SELECT * FROM mistake_notebook WHERE id = ?", (mid,)).fetchone()
+        return self._row_to_mistake(row)
+
+    def list_mistakes(
+        self,
+        lang: str | None = None,
+        include_mastered: bool = True,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """List mistake notebook entries filtered by language and mastery status."""
+        lim = max(1, int(limit))
+        sql = "SELECT * FROM mistake_notebook WHERE 1=1"
+        params: list[Any] = []
+        if lang and lang.strip():
+            sql += " AND lang = ?"
+            params.append(lang.strip().lower())
+        if not include_mastered:
+            sql += " AND mastered = 0"
+        sql += " ORDER BY mastered ASC, created_at DESC LIMIT ?"
+        params.append(lim)
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [self._row_to_mistake(r) for r in rows]
+
+    def toggle_mistake_mastered(
+        self,
+        mistake_id: str,
+        mastered: bool | None = None,
+    ) -> dict[str, Any] | None:
+        """Toggle or explicitly set the mastered flag on a mistake notebook entry."""
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM mistake_notebook WHERE id = ?", (mistake_id,)).fetchone()
+            if not row:
+                return None
+            new_val = (0 if row["mastered"] else 1) if mastered is None else (1 if mastered else 0)
+            self._conn.execute("UPDATE mistake_notebook SET mastered = ? WHERE id = ?", (new_val, mistake_id))
+            self._conn.commit()
+            updated = self._conn.execute("SELECT * FROM mistake_notebook WHERE id = ?", (mistake_id,)).fetchone()
+        return self._row_to_mistake(updated) if updated else None
+
+    def delete_mistake(self, mistake_id: str) -> bool:
+        """Delete a mistake notebook entry by ID."""
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM mistake_notebook WHERE id = ?", (mistake_id,))
+            self._conn.commit()
+            return cur.rowcount > 0
+
+    # ------------------------------------------------------------------
+    # Writing / Journal Coach Entries
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _row_to_journal_entry(r: sqlite3.Row) -> dict[str, Any]:
+        try:
+            feedback = json.loads(r["feedback_json"]) if r["feedback_json"] else {}
+        except Exception:
+            feedback = {}
+        return {
+            "id": r["id"],
+            "lang": r["lang"],
+            "prompt": r["prompt"],
+            "user_text": r["user_text"],
+            "corrected_text": r["corrected_text"],
+            "feedback": feedback,
+            "created_at": r["created_at"],
+        }
+
+    def save_journal_entry(
+        self,
+        lang: str,
+        user_text: str,
+        prompt: str = "",
+        corrected_text: str = "",
+        feedback: dict | None = None,
+    ) -> dict[str, Any]:
+        """Save a writing / journal entry along with tutor corrections and feedback."""
+        jid = f"jn-{uuid.uuid4().hex[:10]}"
+        lang_code = (lang or "ja").strip().lower()
+        fb_json = json.dumps(feedback or {}, ensure_ascii=False)
+        now = iso_utc(utc_now())
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO journal_entries (id, lang, prompt, user_text, corrected_text, feedback_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (jid, lang_code, prompt or "", user_text or "", corrected_text or "", fb_json, now),
+            )
+            self._conn.commit()
+            row = self._conn.execute("SELECT * FROM journal_entries WHERE id = ?", (jid,)).fetchone()
+        return self._row_to_journal_entry(row)
+
+    def list_journal_entries(self, lang: str | None = None, limit: int = 30) -> list[dict[str, Any]]:
+        """List recent journal entries, optionally filtered by language."""
+        lim = max(1, int(limit))
+        sql = "SELECT * FROM journal_entries"
+        params: list[Any] = []
+        if lang and lang.strip():
+            sql += " WHERE lang = ?"
+            params.append(lang.strip().lower())
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(lim)
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [self._row_to_journal_entry(r) for r in rows]
+
+    # ------------------------------------------------------------------
+    # Script / Alphabet Mastery Progress
+    # ------------------------------------------------------------------
+    def record_script_attempt(self, lang: str, char: str, is_correct: bool) -> dict[str, Any]:
+        """Record a script/character recognition attempt; marks mastered when correct>=3 and accuracy>=0.75."""
+        lang_code = (lang or "ja").strip().lower()
+        ch = (char or "").strip()
+        if not ch:
+            raise ValueError("Script character cannot be empty.")
+        now = iso_utc(utc_now())
+        with self._lock:
+            existing = self._conn.execute(
+                "SELECT attempts, correct FROM script_progress WHERE lang = ? AND char = ?",
+                (lang_code, ch),
+            ).fetchone()
+            attempts = (int(existing["attempts"]) if existing else 0) + 1
+            correct = (int(existing["correct"]) if existing else 0) + (1 if is_correct else 0)
+            accuracy = correct / attempts if attempts > 0 else 0.0
+            mastered = 1 if (correct >= 3 and accuracy >= 0.75) else 0
+            self._conn.execute(
+                """
+                INSERT INTO script_progress (lang, char, attempts, correct, mastered, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(lang, char) DO UPDATE SET
+                    attempts = excluded.attempts,
+                    correct = excluded.correct,
+                    mastered = excluded.mastered,
+                    updated_at = excluded.updated_at
+                """,
+                (lang_code, ch, attempts, correct, mastered, now),
+            )
+            self._conn.commit()
+        return {
+            "lang": lang_code,
+            "char": ch,
+            "attempts": attempts,
+            "correct": correct,
+            "accuracy": round(accuracy, 4),
+            "mastered": bool(mastered),
+            "updated_at": now,
+        }
+
+    def get_script_progress(self, lang: str) -> dict[str, dict[str, Any]]:
+        """Return per-character script mastery progress for a language."""
+        lang_code = (lang or "ja").strip().lower()
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT lang, char, attempts, correct, mastered, updated_at FROM script_progress WHERE lang = ?",
+                (lang_code,),
+            ).fetchall()
+        out: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            attempts = int(r["attempts"])
+            correct = int(r["correct"])
+            out[r["char"]] = {
+                "lang": r["lang"],
+                "char": r["char"],
+                "attempts": attempts,
+                "correct": correct,
+                "accuracy": round(correct / attempts, 4) if attempts > 0 else 0.0,
+                "mastered": bool(r["mastered"]),
+                "updated_at": r["updated_at"],
+            }
+        return out

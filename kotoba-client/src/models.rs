@@ -970,6 +970,447 @@ pub struct ImportVocabResponse {
 }
 
 // ---------------------------------------------------------------------------
+// v0.0.5 Models: Auth, Two-Tier Dictionaries, Multi-Mode SRS, Prosody,
+// Immersion Library & Subtitles, Curriculum & Script, Mistakes & Journal
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct AuthUser {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub username: String,
+    #[serde(default)]
+    pub display_name: String,
+    #[serde(default)]
+    pub is_admin: bool,
+    #[serde(default)]
+    pub is_active: bool,
+    #[serde(default)]
+    pub created_at: String,
+    #[serde(default)]
+    pub last_login_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct AuthStatusResponse {
+    #[serde(default)]
+    pub auth_enabled: bool,
+    #[serde(default)]
+    pub has_users: bool,
+    #[serde(default)]
+    pub signup_mode: String,
+    #[serde(default)]
+    pub authenticated: bool,
+    #[serde(default)]
+    pub user: Option<AuthUser>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct AuthTokenResponse {
+    #[serde(default)]
+    pub token: String,
+    #[serde(default)]
+    pub expires_at: String,
+    #[serde(default)]
+    pub user: AuthUser,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct InviteCode {
+    #[serde(default)]
+    pub code: String,
+    #[serde(default)]
+    pub created_by: String,
+    #[serde(default)]
+    pub max_uses: u32,
+    #[serde(default)]
+    pub uses: u32,
+    #[serde(default)]
+    pub expires_at: String,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct AuthInvitesResponse {
+    #[serde(default)]
+    pub invites: Vec<InviteCode>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct AuthUsersResponse {
+    #[serde(default)]
+    pub users: Vec<AuthUser>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct DictionaryStatus {
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub common_count: usize,
+    #[serde(default)]
+    pub full_installed: bool,
+    #[serde(default)]
+    pub full_count: usize,
+    #[serde(default)]
+    pub full_forms_count: usize,
+    #[serde(default)]
+    pub full_size_bytes: u64,
+    #[serde(default)]
+    pub full_source: String,
+    #[serde(default)]
+    pub installing: bool,
+    #[serde(default)]
+    pub install_status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct DictionariesResponse {
+    #[serde(default)]
+    pub dictionaries: Vec<DictionaryStatus>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct SrsStudyCard {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub word: String,
+    #[serde(default)]
+    pub reading: String,
+    #[serde(default)]
+    pub romaji: String,
+    #[serde(default)]
+    pub meaning: String,
+    #[serde(default)]
+    pub example: String,
+    #[serde(default)]
+    pub context_sentence: String,
+    #[serde(default)]
+    pub context_source: String,
+    #[serde(default)]
+    pub cloze_sentence: String,
+    #[serde(default)]
+    pub audio_b64: String,
+    #[serde(default)]
+    pub level: String,
+    #[serde(default)]
+    pub mode: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct SrsQueueResponse {
+    #[serde(default)]
+    pub mode: String,
+    #[serde(default)]
+    pub cards: Vec<SrsStudyCard>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct WeakPhoneme {
+    #[serde(default)]
+    pub phoneme: String,
+    #[serde(default)]
+    pub attempts: u32,
+    #[serde(default)]
+    pub errors: u32,
+    #[serde(default)]
+    pub error_rate: f32,
+    #[serde(default)]
+    pub avg_confidence: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct WeakPhonemesResponse {
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub weak_phonemes: Vec<WeakPhoneme>,
+    #[serde(default)]
+    pub drill: Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct PitchCompareResponse {
+    #[serde(default)]
+    pub score: f32,
+    #[serde(default)]
+    pub ref_contour: Vec<Option<f32>>,
+    #[serde(default)]
+    pub user_contour: Vec<Option<f32>>,
+    #[serde(default)]
+    pub ref_duration_ms: u32,
+    #[serde(default)]
+    pub user_duration_ms: u32,
+    #[serde(default)]
+    pub pace_ratio: f32,
+    #[serde(default)]
+    pub feedback: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct LibraryItemSummary {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub source_type: String,
+    #[serde(default)]
+    pub known_pct: f32,
+    #[serde(default)]
+    pub word_count: usize,
+    #[serde(default)]
+    pub read_progress: f32,
+    #[serde(default)]
+    pub preview: String,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct LibraryItem {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub source_type: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub known_pct: f32,
+    #[serde(default)]
+    pub word_count: usize,
+    #[serde(default)]
+    pub read_progress: f32,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct LibraryListResponse {
+    #[serde(default)]
+    pub items: Vec<LibraryItemSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct SubtitleCandidate {
+    #[serde(default)]
+    pub start_ms: u64,
+    #[serde(default)]
+    pub end_ms: u64,
+    #[serde(default)]
+    pub sentence: String,
+    #[serde(default)]
+    pub target_word: String,
+    #[serde(default)]
+    pub lemma: String,
+    #[serde(default)]
+    pub reading: String,
+    #[serde(default)]
+    pub ipa: String,
+    #[serde(default)]
+    pub meaning: String,
+    #[serde(default)]
+    pub pos: String,
+    #[serde(default)]
+    pub unknown_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct SubtitleMineResponse {
+    #[serde(default)]
+    pub total_cues: usize,
+    #[serde(default)]
+    pub i_plus_one_count: usize,
+    #[serde(default)]
+    pub known_pct: f32,
+    #[serde(default)]
+    pub candidates: Vec<SubtitleCandidate>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct UnitVocabItem {
+    #[serde(default)]
+    pub word: String,
+    #[serde(default)]
+    pub reading: String,
+    #[serde(default)]
+    pub meaning: String,
+    #[serde(default)]
+    pub known: bool,
+    #[serde(default)]
+    pub in_deck: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct UnitGrammarItem {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct UnitScenarioRef {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct CurriculumUnit {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub unit_number: usize,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub subtitle: String,
+    #[serde(default)]
+    pub tier: String,
+    #[serde(default)]
+    pub vocab: Vec<UnitVocabItem>,
+    #[serde(default)]
+    pub grammar: Vec<UnitGrammarItem>,
+    #[serde(default)]
+    pub boss_scenario: Option<UnitScenarioRef>,
+    #[serde(default)]
+    pub progress_pct: f32,
+    #[serde(default)]
+    pub unlocked: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct CurriculumUnitsResponse {
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub units: Vec<CurriculumUnit>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ScriptCharItem {
+    #[serde(rename = "char", default)]
+    pub char_str: String,
+    #[serde(default)]
+    pub romanization: String,
+    #[serde(default)]
+    pub ipa: String,
+    #[serde(default)]
+    pub group: String,
+    #[serde(default)]
+    pub example: String,
+    #[serde(default)]
+    pub example_meaning: String,
+    #[serde(default)]
+    pub mastered: bool,
+    #[serde(default)]
+    pub attempts: u32,
+    #[serde(default)]
+    pub correct: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ScriptDeckResponse {
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub script_name: String,
+    #[serde(default)]
+    pub groups: Vec<String>,
+    #[serde(default)]
+    pub items: Vec<ScriptCharItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ScriptQuizQuestion {
+    #[serde(rename = "char", default)]
+    pub char_str: String,
+    #[serde(default)]
+    pub prompt: String,
+    #[serde(default)]
+    pub answer: String,
+    #[serde(default)]
+    pub options: Vec<String>,
+    #[serde(default)]
+    pub ipa: String,
+    #[serde(default)]
+    pub example: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ScriptQuizResponse {
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub questions: Vec<ScriptQuizQuestion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct MistakeItem {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub session_id: String,
+    #[serde(default)]
+    pub user_said: String,
+    #[serde(default)]
+    pub natural_phrasing: String,
+    #[serde(default)]
+    pub explanation: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub mastered: bool,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct MistakesResponse {
+    #[serde(default)]
+    pub mistakes: Vec<MistakeItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct JournalEntry {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub prompt: String,
+    #[serde(default)]
+    pub user_text: String,
+    #[serde(default)]
+    pub corrected_text: String,
+    #[serde(default)]
+    pub feedback: Value,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct JournalListResponse {
+    #[serde(default)]
+    pub entries: Vec<JournalEntry>,
+}
+
+// ---------------------------------------------------------------------------
 // Navigation & UI Enums
 // ---------------------------------------------------------------------------
 
@@ -1771,5 +2212,184 @@ mod tests {
         assert_eq!(bars[1].duration_ms, Some(120.0));
         assert_eq!(bars[2].status, "warn");
         assert_eq!(bars[2].duration_ms, Some(120.0));
+    }
+
+    #[test]
+    fn deserialize_v005_auth_dictionaries_and_curriculum() {
+        let auth_json = json!({
+            "auth_enabled": true,
+            "has_users": true,
+            "signup_mode": "invite",
+            "authenticated": true,
+            "user": {
+                "id": "u-1",
+                "username": "rain",
+                "display_name": "Rain",
+                "is_admin": true,
+                "is_active": true,
+                "created_at": "2026-01-01T00:00:00Z",
+                "last_login_at": "2026-01-02T00:00:00Z"
+            }
+        });
+        let auth: AuthStatusResponse = serde_json::from_value(auth_json).unwrap();
+        assert!(auth.auth_enabled);
+        assert!(auth.has_users);
+        assert_eq!(auth.signup_mode, "invite");
+        assert!(auth.authenticated);
+        let user = auth.user.expect("user should be present");
+        assert_eq!(user.username, "rain");
+        assert!(user.is_admin);
+
+        let dicts_json = json!({
+            "dictionaries": [
+                {
+                    "lang": "ja",
+                    "common_count": 6000,
+                    "full_installed": true,
+                    "full_count": 210000,
+                    "full_forms_count": 450000,
+                    "full_size_bytes": 42_000_000,
+                    "full_source": "jmdict",
+                    "installing": false,
+                    "install_status": "installed"
+                }
+            ]
+        });
+        let dicts: DictionariesResponse = serde_json::from_value(dicts_json).unwrap();
+        assert_eq!(dicts.dictionaries.len(), 1);
+        assert_eq!(dicts.dictionaries[0].lang, "ja");
+        assert!(dicts.dictionaries[0].full_installed);
+        assert_eq!(dicts.dictionaries[0].full_count, 210000);
+        assert_eq!(dicts.dictionaries[0].full_forms_count, 450000);
+
+        let units_json = json!({
+            "lang": "ja",
+            "units": [
+                {
+                    "id": "ja-unit-1",
+                    "unit_number": 1,
+                    "title": "Foundations & Core Sounds",
+                    "subtitle": "Core greetings and sounds",
+                    "tier": "N5",
+                    "vocab": [
+                        {
+                            "word": "こんにちは",
+                            "reading": "こんにちは",
+                            "meaning": "hello",
+                            "known": true,
+                            "in_deck": true
+                        }
+                    ],
+                    "grammar": [
+                        {
+                            "id": "ja-desu",
+                            "title": "〜です",
+                            "status": "mastered"
+                        }
+                    ],
+                    "boss_scenario": {
+                        "id": "1",
+                        "title": "カフェで注文"
+                    },
+                    "progress_pct": 85.5,
+                    "unlocked": true
+                }
+            ]
+        });
+        let units: CurriculumUnitsResponse = serde_json::from_value(units_json).unwrap();
+        assert_eq!(units.lang, "ja");
+        assert_eq!(units.units.len(), 1);
+        assert_eq!(units.units[0].unit_number, 1);
+        assert_eq!(units.units[0].vocab[0].word, "こんにちは");
+        assert!(units.units[0].vocab[0].known);
+        assert_eq!(units.units[0].grammar[0].status, "mastered");
+        assert_eq!(units.units[0].boss_scenario.as_ref().unwrap().id, "1");
+        assert!((units.units[0].progress_pct - 85.5).abs() < 1e-4);
+        assert!(units.units[0].unlocked);
+    }
+
+    #[test]
+    fn deserialize_v005_pitch_subtitles_script_and_notebook() {
+        let pitch_json = json!({
+            "score": 88.5,
+            "ref_contour": [null, 180.0, 210.5, 195.0],
+            "user_contour": [null, 175.0, 205.0, null],
+            "ref_duration_ms": 1200,
+            "user_duration_ms": 1320,
+            "pace_ratio": 1.1,
+            "feedback": "Good pitch drop on the second mora."
+        });
+        let pitch: PitchCompareResponse = serde_json::from_value(pitch_json).unwrap();
+        assert!((pitch.score - 88.5).abs() < 1e-4);
+        assert_eq!(pitch.ref_contour.len(), 4);
+        assert!(pitch.ref_contour[0].is_none());
+        assert_eq!(pitch.ref_contour[1], Some(180.0));
+        assert_eq!(pitch.user_duration_ms, 1320);
+
+        let subs_json = json!({
+            "total_cues": 120,
+            "i_plus_one_count": 14,
+            "known_pct": 82.4,
+            "candidates": [
+                {
+                    "start_ms": 1200,
+                    "end_ms": 3400,
+                    "sentence": "駅で友達を待っています。",
+                    "target_word": "待っています",
+                    "lemma": "待つ",
+                    "reading": "まつ",
+                    "ipa": "matsɯ",
+                    "meaning": "to wait",
+                    "pos": "verb",
+                    "unknown_count": 1
+                }
+            ]
+        });
+        let subs: SubtitleMineResponse = serde_json::from_value(subs_json).unwrap();
+        assert_eq!(subs.total_cues, 120);
+        assert_eq!(subs.i_plus_one_count, 14);
+        assert_eq!(subs.candidates.len(), 1);
+        assert_eq!(subs.candidates[0].lemma, "待つ");
+        assert_eq!(subs.candidates[0].unknown_count, 1);
+
+        let script_json = json!({
+            "lang": "ja",
+            "script_name": "Hiragana",
+            "groups": ["vowels", "k-row"],
+            "items": [
+                {
+                    "char": "あ",
+                    "romanization": "a",
+                    "ipa": "a",
+                    "group": "vowels",
+                    "example": "あめ",
+                    "example_meaning": "rain",
+                    "mastered": true,
+                    "attempts": 5,
+                    "correct": 5
+                }
+            ]
+        });
+        let deck: ScriptDeckResponse = serde_json::from_value(script_json).unwrap();
+        assert_eq!(deck.items.len(), 1);
+        assert_eq!(deck.items[0].char_str, "あ");
+        assert!(deck.items[0].mastered);
+
+        let quiz_json = json!({
+            "lang": "ja",
+            "questions": [
+                {
+                    "char": "か",
+                    "prompt": "What is the romanization of か?",
+                    "answer": "ka",
+                    "options": ["ka", "ki", "ku", "ke"],
+                    "ipa": "ka",
+                    "example": "かさ"
+                }
+            ]
+        });
+        let quiz: ScriptQuizResponse = serde_json::from_value(quiz_json).unwrap();
+        assert_eq!(quiz.questions[0].char_str, "か");
+        assert_eq!(quiz.questions[0].options.len(), 4);
     }
 }

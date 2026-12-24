@@ -11,11 +11,13 @@ import os
 import re
 import shlex
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -43,11 +45,24 @@ from prompts import (  # noqa: E402
 )
 from server.anki import export_vocab_csv, parse_anki_apkg, parse_vocab_csv  # noqa: E402
 from server.asr import WhisperASR  # noqa: E402
+from server.auth import AuthStore, UserDBPool  # noqa: E402
+from server.backup import export_backup_zip, restore_backup_zip  # noqa: E402
+from server.curriculum import (  # noqa: E402
+    build_guided_units,
+    generate_script_quiz,
+    get_script_deck,
+)
 from server.db import VALID_LEVELS, KotobaDB  # noqa: E402
 from server.dictionary import (  # noqa: E402
     JapaneseDictionary,
     analyze_immersion_text,
     tokenize_text,
+)
+from server.full_dictionary import (  # noqa: E402
+    delete_full_dictionary,
+    get_install_status,
+    list_dictionary_statuses,
+    start_background_install,
 )
 from server.llm import (  # noqa: E402
     DEFAULT_SYSTEM_ADDENDUM,
@@ -57,6 +72,12 @@ from server.llm import (  # noqa: E402
 )
 from server.packs import PackRegistry  # noqa: E402
 from server.pron_backend import create_pronunciation_backend  # noqa: E402
+from server.prosody import (  # noqa: E402
+    build_weak_phoneme_drill,
+    compare_pitch_contours,
+    extract_phoneme_observations,
+)
+from server.subtitles import mine_i_plus_one_subtitles  # noqa: E402
 from server.tools import ToolExecutor, ToolRunContext, tools_for_mode  # noqa: E402
 from server.tts import (  # noqa: E402
     TTS_BACKEND_META,
@@ -89,8 +110,27 @@ API_TOKEN = os.environ.get("KOTOBA_API_TOKEN", "").strip()
 
 db = KotobaDB()
 db.seed_vocab_from_file()
+auth_store = AuthStore()
+auth_store.ensure_env_admin()
+user_db_pool = UserDBPool(default_db=db)
+
+_ACTIVE_USER_DB: ContextVar[KotobaDB | None] = ContextVar("_ACTIVE_USER_DB", default=None)
+
+
+def _get_db() -> KotobaDB:
+    return _ACTIVE_USER_DB.get() or db
+
+
+class _ScopedDBProxy:
+    """Transparent proxy delegating attribute access to the active request's user DB."""
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(_get_db(), name)
+
+
+_scoped_db = _ScopedDBProxy()
 packs = PackRegistry()
-dictionary = JapaneseDictionary(db)
+dictionary = JapaneseDictionary(_scoped_db)
 
 _init_llm_cfg = db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=False)
 llm = TutorLLM(
@@ -123,7 +163,7 @@ def _read_json(path: Path) -> Any:
 
 
 def scenarios_list(target_lang: str | None = None) -> list[dict]:
-    tgt = target_lang or db.get_profile().get("target_lang", "ja")
+    tgt = target_lang or _get_db().get_profile().get("target_lang", "ja")
     pack_scens = packs.scenarios_for(tgt)
     if pack_scens:
         return pack_scens
@@ -138,7 +178,7 @@ def scenarios_list(target_lang: str | None = None) -> list[dict]:
 
 
 tool_executor = ToolExecutor(
-    db=db,
+    db=_scoped_db,
     dictionary=dictionary,
     scenarios_fn=scenarios_list,
     tts_fn=lambda text, voice, speed, lang: tts.synth(text, voice=voice, speed=speed, language=lang),
@@ -239,14 +279,80 @@ app = FastAPI(title="Kotoba", version=VERSION, lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
+_PUBLIC_API_PATHS = frozenset({
+    "/api/health",
+    "/api/auth/status",
+    "/api/auth/login",
+    "/api/auth/register",
+})
+
+
+def _extract_request_token(request: Request) -> str:
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return request.query_params.get("token", "").strip()
+
+
+def _require_admin(request: Request) -> dict[str, Any]:
+    user = getattr(request.state, "user", None)
+    if auth_store.has_any_users():
+        if not user or not user.get("is_admin"):
+            raise HTTPException(403, "Admin privileges required")
+    return user or {"id": "local", "username": "local", "display_name": "Local", "is_admin": True}
+
+
 @app.middleware("http")
 async def bearer_auth_middleware(request: Request, call_next):
-    token = os.environ.get("KOTOBA_API_TOKEN", API_TOKEN).strip()
-    if token and request.url.path.startswith("/api/"):
-        auth = request.headers.get("authorization", "")
-        if not auth.lower().startswith("bearer ") or auth[7:].strip() != token:
-            return JSONResponse(status_code=401, content={"detail": "Invalid or missing bearer token."})
-    return await call_next(request)
+    path = request.url.path
+    request.state.user = None
+    request.state.token = ""
+    ctx_token = None
+    try:
+        if not path.startswith("/api/"):
+            return await call_next(request)
+
+        raw_token = _extract_request_token(request)
+        env_token = os.environ.get("KOTOBA_API_TOKEN", API_TOKEN).strip()
+        auth_required_flag = os.environ.get("KOTOBA_AUTH_REQUIRED", "1").strip() != "0"
+
+        if raw_token:
+            user = auth_store.verify_session_token(raw_token)
+            if user is not None:
+                request.state.user = user
+                request.state.token = raw_token
+                user_db = user_db_pool.get_db_for_user(user["id"])
+                ctx_token = _ACTIVE_USER_DB.set(user_db)
+            elif env_token and raw_token == env_token:
+                request.state.user = {
+                    "id": "local",
+                    "username": "local",
+                    "display_name": "Local",
+                    "is_admin": True,
+                    "is_active": True,
+                }
+                request.state.token = raw_token
+
+        if path in _PUBLIC_API_PATHS:
+            return await call_next(request)
+
+        if request.state.user is None:
+            if env_token:
+                return JSONResponse(status_code=401, content={"detail": "Invalid or missing bearer token."})
+            if auth_store.has_any_users() and auth_required_flag:
+                return JSONResponse(status_code=401, content={"detail": "Authentication required"})
+            request.state.user = {
+                "id": "local",
+                "username": "local",
+                "display_name": "Local",
+                "is_admin": True,
+                "is_active": True,
+            }
+
+        return await call_next(request)
+    finally:
+        if ctx_token is not None:
+            _ACTIVE_USER_DB.reset(ctx_token)
 
 
 # ---------------------------------------------------------------------------
@@ -378,6 +484,9 @@ class VocabCreateRequest(BaseModel):
     level: str | None = None
     tags: list[str] = Field(default_factory=list)
     notes: str = ""
+    context_sentence: str = ""
+    context_source: str = ""
+    audio_b64: str = ""
 
 
 class VocabReviewRequest(BaseModel):
@@ -457,6 +566,98 @@ class GrammarMilestoneUpdateRequest(BaseModel):
 class VocabImportRequest(BaseModel):
     csv: str = ""
     level: str | None = None
+
+
+class AuthRegisterRequest(BaseModel):
+    username: str
+    password: str
+    display_name: str = ""
+    invite_code: str = ""
+    device_label: str = ""
+
+
+class AuthLoginRequest(BaseModel):
+    username: str
+    password: str
+    device_label: str = ""
+
+
+class AuthChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
+
+class SignupModeUpdateRequest(BaseModel):
+    signup_mode: str
+
+
+class InviteCreateRequest(BaseModel):
+    max_uses: int = 1
+    expires_days: int = 7
+
+
+class AdminUserUpdateRequest(BaseModel):
+    is_active: bool | None = None
+    is_admin: bool | None = None
+
+
+class ShadowCompareRequest(BaseModel):
+    ref_audio_b64: str = ""
+    text: str = ""
+    voice: str | None = None
+    speed: float = 0.92
+    language: str | None = None
+    user_audio_b64: str
+
+
+class LibraryCreateRequest(BaseModel):
+    title: str
+    text: str
+    lang: str | None = None
+    source_type: str = "article"
+
+
+class LibraryProgressRequest(BaseModel):
+    read_progress: float = 0.0
+    known_pct: float | None = None
+
+
+class SubtitlesMineRequest(BaseModel):
+    raw_text: str
+    lang: str | None = None
+    max_results: int = 40
+
+
+class StoryGenerateRequest(BaseModel):
+    topic: str = ""
+    level: str | None = None
+    save: bool = True
+    lang: str | None = None
+
+
+class ScriptAnswerRequest(BaseModel):
+    lang: str | None = None
+    char: str
+    is_correct: bool
+
+
+class MistakeCreateRequest(BaseModel):
+    lang: str | None = None
+    user_said: str
+    natural_phrasing: str
+    explanation: str = ""
+    category: str = "phrasing"
+    session_id: str = ""
+
+
+class MistakeUpdateRequest(BaseModel):
+    mastered: bool | None = None
+
+
+class JournalCheckRequest(BaseModel):
+    prompt: str = ""
+    user_text: str
+    lang: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -559,8 +760,9 @@ def build_system(
     active_drill_summary: str = "",
     feedback_mode: str = "coach",
 ) -> str:
-    prof = db.get_profile()
-    due = db.list_vocab(status="due", limit=8)
+    udb = _get_db()
+    prof = udb.get_profile()
+    due = udb.list_vocab(status="due", limit=8)
     src = prof.get("source_lang", "en")
     tgt = prof.get("target_lang", "ja")
     pack_frag = packs.prompt_fragment_for(src, tgt)
@@ -677,13 +879,14 @@ def do_chat(
     enriched = enrich_teacher(teacher, speak, voice, ctx.tool_events, ctx.actions)
 
     # Persist to SQLite session if session_id is supplied (or auto-create)
+    udb = _get_db()
     sid = session_id
     if sid:
-        if db.get_session(sid) is None:
+        if udb.get_session(sid) is None:
             title = (scenario.title_ja or scenario.en) if scenario else "Free chat"
-            sid = db.create_session(title=title, mode=mode, scenario=scenario.model_dump(by_alias=True) if scenario else None)["id"]
-        db.append_message(sid, "user", history[-1]["content"])
-        db.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
+            sid = udb.create_session(title=title, mode=mode, scenario=scenario.model_dump(by_alias=True) if scenario else None)["id"]
+        udb.append_message(sid, "user", history[-1]["content"])
+        udb.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
     enriched["session_id"] = sid or ""
     _safe_record_activity(turns=1)
     return enriched
@@ -697,8 +900,9 @@ def _safe_record_activity(
     pair: str | None = None,
 ) -> None:
     try:
-        pk = pair or db.active_pair_key()
-        db.record_activity(pk, seconds=seconds, reviews=reviews, turns=turns, drills=drills)
+        udb = _get_db()
+        pk = pair or udb.active_pair_key()
+        udb.record_activity(pk, seconds=seconds, reviews=reviews, turns=turns, drills=drills)
     except Exception:
         pass
 
@@ -707,7 +911,7 @@ def _build_grammar_milestones(pair: str, target_lang: str) -> list[dict[str, Any
     pack = packs.get_pack(target_lang)
     taxonomy = list(pack.grammar_taxonomy) if pack else []
     default_tier = pack.default_tier if pack else ""
-    progress_map = db.get_grammar_progress(pair)
+    progress_map = _get_db().get_grammar_progress(pair)
 
     milestones: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -803,6 +1007,12 @@ def _transcribe_and_analyze(audio: np.ndarray, target: str | None, language: str
         )
     except Exception as e:  # noqa: BLE001
         raise HTTPException(503, f"Pronunciation analyzer failed: {e}")
+    try:
+        obs = extract_phoneme_observations(report)
+        if obs:
+            _get_db().record_phoneme_stats(language, obs)
+    except Exception:
+        pass
     return tr, report
 
 
@@ -811,6 +1021,7 @@ def _transcribe_and_analyze(audio: np.ndarray, target: str | None, language: str
 # ---------------------------------------------------------------------------
 
 @app.get("/health")
+@app.get("/api/health")
 def health():
     pron_ready = _pron is not None
     return {
@@ -826,7 +1037,7 @@ def health():
 
 @app.get("/api/config")
 def api_config():
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     active_pack = packs.get_pack(prof.get("target_lang", "ja"))
     return {
         "version": VERSION,
@@ -844,13 +1055,14 @@ def api_config():
         "scenario_count": len(scenarios_list()),
         "llm_url": llm.base_url,
         "model": llm.model,
-        "auth_required": bool(os.environ.get("KOTOBA_API_TOKEN", API_TOKEN).strip()),
+        "auth_required": bool(os.environ.get("KOTOBA_API_TOKEN", API_TOKEN).strip())
+        or (auth_store.has_any_users() and os.environ.get("KOTOBA_AUTH_REQUIRED", "1").strip() != "0"),
     }
 
 
 @app.get("/api/packs")
 def api_packs():
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     return {
         "source_lang": prof.get("source_lang", "en"),
         "target_lang": prof.get("target_lang", "ja"),
@@ -909,12 +1121,15 @@ def api_pack_vocab(
 
 
 @app.get("/api/config/llm")
+@app.get("/api/llm/config")
 def api_get_llm_config():
     return db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=True)
 
 
 @app.put("/api/config/llm")
-def api_update_llm_config(req: LLMConfigUpdateRequest):
+@app.put("/api/llm/config")
+def api_update_llm_config(req: LLMConfigUpdateRequest, request: Request):
+    _require_admin(request)
     db.update_llm_config(preset=req.preset, base_url=req.base_url, model=req.model, api_key=req.api_key)
     cfg = db.get_llm_config(ENV_LLM_URL, ENV_LLM_MODEL, ENV_LLM_API_KEY, mask_key=False)
     llm.configure(base_url=cfg["base_url"], model=cfg["model"], api_key=cfg["api_key"])
@@ -922,8 +1137,9 @@ def api_update_llm_config(req: LLMConfigUpdateRequest):
 
 
 @app.get("/api/config/tts")
+@app.get("/api/tts/config")
 def api_get_tts_config():
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     tgt = prof.get("target_lang", "ja")
     cfg = db.get_tts_config(ENV_TTS_BACKEND, ENV_TTS_URL, ENV_TTS_MODEL, ENV_TTS_VOICE, ENV_TTS_API_KEY, mask_key=True)
     cfg["backends"] = TTS_BACKEND_META
@@ -934,8 +1150,10 @@ def api_get_tts_config():
 
 
 @app.put("/api/config/tts")
-def api_update_tts_config(req: TTSConfigUpdateRequest):
-    prof = db.get_profile()
+@app.put("/api/tts/config")
+def api_update_tts_config(req: TTSConfigUpdateRequest, request: Request):
+    _require_admin(request)
+    prof = _get_db().get_profile()
     tgt = prof.get("target_lang", "ja")
     if req.backend is not None:
         bname = req.backend.strip().lower()
@@ -975,18 +1193,18 @@ def api_scenarios():
 
 @app.get("/api/sessions")
 def api_list_sessions(limit: int = 50):
-    return {"sessions": db.list_sessions(limit=limit)}
+    return {"sessions": _get_db().list_sessions(limit=limit)}
 
 
 @app.post("/api/sessions")
 def api_create_session(req: SessionCreateRequest):
     scen = req.scenario.model_dump(by_alias=True) if req.scenario else None
-    return db.create_session(title=req.title, mode=req.mode, scenario=scen)
+    return _get_db().create_session(title=req.title, mode=req.mode, scenario=scen)
 
 
 @app.get("/api/sessions/{session_id}")
 def api_get_session(session_id: str):
-    sess = db.get_session(session_id)
+    sess = _get_db().get_session(session_id)
     if not sess:
         raise HTTPException(404, "Session not found.")
     return sess
@@ -994,7 +1212,7 @@ def api_get_session(session_id: str):
 
 @app.delete("/api/sessions/{session_id}")
 def api_delete_session(session_id: str):
-    if not db.delete_session(session_id):
+    if not _get_db().delete_session(session_id):
         raise HTTPException(404, "Session not found.")
     return {"ok": True}
 
@@ -1002,7 +1220,8 @@ def api_delete_session(session_id: str):
 @app.post("/api/sessions/{session_id}/debrief")
 def api_session_debrief(session_id: str):
     """Generate a structured Post-Roleplay Debrief for a session (ideal after Flow mode)."""
-    sess = db.get_session(session_id)
+    udb = _get_db()
+    sess = udb.get_session(session_id)
     if not sess:
         raise HTTPException(404, "Session not found.")
     msgs = sess.get("messages") or []
@@ -1037,7 +1256,7 @@ def api_session_debrief(session_id: str):
         {"role": "system", "content": build_system(None, mode="chat", feedback_mode="coach")},
         {"role": "user", "content": debrief_prompt},
     ]
-    prof = db.get_profile()
+    prof = udb.get_profile()
     teacher, ctx = run_tutor_turn(convo, mode="chat", voice=prof.get("default_voice", "jf_alpha"), max_tokens=700, temperature=0.4)
     return {
         "ok": True,
@@ -1083,8 +1302,11 @@ def api_chat_stream(req: ChatRequest):
         }
     ] + history
 
+    udb = _get_db()
+
     def event_stream():
         yield _sse_event("status", {"status": "thinking"})
+        ctx_tok = _ACTIVE_USER_DB.set(udb)
         try:
             teacher, ctx = run_tutor_turn(
                 convo,
@@ -1094,11 +1316,15 @@ def api_chat_stream(req: ChatRequest):
                 temperature=req.temperature,
             )
         except HTTPException as exc:
+            _ACTIVE_USER_DB.reset(ctx_tok)
             yield _sse_event("error", {"status_code": exc.status_code, "detail": exc.detail})
             return
         except Exception as exc:  # noqa: BLE001
+            _ACTIVE_USER_DB.reset(ctx_tok)
             yield _sse_event("error", {"status_code": 500, "detail": str(exc)})
             return
+        else:
+            _ACTIVE_USER_DB.reset(ctx_tok)
 
         if not teacher.get("reply") and not ctx.actions:
             yield _sse_event("error", {"status_code": 502, "detail": "The tutor model returned an empty reply."})
@@ -1145,18 +1371,21 @@ def api_chat_stream(req: ChatRequest):
         # Persist to SQLite session if session_id is supplied
         sid = req.session_id
         if sid:
-            if db.get_session(sid) is None:
+            if udb.get_session(sid) is None:
                 title = (req.scenario.title_ja or req.scenario.en) if req.scenario else "Free chat"
-                sid = db.create_session(
+                sid = udb.create_session(
                     title=title,
                     mode=req.mode,
                     scenario=req.scenario.model_dump(by_alias=True) if req.scenario else None,
                 )["id"]
-            db.append_message(sid, "user", history[-1]["content"])
-            db.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
+            udb.append_message(sid, "user", history[-1]["content"])
+            udb.append_message(sid, "assistant", enriched, tool_badges=ctx.tool_events)
         enriched["session_id"] = sid or ""
 
-        _safe_record_activity(turns=1)
+        try:
+            udb.record_activity(udb.active_pair_key(), turns=1)
+        except Exception:
+            pass
         yield _sse_event("done", enriched)
 
     return StreamingResponse(
@@ -1279,7 +1508,7 @@ def api_reading_generate(req: ReadingGenerateRequest):
             "target_vocab": [],
             "focus": "Custom text reading practice",
         }
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     level = (req.level or prof["level"]).upper()
     topic_part = f" Topic: {req.topic.strip()}." if req.topic.strip() else ""
     convo = [
@@ -1345,7 +1574,7 @@ def api_reading_evaluate(req: ReadingEvaluateRequest):
 @app.post("/api/translate/generate")
 def api_translate_generate(req: TranslateGenerateRequest):
     direction = "ja_to_en" if req.direction == "ja_to_en" else "en_to_ja"
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     level = (req.level or prof["level"]).upper()
     convo = [
         {"role": "system", "content": build_system(None, mode="translation")},
@@ -1430,22 +1659,28 @@ def api_translate_evaluate(req: TranslateEvaluateRequest):
 
 @app.get("/api/vocab")
 def api_vocab(level: str | None = None, status: str | None = None, q: str | None = None, limit: int = 100):
-    words = db.list_vocab(level=level, status=status, query=q, limit=limit)
-    return {"words": words, "counts": db.vocab_counts()}
+    udb = _get_db()
+    words = udb.list_vocab(level=level, status=status, query=q, limit=limit)
+    return {"words": words, "counts": udb.vocab_counts()}
 
 
 @app.get("/api/vocab/due")
 def api_vocab_due(level: str | None = None, limit: int = 20):
-    words = db.list_vocab(level=level, status="due", limit=limit)
-    return {"words": words, "counts": db.vocab_counts()}
+    udb = _get_db()
+    words = udb.list_vocab(level=level, status="due", limit=limit)
+    return {"words": words, "counts": udb.vocab_counts()}
 
 
 @app.post("/api/vocab")
 def api_vocab_add(req: VocabCreateRequest):
-    reading, romaji, meaning = dictionary.enrich_vocab_fields(req.word, req.reading, req.meaning)
+    udb = _get_db()
+    prof = udb.get_profile()
+    reading, romaji, meaning = dictionary.enrich_vocab_fields(
+        req.word, req.reading, req.meaning, lang=prof.get("target_lang", "ja")
+    )
     ex_reading, _ = reading_for(req.example) if req.example else ("", "")
-    level = (req.level or db.get_profile()["level"]).upper()
-    card, created = db.upsert_vocab(
+    level = (req.level or prof["level"]).upper()
+    card, created = udb.upsert_vocab(
         word=req.word,
         reading=reading,
         romaji=romaji,
@@ -1455,26 +1690,31 @@ def api_vocab_add(req: VocabCreateRequest):
         level=level,
         tags=req.tags,
         notes=req.notes,
+        context_sentence=req.context_sentence,
+        context_source=req.context_source,
+        audio_b64=req.audio_b64,
     )
     return {"ok": True, "created": created, "card": card}
 
 
 @app.post("/api/vocab/review")
 def api_vocab_review(req: VocabReviewRequest):
+    udb = _get_db()
     try:
-        card = db.review_vocab(req.word, req.grade)
+        card = udb.review_vocab(req.word, req.grade)
     except KeyError as e:
         raise HTTPException(404, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
     _safe_record_activity(reviews=1)
-    return {"ok": True, "card": card, "counts": db.vocab_counts()}
+    return {"ok": True, "card": card, "counts": udb.vocab_counts()}
 
 
 @app.post("/api/vocab/import")
 def api_vocab_import_csv(req: VocabImportRequest):
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     tgt = prof.get("target_lang", "ja")
     parsed = parse_vocab_csv(req.csv)
     enriched_cards: list[dict[str, Any]] = []
@@ -1496,13 +1736,14 @@ def api_vocab_import_csv(req: VocabImportRequest):
             "meaning": meaning,
         })
     default_level = (req.level or prof.get("level") or "N5").strip().upper()
-    return db.bulk_import_vocab(enriched_cards, pair=pair, default_level=default_level)
+    return udb.bulk_import_vocab(enriched_cards, pair=pair, default_level=default_level)
 
 
 @app.post("/api/vocab/import/anki")
 async def api_vocab_import_anki(request: Request):
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     tgt = prof.get("target_lang", "ja")
 
     content_type = request.headers.get("content-type", "")
@@ -1549,12 +1790,12 @@ async def api_vocab_import_anki(request: Request):
             "romaji": romaji,
             "meaning": meaning,
         })
-    return db.bulk_import_vocab(enriched_cards, pair=pair, default_level=prof.get("level") or "N5")
+    return udb.bulk_import_vocab(enriched_cards, pair=pair, default_level=prof.get("level") or "N5")
 
 
 @app.get("/api/vocab/export")
 def api_vocab_export_csv():
-    cards = db.list_vocab(limit=100_000)
+    cards = _get_db().list_vocab(limit=100_000)
     csv_text = export_vocab_csv(cards)
     return PlainTextResponse(
         content=csv_text,
@@ -1565,7 +1806,8 @@ def api_vocab_export_csv():
 
 @app.post("/api/vocab/drill")
 def api_vocab_drill(req: VocabDrillRequest):
-    pool = db.list_vocab(level=req.level, status="due", limit=50) or db.list_vocab(level=req.level, limit=50)
+    udb = _get_db()
+    pool = udb.list_vocab(level=req.level, status="due", limit=50) or udb.list_vocab(level=req.level, limit=50)
     if not pool:
         raise HTTPException(404, "No vocab words available.")
     import random
@@ -1582,28 +1824,31 @@ def api_vocab_drill(req: VocabDrillRequest):
     }
 
 
+@app.get("/api/dictionary")
 @app.get("/api/dictionary/lookup")
-def api_dictionary_lookup(q: str = "", limit: int = 5, lang: str | None = None):
-    active_lang = (lang or db.get_profile().get("target_lang", "ja")).strip().lower()
-    return dictionary.lookup(q, limit=limit, lang=active_lang)
+def api_dictionary_lookup(q: str = "", limit: int = 5, lang: str | None = None, scope: str = "both"):
+    active_lang = (lang or _get_db().get_profile().get("target_lang", "ja")).strip().lower()
+    return dictionary.lookup(q, limit=limit, lang=active_lang, scope=scope)
 
 
 # ---- Progress & Weak Spots ----
 
 @app.get("/api/progress")
 def api_progress():
-    prof = db.get_profile()
-    prof["errors"] = db.list_errors(include_resolved=True)
+    udb = _get_db()
+    prof = udb.get_profile()
+    prof["errors"] = udb.list_errors(include_resolved=True)
     return prof
 
 
 @app.post("/api/progress/level")
 def api_progress_set_level(req: LevelUpdateRequest):
-    prof = db.get_profile()
+    udb = _get_db()
+    prof = udb.get_profile()
     active_pack = packs.get_pack(prof.get("target_lang", "ja"))
     allowed = active_pack.tiers if active_pack else list(VALID_LEVELS)
     try:
-        prof = db.set_level(req.level, valid_levels=allowed)
+        prof = udb.set_level(req.level, valid_levels=allowed)
     except ValueError as e:
         raise HTTPException(400, str(e))
     return {"ok": True, "level": prof["level"]}
@@ -1611,18 +1856,19 @@ def api_progress_set_level(req: LevelUpdateRequest):
 
 @app.post("/api/progress/pair")
 def api_progress_set_pair(req: PairUpdateRequest):
+    udb = _get_db()
     pack = packs.get_pack(req.target_lang)
     if not pack:
         raise HTTPException(404, f"Language pack {req.target_lang!r} not found.")
     default_voice = pack.tts_voices[0] if pack.tts_voices else None
-    prof = db.set_pair(
+    prof = udb.set_pair(
         source_lang=req.source_lang,
         target_lang=pack.code,
         default_level=pack.default_tier,
         default_voice=default_voice,
     )
     # Auto-seed starter SRS vocab for this pair on first use
-    seeded = db.seed_vocab_items_for_pair(pack.frequency_vocab)
+    seeded = udb.seed_vocab_items_for_pair(pack.frequency_vocab)
     # Auto-restore saved per-language TTS backend if configured
     saved_tts = db.get_lang_tts_config(pack.code)
     if saved_tts and backend_supports_language(saved_tts["backend"], pack.code):
@@ -1661,7 +1907,7 @@ def api_progress_set_pair(req: PairUpdateRequest):
 
 @app.post("/api/progress/errors/{pattern}/resolve")
 def api_progress_resolve_error(pattern: str, req: ResolveErrorRequest):
-    err = db.resolve_error(pattern, note=req.note)
+    err = _get_db().resolve_error(pattern, note=req.note)
     if not err:
         raise HTTPException(404, f"Error pattern {pattern!r} not found.")
     return {"ok": True, "error_pattern": err}
@@ -1669,13 +1915,14 @@ def api_progress_resolve_error(pattern: str, req: ResolveErrorRequest):
 
 @app.get("/api/progress/notes")
 def api_list_pair_notes():
-    return {"pair_key": db.active_pair_key(), "notes": db.list_pair_notes()}
+    udb = _get_db()
+    return {"pair_key": udb.active_pair_key(), "notes": udb.list_pair_notes()}
 
 
 @app.post("/api/progress/notes")
 def api_save_pair_note(req: PairNoteRequest):
     try:
-        saved = db.save_pair_note(category=req.category, note=req.note, source="user", note_id=req.note_id)
+        saved = _get_db().save_pair_note(category=req.category, note=req.note, source="user", note_id=req.note_id)
     except KeyError as e:
         raise HTTPException(404, str(e))
     except ValueError as e:
@@ -1685,7 +1932,7 @@ def api_save_pair_note(req: PairNoteRequest):
 
 @app.delete("/api/progress/notes/{note_id}")
 def api_delete_pair_note(note_id: int):
-    if not db.delete_pair_note(note_id):
+    if not _get_db().delete_pair_note(note_id):
         raise HTTPException(404, f"Pair note #{note_id} not found.")
     return {"ok": True}
 
@@ -1696,7 +1943,8 @@ def api_progress_catchup(req: CatchUpRequest):
     bg = (req.background or "").strip()
     if not bg:
         raise HTTPException(400, "Please describe your current level or study background.")
-    prof = db.get_profile()
+    udb = _get_db()
+    prof = udb.get_profile()
     tgt = prof.get("target_lang", "ja")
     pack = packs.get_pack(tgt)
     tiers_str = ", ".join(pack.tiers) if pack else "A1, A2, B1, B2"
@@ -1716,8 +1964,8 @@ def api_progress_catchup(req: CatchUpRequest):
         {"role": "user", "content": prompt},
     ]
     teacher, ctx = run_tutor_turn(convo, mode="catchup", voice=prof.get("default_voice", "jf_alpha"), max_tokens=650, temperature=0.35)
-    updated_prof = db.get_profile()
-    updated_prof["errors"] = db.list_errors(include_resolved=True)
+    updated_prof = udb.get_profile()
+    updated_prof["errors"] = udb.list_errors(include_resolved=True)
     return {
         "ok": True,
         "summary": teacher,
@@ -1735,7 +1983,7 @@ def api_practice_hvpt_quiz(req: HVPTQuizRequest):
     """High-Variability Phonetic Training (HVPT) minimal-pair perception quiz."""
     import random
 
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     code = (req.pack or prof.get("target_lang", "ja")).strip().lower()
     pack = packs.get_pack(code)
     if not pack:
@@ -1781,15 +2029,16 @@ def api_practice_cloze(req: ClozeRequest):
     """Generate a Cloze-in-Context card from due SRS vocab or curated pack examples."""
     import random
 
-    prof = db.get_profile()
+    udb = _get_db()
+    prof = udb.get_profile()
     code = (req.pack or prof.get("target_lang", "ja")).strip().lower()
     candidates: list[dict] = []
     if req.card_id:
-        card = db.get_vocab_by_word(req.card_id)
+        card = udb.get_vocab_by_word(req.card_id)
         if card and card.get("example"):
             candidates.append(card)
     if not candidates:
-        for c in db.list_vocab(status="due", limit=30):
+        for c in udb.list_vocab(status="due", limit=30):
             if c.get("example") and c.get("word"):
                 candidates.append(c)
     if not candidates:
@@ -1837,7 +2086,7 @@ def api_practice_shadow(req: ShadowRequest):
     text = (req.text or "").strip()
     if not text:
         raise HTTPException(400, "Shadowing text cannot be empty.")
-    prof = db.get_profile()
+    prof = _get_db().get_profile()
     lang = (req.language or prof.get("target_lang", "ja")).strip().lower()
     pack = packs.get_pack(lang)
     voice = req.voice or prof.get("default_voice", "jf_alpha")
@@ -1869,17 +2118,18 @@ def api_practice_shadow(req: ShadowRequest):
 @app.get("/api/daily-plan")
 @app.get("/api/daily/plan")
 def api_daily_plan():
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     tgt = prof.get("target_lang", "ja")
     level = str(prof.get("level") or "").upper()
 
-    onboarding_completed = str(db.get_meta("onboarding_completed") or "").strip().lower() in ("1", "true", "yes")
-    streak = db.get_streak_stats(pair)
-    counts = db.vocab_counts(pair)
+    onboarding_completed = str(udb.get_meta("onboarding_completed") or "").strip().lower() in ("1", "true", "yes")
+    streak = udb.get_streak_stats(pair)
+    counts = udb.vocab_counts(pair)
     due_vocab_count = int(counts.get("due", 0) + counts.get("new", 0))
 
-    active_errors = db.list_errors(include_resolved=False, pair_key=pair)
+    active_errors = udb.list_errors(include_resolved=False, pair_key=pair)
     top_weak_spot = active_errors[0] if active_errors else None
 
     scens = scenarios_list(tgt)
@@ -1927,6 +2177,7 @@ def api_daily_plan():
 
 @app.post("/api/onboarding/complete")
 def api_onboarding_complete(req: OnboardingRequest):
+    udb = _get_db()
     src = (req.source_lang or "en").strip().lower()
     tgt = (req.target_lang or "ja").strip().lower()
     pack = packs.get_pack(tgt)
@@ -1938,19 +2189,19 @@ def api_onboarding_complete(req: OnboardingRequest):
     chosen_level = req_level if req_level in tiers_upper else pack.default_tier.upper()
     default_voice = pack.tts_voices[0] if pack.tts_voices else None
 
-    db.set_pair(
+    udb.set_pair(
         source_lang=src,
         target_lang=pack.code,
         default_level=chosen_level,
         default_voice=default_voice,
     )
-    prof = db.set_level(chosen_level, valid_levels=pack.tiers)
+    prof = udb.set_level(chosen_level, valid_levels=pack.tiers)
 
     seeded = 0
     if req.seed_starter:
-        seeded = db.seed_vocab_items_for_pair(pack.frequency_vocab)
-        if pack.code == "ja" and seeded == 0 and db.vocab_counts()["total"] == 0:
-            seeded = db.seed_vocab_from_file()
+        seeded = udb.seed_vocab_items_for_pair(pack.frequency_vocab)
+        if pack.code == "ja" and seeded == 0 and udb.vocab_counts()["total"] == 0:
+            seeded = udb.seed_vocab_from_file()
 
     catchup_summary = ""
     catchup_text = (req.catchup_text or "").strip()
@@ -1960,7 +2211,7 @@ def api_onboarding_complete(req: OnboardingRequest):
             if llm.is_up():
                 res = api_progress_catchup(CatchUpRequest(background=catchup_text))
                 catchup_summary = str((res.get("summary") or {}).get("reply") or "").strip()
-                prof = db.get_profile()
+                prof = udb.get_profile()
                 llm_ok = True
         except Exception:
             llm_ok = False
@@ -1977,7 +2228,7 @@ def api_onboarding_complete(req: OnboardingRequest):
                         if str(it.get("tier") or "").upper() in lower_tiers
                     ]
                     if lower_items:
-                        marked = db.mark_vocab_mastered_bulk(lower_items)
+                        marked = udb.mark_vocab_mastered_bulk(lower_items)
             if marked > 0:
                 catchup_summary = (
                     f"Calibrated to {prof['level']} and marked {marked} lower-tier words as known."
@@ -1985,7 +2236,7 @@ def api_onboarding_complete(req: OnboardingRequest):
             else:
                 catchup_summary = f"Calibrated to {prof['level']}."
 
-    db.set_meta("onboarding_completed", "1")
+    udb.set_meta("onboarding_completed", "1")
     return {
         "ok": True,
         "source_lang": prof["source_lang"],
@@ -1998,18 +2249,20 @@ def api_onboarding_complete(req: OnboardingRequest):
 
 @app.post("/api/tokenize")
 def api_tokenize(req: TokenizeRequest):
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     target_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
-    known_words, deck_words = db.list_known_and_deck_words(pair)
+    known_words, deck_words = udb.list_known_and_deck_words(pair)
     tokens = tokenize_text(req.text, target_lang, known_words=known_words, deck_words=deck_words)
     return {"tokens": tokens}
 
 
 @app.get("/api/grammar/milestones")
 def api_get_grammar_milestones():
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     tgt = prof.get("target_lang", "ja")
     milestones = _build_grammar_milestones(pair, tgt)
     return {"pair": pair, "milestones": milestones}
@@ -2023,11 +2276,12 @@ def _update_grammar_milestone_impl(pattern_id: str, tier: str, status: str) -> d
     if st not in ("unseen", "practicing", "mastered"):
         raise HTTPException(400, f"Invalid status {status!r}; expected unseen, practicing, or mastered.")
 
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     tgt = prof.get("target_lang", "ja")
     eff_tier = (tier or prof.get("level") or "").strip().upper()
-    db.upsert_grammar_progress(pair, pid, tier=eff_tier, status=st, increment=1)
+    udb.upsert_grammar_progress(pair, pid, tier=eff_tier, status=st, increment=1)
     _safe_record_activity(drills=1, pair=pair)
 
     for m in _build_grammar_milestones(pair, tgt):
@@ -2056,10 +2310,11 @@ def api_update_grammar_milestone_by_id(pattern_id: str, req: GrammarMilestoneUpd
 
 @app.post("/api/immersion/analyze")
 def api_immersion_analyze(req: ImmersionAnalyzeRequest):
-    prof = db.get_profile()
-    pair = db.active_pair_key()
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
     target_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
-    known_words, deck_words = db.list_known_and_deck_words(pair)
+    known_words, deck_words = udb.list_known_and_deck_words(pair)
     return analyze_immersion_text(req.text, target_lang, known_words=known_words, deck_words=deck_words)
 
 
@@ -2089,6 +2344,708 @@ async def api_transcribe(request: Request, language: str = "ja"):
     audio = decode_audio_b64(base64.b64encode(data).decode())
     tr, report = _transcribe_and_analyze(audio, None, language=language)
     return {"transcript": tr.get("text", ""), "language": tr.get("language", language), "asr_confidence": tr.get("confidence", 0.0), "pronunciation": report}
+
+
+# ---------------------------------------------------------------------------
+# Multi-User Auth & Admin Endpoints
+# ---------------------------------------------------------------------------
+
+@app.get("/api/auth/status")
+def api_auth_status(request: Request):
+    user = getattr(request.state, "user", None)
+    has_users = auth_store.has_any_users()
+    return {
+        "auth_enabled": has_users,
+        "has_users": has_users,
+        "signup_mode": auth_store.get_signup_mode(),
+        "authenticated": bool(user),
+        "user": user,
+    }
+
+
+@app.post("/api/auth/register")
+def api_auth_register(req: AuthRegisterRequest):
+    try:
+        auth_store.register_user(
+            username=req.username,
+            password=req.password,
+            display_name=req.display_name,
+            invite_code=req.invite_code,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    try:
+        session = auth_store.authenticate(
+            username=req.username,
+            password=req.password,
+            device_label=req.device_label,
+        )
+    except PermissionError as e:
+        raise HTTPException(401, str(e))
+    return {
+        "user": session["user"],
+        "token": session["token"],
+        "expires_at": session["expires_at"],
+    }
+
+
+@app.post("/api/auth/login")
+def api_auth_login(req: AuthLoginRequest):
+    try:
+        session = auth_store.authenticate(
+            username=req.username,
+            password=req.password,
+            device_label=req.device_label,
+        )
+    except PermissionError as e:
+        raise HTTPException(401, str(e))
+    return {
+        "user": session["user"],
+        "token": session["token"],
+        "expires_at": session["expires_at"],
+    }
+
+
+@app.post("/api/auth/logout")
+def api_auth_logout(request: Request):
+    tok = getattr(request.state, "token", "") or _extract_request_token(request)
+    if tok:
+        auth_store.revoke_session_token(tok)
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def api_auth_me(request: Request):
+    return {"user": getattr(request.state, "user", None)}
+
+
+@app.post("/api/auth/change-password")
+def api_auth_change_password(req: AuthChangePasswordRequest, request: Request):
+    user = getattr(request.state, "user", None)
+    if not user or not user.get("id") or user.get("id") == "local":
+        raise HTTPException(400, "No authenticated user account.")
+    try:
+        ok = auth_store.change_password(user["id"], req.old_password, req.new_password)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not ok:
+        raise HTTPException(400, "Current password is incorrect.")
+    return {"ok": True}
+
+
+@app.get("/api/auth/admin/signup-mode")
+def api_auth_get_signup_mode(request: Request):
+    _require_admin(request)
+    return {"signup_mode": auth_store.get_signup_mode()}
+
+
+@app.put("/api/auth/admin/signup-mode")
+def api_auth_set_signup_mode(req: SignupModeUpdateRequest, request: Request):
+    _require_admin(request)
+    try:
+        mode = auth_store.set_signup_mode(req.signup_mode)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"signup_mode": mode}
+
+
+@app.get("/api/auth/invites")
+def api_auth_list_invites(request: Request):
+    _require_admin(request)
+    return {"invites": auth_store.list_invite_codes()}
+
+
+@app.post("/api/auth/invites")
+def api_auth_create_invite(req: InviteCreateRequest, request: Request):
+    admin = _require_admin(request)
+    try:
+        inv = auth_store.create_invite_code(
+            created_by_user_id=admin["id"],
+            max_uses=req.max_uses,
+            expires_days=req.expires_days,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "invite": inv, **inv}
+
+
+@app.delete("/api/auth/invites/{code}")
+def api_auth_delete_invite(code: str, request: Request):
+    _require_admin(request)
+    return {"ok": auth_store.delete_invite_code(code)}
+
+
+@app.get("/api/auth/users")
+def api_auth_list_users(request: Request):
+    _require_admin(request)
+    return {"users": auth_store.list_users()}
+
+
+@app.put("/api/auth/users/{user_id}")
+def api_auth_update_user(user_id: str, req: AdminUserUpdateRequest, request: Request):
+    _require_admin(request)
+    updated: dict[str, Any] | None = None
+    if req.is_active is not None:
+        updated = auth_store.set_user_active(user_id, req.is_active)
+        if updated is None:
+            raise HTTPException(404, "User not found.")
+    if req.is_admin is not None:
+        updated = auth_store.set_user_admin(user_id, req.is_admin)
+        if updated is None:
+            raise HTTPException(404, "User not found.")
+    if updated is None:
+        users = [u for u in auth_store.list_users() if u["id"] == user_id]
+        if not users:
+            raise HTTPException(404, "User not found.")
+        updated = users[0]
+    return {"ok": True, "user": updated}
+
+
+# ---------------------------------------------------------------------------
+# Two-Tier Offline Dictionaries
+# ---------------------------------------------------------------------------
+
+@app.get("/api/dictionaries")
+def api_list_dictionaries():
+    return {"dictionaries": list_dictionary_statuses()}
+
+
+@app.post("/api/dictionaries/{lang}/install")
+def api_install_dictionary(lang: str, request: Request):
+    _require_admin(request)
+    try:
+        return start_background_install(lang)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/dictionaries/{lang}/status")
+def api_dictionary_install_status(lang: str):
+    return get_install_status(lang)
+
+
+@app.delete("/api/dictionaries/{lang}")
+def api_delete_dictionary(lang: str, request: Request):
+    _require_admin(request)
+    return {"ok": delete_full_dictionary(lang)}
+
+
+# ---------------------------------------------------------------------------
+# Multi-Mode SRS Study Queue
+# ---------------------------------------------------------------------------
+
+@app.get("/api/srs/queue")
+def api_srs_queue(mode: str = "recognition", limit: int = 20, lang: str | None = None):
+    udb = _get_db()
+    cards = udb.get_srs_study_queue(lang=lang, mode=mode, limit=limit)
+    return {"mode": mode, "cards": cards}
+
+
+# ---------------------------------------------------------------------------
+# Weak Phonemes & Pitch-Contour Shadowing
+# ---------------------------------------------------------------------------
+
+@app.get("/api/phonemes/weak")
+def api_weak_phonemes(lang: str | None = None, limit: int = 8):
+    udb = _get_db()
+    active_lang = (lang or udb.get_profile().get("target_lang", "ja")).strip().lower()
+    weak = udb.get_weak_phonemes(active_lang, limit=limit)
+    pack = packs.get_pack(active_lang)
+    drill = build_weak_phoneme_drill(active_lang, weak, pack_data=pack)
+    return {"lang": active_lang, "weak_phonemes": weak, "drill": drill}
+
+
+def _decode_to_wav_bytes(b64: str) -> bytes:
+    if not b64:
+        raise HTTPException(400, "No audio supplied.")
+    raw = b64.strip()
+    if raw.startswith("data:"):
+        raw = raw.split(",", 1)[-1]
+    try:
+        data = base64.b64decode(raw, validate=False)
+    except Exception:
+        raise HTTPException(400, "Audio is not valid base64.")
+    if len(data) < 44:
+        raise HTTPException(400, "Audio payload is too short.")
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return data
+    audio = decode_audio_b64(b64)
+    buf = io.BytesIO()
+    sf.write(buf, audio, 16000, format="WAV", subtype="PCM_16")
+    return buf.getvalue()
+
+
+@app.post("/api/shadowing/compare")
+def api_shadowing_compare(req: ShadowCompareRequest):
+    udb = _get_db()
+    prof = udb.get_profile()
+    if req.ref_audio_b64:
+        ref_wav = _decode_to_wav_bytes(req.ref_audio_b64)
+    elif req.text.strip():
+        lang = (req.language or prof.get("target_lang", "ja")).strip().lower()
+        voice = req.voice or prof.get("default_voice", "jf_alpha")
+        try:
+            ref_wav, _ = tts.synth(req.text.strip(), voice=voice, speed=req.speed, language=lang)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(503, f"Could not synthesize reference audio: {e}")
+    else:
+        raise HTTPException(400, "Provide either ref_audio_b64 or text for shadowing comparison.")
+
+    user_wav = _decode_to_wav_bytes(req.user_audio_b64)
+    res = compare_pitch_contours(ref_wav, user_wav)
+    _safe_record_activity(drills=1)
+    return {"ok": True, **res}
+
+
+# ---------------------------------------------------------------------------
+# Immersion Library, Subtitles & i+1 Story Generator
+# ---------------------------------------------------------------------------
+
+@app.get("/api/library")
+def api_list_library(lang: str | None = None, limit: int = 50):
+    return {"items": _get_db().list_library_items(lang=lang, limit=limit)}
+
+
+@app.post("/api/library")
+def api_create_library_item(req: LibraryCreateRequest):
+    if not (req.text or "").strip():
+        raise HTTPException(400, "Library text cannot be empty.")
+    udb = _get_db()
+    prof = udb.get_profile()
+    active_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
+    known_words, deck_words = udb.list_known_and_deck_words()
+    analysis = analyze_immersion_text(req.text, active_lang, known_words=known_words, deck_words=deck_words)
+    item = udb.save_library_item(
+        lang=active_lang,
+        title=req.title,
+        text=req.text,
+        source_type=req.source_type,
+        known_pct=float(analysis.get("known_pct", 0.0)),
+        word_count=int(analysis.get("total_words", 0)),
+    )
+    return {"ok": True, "item": item, **item}
+
+
+@app.post("/api/library/generate-story")
+def api_library_generate_story(req: StoryGenerateRequest):
+    udb = _get_db()
+    prof = udb.get_profile()
+    active_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
+    level = (req.level or prof.get("level") or "N5").strip().upper()
+    topic = (req.topic or "").strip() or "daily life"
+
+    due_cards = udb.list_vocab(status="due", limit=6) or udb.list_vocab(limit=6)
+    target_words = [str(c.get("word") or "").strip() for c in due_cards if c.get("word")]
+    pack = packs.get_pack(active_lang)
+    if not target_words and pack and pack.frequency_vocab:
+        target_words = [str(it.get("word") or "") for it in pack.frequency_vocab[:5] if it.get("word")]
+
+    title = f"{topic.title()} ({level})"
+    story_text = ""
+    source_kind = "offline_fallback"
+
+    if llm.is_up():
+        try:
+            words_str = ", ".join(target_words) if target_words else "basic everyday vocabulary"
+            lang_name = pack.english_name if pack else active_lang
+            msg = llm.complete_message(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            f"You write short graded i+1 stories in {lang_name} at {level} level. "
+                            "Reply with ONLY a JSON object: {\"title\": \"...\", \"text\": \"...\"}."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Write a short 4-6 sentence story in {lang_name} (level {level}) about '{topic}'. "
+                            f"Naturally weave in these target words: {words_str}."
+                        ),
+                    },
+                ],
+                max_tokens=600,
+                temperature=0.7,
+            )
+            raw_content = str(msg.get("content") or "").strip()
+            if raw_content:
+                parsed = None
+                try:
+                    m_json = re.search(r"\{.*\}", raw_content, re.S)
+                    parsed = json.loads(m_json.group(0) if m_json else raw_content)
+                except Exception:
+                    parsed = None
+                if isinstance(parsed, dict) and parsed.get("text"):
+                    title = str(parsed.get("title") or title).strip()
+                    story_text = str(parsed["text"]).strip()
+                    source_kind = "llm"
+                else:
+                    story_text = raw_content
+                    source_kind = "llm"
+        except Exception:
+            story_text = ""
+
+    if not story_text:
+        if active_lang == "ja":
+            w_list = target_words or ["水", "駅", "本"]
+            joined = "、".join(w_list[:5])
+            story_text = (
+                f"今日は{topic}について少し話します。"
+                f"まず、{w_list[0]}を見ました。"
+                + (f"それから、{w_list[1]}も使いました。" if len(w_list) > 1 else "")
+                + f"今日の大切な言葉は「{joined}」です。毎日少しずつ読むと、だんだん分かります。"
+            )
+        else:
+            w_list = target_words or ["hello", "today"]
+            joined = ", ".join(w_list[:5])
+            story_text = (
+                f"Short {level} reading on {topic}. "
+                f"Key words in context: {joined}. "
+                f"Practice reading '{w_list[0]}' aloud and notice how it fits into everyday sentences."
+            )
+
+    saved_item = None
+    if req.save:
+        known_words, deck_words = udb.list_known_and_deck_words()
+        analysis = analyze_immersion_text(story_text, active_lang, known_words=known_words, deck_words=deck_words)
+        saved_item = udb.save_library_item(
+            lang=active_lang,
+            title=title,
+            text=story_text,
+            source_type="story",
+            known_pct=float(analysis.get("known_pct", 0.0)),
+            word_count=int(analysis.get("total_words", 0)),
+        )
+
+    return {
+        "ok": True,
+        "title": title,
+        "text": story_text,
+        "lang": active_lang,
+        "level": level,
+        "target_words": target_words,
+        "source": source_kind,
+        "item": saved_item,
+    }
+
+
+@app.get("/api/library/{item_id}")
+def api_get_library_item(item_id: str):
+    udb = _get_db()
+    item = udb.get_library_item(item_id)
+    if not item:
+        raise HTTPException(404, "Library item not found.")
+    known_words, deck_words = udb.list_known_and_deck_words()
+    analysis = analyze_immersion_text(item["text"], item["lang"], known_words=known_words, deck_words=deck_words)
+    return {**item, "analysis": analysis}
+
+
+@app.put("/api/library/{item_id}/progress")
+def api_update_library_progress(item_id: str, req: LibraryProgressRequest):
+    updated = _get_db().update_library_progress(
+        item_id,
+        read_progress=req.read_progress,
+        known_pct=req.known_pct,
+    )
+    if not updated:
+        raise HTTPException(404, "Library item not found.")
+    return {"ok": True, "item": updated}
+
+
+@app.delete("/api/library/{item_id}")
+def api_delete_library_item(item_id: str):
+    if not _get_db().delete_library_item(item_id):
+        raise HTTPException(404, "Library item not found.")
+    return {"ok": True}
+
+
+@app.post("/api/subtitles/mine")
+def api_subtitles_mine(req: SubtitlesMineRequest):
+    udb = _get_db()
+    active_lang = (req.lang or udb.get_profile().get("target_lang", "ja")).strip().lower()
+    known_words, deck_words = udb.list_known_and_deck_words()
+    return mine_i_plus_one_subtitles(
+        req.raw_text,
+        active_lang,
+        known_words=known_words,
+        deck_words=deck_words,
+        max_results=req.max_results,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Guided Unit Path & Script Trainer
+# ---------------------------------------------------------------------------
+
+@app.get("/api/curriculum/units")
+def api_curriculum_units(lang: str | None = None):
+    udb = _get_db()
+    prof = udb.get_profile()
+    pair = udb.active_pair_key()
+    active_lang = (lang or prof.get("target_lang", "ja")).strip().lower()
+    known_words, deck_words = udb.list_known_and_deck_words(pair)
+    gp_raw = udb.get_grammar_progress(pair)
+    grammar_progress = {pid: str(info.get("status") or "unseen") for pid, info in gp_raw.items()}
+    return build_guided_units(
+        active_lang,
+        known_words=known_words,
+        deck_words=deck_words,
+        grammar_progress=grammar_progress,
+    )
+
+
+@app.get("/api/script/deck")
+def api_script_deck(lang: str | None = None, group: str | None = None):
+    udb = _get_db()
+    active_lang = (lang or udb.get_profile().get("target_lang", "ja")).strip().lower()
+    deck = get_script_deck(active_lang, group=group)
+    prog = udb.get_script_progress(active_lang)
+    mastered_count = 0
+    merged_items: list[dict[str, Any]] = []
+    for item in deck["items"]:
+        st = prog.get(item["char"]) or {}
+        is_mastered = bool(st.get("mastered", False))
+        if is_mastered:
+            mastered_count += 1
+        merged_items.append({
+            **item,
+            "attempts": int(st.get("attempts", 0)),
+            "correct": int(st.get("correct", 0)),
+            "accuracy": float(st.get("accuracy", 0.0)),
+            "mastered": is_mastered,
+        })
+    return {
+        **deck,
+        "items": merged_items,
+        "mastered_count": mastered_count,
+        "progress": prog,
+    }
+
+
+@app.get("/api/script/quiz")
+def api_script_quiz(lang: str | None = None, group: str | None = None, count: int = 10):
+    udb = _get_db()
+    active_lang = (lang or udb.get_profile().get("target_lang", "ja")).strip().lower()
+    prog = udb.get_script_progress(active_lang)
+    questions = generate_script_quiz(active_lang, group=group, progress_map=prog, count=count)
+    return {"lang": active_lang, "questions": questions}
+
+
+@app.post("/api/script/answer")
+def api_script_answer(req: ScriptAnswerRequest):
+    udb = _get_db()
+    active_lang = (req.lang or udb.get_profile().get("target_lang", "ja")).strip().lower()
+    try:
+        res = udb.record_script_attempt(active_lang, req.char, req.is_correct)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    _safe_record_activity(drills=1)
+    return {"ok": True, **res}
+
+
+# ---------------------------------------------------------------------------
+# Mistake Notebook & Writing / Journal Coach
+# ---------------------------------------------------------------------------
+
+@app.get("/api/mistakes")
+def api_list_mistakes(lang: str | None = None, include_mastered: bool = True, limit: int = 50):
+    return {"mistakes": _get_db().list_mistakes(lang=lang, include_mastered=include_mastered, limit=limit)}
+
+
+@app.post("/api/mistakes")
+def api_create_mistake(req: MistakeCreateRequest):
+    udb = _get_db()
+    active_lang = (req.lang or udb.get_profile().get("target_lang", "ja")).strip().lower()
+    entry = udb.add_mistake(
+        lang=active_lang,
+        user_said=req.user_said,
+        natural_phrasing=req.natural_phrasing,
+        explanation=req.explanation,
+        category=req.category,
+        session_id=req.session_id,
+    )
+    return {"ok": True, "mistake": entry, **entry}
+
+
+@app.put("/api/mistakes/{mistake_id}")
+def api_update_mistake(mistake_id: str, req: MistakeUpdateRequest):
+    updated = _get_db().toggle_mistake_mastered(mistake_id, mastered=req.mastered)
+    if not updated:
+        raise HTTPException(404, "Mistake not found.")
+    return {"ok": True, "mistake": updated}
+
+
+@app.delete("/api/mistakes/{mistake_id}")
+def api_delete_mistake(mistake_id: str):
+    if not _get_db().delete_mistake(mistake_id):
+        raise HTTPException(404, "Mistake not found.")
+    return {"ok": True}
+
+
+@app.get("/api/journal")
+def api_list_journal(lang: str | None = None, limit: int = 30):
+    return {"entries": _get_db().list_journal_entries(lang=lang, limit=limit)}
+
+
+@app.post("/api/journal/check")
+def api_journal_check(req: JournalCheckRequest):
+    user_text = (req.user_text or "").strip()
+    if not user_text:
+        raise HTTPException(400, "Journal text cannot be empty.")
+    udb = _get_db()
+    prof = udb.get_profile()
+    active_lang = (req.lang or prof.get("target_lang", "ja")).strip().lower()
+    pack = packs.get_pack(active_lang)
+    lang_name = pack.english_name if pack else active_lang
+
+    corrected_text = user_text
+    feedback: dict[str, Any] = {}
+    used_llm = False
+
+    if llm.is_up():
+        try:
+            prompt_ctx = f"Prompt: {req.prompt.strip()}\n" if req.prompt.strip() else ""
+            msg = llm.complete_message(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            f"You are a gentle {lang_name} writing coach. Reply ONLY with a JSON object: "
+                            "{\"corrected_text\": \"...\", \"summary\": \"...\", "
+                            "\"corrections\": [{\"original\": \"...\", \"improved\": \"...\", \"reason\": \"...\"}], "
+                            "\"praise\": \"...\"}."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": f"{prompt_ctx}Learner writing ({prof.get('level', 'N5')}):\n{user_text}",
+                    },
+                ],
+                max_tokens=700,
+                temperature=0.4,
+            )
+            raw_content = str(msg.get("content") or "").strip()
+            if raw_content:
+                m_json = re.search(r"\{.*\}", raw_content, re.S)
+                parsed = json.loads(m_json.group(0) if m_json else raw_content)
+                if isinstance(parsed, dict):
+                    corrected_text = str(parsed.get("corrected_text") or user_text).strip()
+                    feedback = {
+                        "mode": "llm",
+                        "summary": str(parsed.get("summary") or "").strip(),
+                        "corrections": list(parsed.get("corrections") or []),
+                        "praise": str(parsed.get("praise") or "").strip(),
+                    }
+                    used_llm = True
+        except Exception:
+            used_llm = False
+
+    if not used_llm:
+        known_words, deck_words = udb.list_known_and_deck_words()
+        analysis = analyze_immersion_text(user_text, active_lang, known_words=known_words, deck_words=deck_words)
+        word_count = int(analysis.get("total_words", 0))
+        known_pct = float(analysis.get("known_pct", 0.0))
+        feedback = {
+            "mode": "offline",
+            "summary": (
+                f"Saved offline ({word_count} words, {known_pct:.1f}% vocabulary coverage). "
+                "Connect an LLM for naturalness rewrites and inline grammar feedback."
+            ),
+            "corrections": [],
+            "praise": "Great job practicing active output!",
+            "word_count": word_count,
+            "known_pct": known_pct,
+        }
+
+    entry = udb.save_journal_entry(
+        lang=active_lang,
+        user_text=user_text,
+        prompt=req.prompt.strip(),
+        corrected_text=corrected_text,
+        feedback=feedback,
+    )
+    _safe_record_activity(turns=1)
+    return {"ok": True, "entry": entry, **entry}
+
+
+# ---------------------------------------------------------------------------
+# One-Click Full Backup / Restore
+# ---------------------------------------------------------------------------
+
+@app.get("/api/backup/export")
+def api_backup_export(request: Request):
+    udb = _get_db()
+    user = getattr(request.state, "user", None) or {}
+    zip_bytes = export_backup_zip(
+        udb.path,
+        extra_meta={"username": user.get("username", "local"), "version": VERSION},
+    )
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="kotoba-backup.zip"'},
+    )
+
+
+@app.post("/api/backup/restore")
+async def api_backup_restore(request: Request):
+    content_type = (request.headers.get("content-type") or "").lower()
+    raw_body = await request.body()
+    zip_bytes = b""
+
+    if "application/json" in content_type:
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            raise HTTPException(400, "Invalid JSON payload.")
+        b64 = str((payload or {}).get("zip_b64") or "").strip()
+        if not b64:
+            raise HTTPException(400, "Missing zip_b64 in request body.")
+        if b64.startswith("data:"):
+            b64 = b64.split(",", 1)[-1]
+        try:
+            zip_bytes = base64.b64decode(b64, validate=False)
+        except Exception:
+            raise HTTPException(400, "Invalid base64 in zip_b64.")
+    elif content_type.startswith("multipart/"):
+        extracted = None
+        try:
+            form = await request.form()
+            f = form.get("file")
+            if f is None:
+                for val in form.values():
+                    if hasattr(val, "read"):
+                        f = val
+                        break
+            if f is not None and hasattr(f, "read"):
+                extracted = await f.read()
+        except Exception:
+            extracted = None
+        zip_bytes = extracted if extracted is not None else _extract_multipart_file(content_type, raw_body)
+    else:
+        zip_bytes = raw_body
+
+    if not zip_bytes:
+        raise HTTPException(400, "No backup zip data provided.")
+
+    udb = _get_db()
+    with udb._lock:
+        udb._conn.close()
+        try:
+            result = restore_backup_zip(zip_bytes, udb.path)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        finally:
+            udb._conn = sqlite3.connect(str(udb.path), check_same_thread=False)
+            udb._conn.row_factory = sqlite3.Row
+            udb._conn.execute("PRAGMA journal_mode=WAL;")
+            udb._conn.execute("PRAGMA foreign_keys=ON;")
+            udb._init_schema()
+
+    return result
 
 
 if __name__ == "__main__":

@@ -250,6 +250,54 @@ impl Kotoba {
 
         col = col.child(target_card);
 
+        // Top Weak Sounds card
+        if !self.weak_phonemes.is_empty() {
+            let mut wp_box = island(&self.look)
+                .w_full()
+                .max_w(px(max_w))
+                .p(px(12.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(self.warn_color())
+                                .child("TOP WEAK SOUNDS"),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(self.secondary())
+                                .child("Tap to focus next drill"),
+                        ),
+                );
+            let mut wp_row = div().flex().flex_wrap().gap(px(6.));
+            for (idx, wp) in self.weak_phonemes.iter().take(6).enumerate() {
+                let err_pct = (wp.error_rate * 100.0).round() as i64;
+                let phoneme_label = wp.phoneme.clone();
+                let focus_msg = format!("Focus on sound /{} / ({}% error rate)", wp.phoneme, err_pct);
+                wp_row = wp_row.child(self.pill_button(
+                    ("kotoba-weak-ph", idx),
+                    format!("{} · {}% err", phoneme_label, err_pct),
+                    self.pron.focus_hint.contains(&wp.phoneme),
+                    cx,
+                    move |this, _, cx| {
+                        this.pron.focus_hint = focus_msg.clone();
+                        cx.notify();
+                    },
+                ));
+            }
+            wp_box = wp_box.child(wp_row);
+            col = col.child(wp_box);
+        }
+
         // Compact Minimal Pairs drill strip (up to 6 pairs) + HVPT Quiz button
         if !self.minimal_pairs.is_empty() {
             let mut mp_box = island(&self.look)
@@ -606,6 +654,7 @@ impl Kotoba {
                     .flex()
                     .items_center()
                     .gap(px(6.))
+                    .flex_wrap()
                     .pt(px(2.))
                     .child(self.pill_button("kotoba-pron-retry", "Try again", true, cx, |this, _, cx| {
                         this.toggle_recording(RecordTarget::Pronunciation, cx)
@@ -614,9 +663,30 @@ impl Kotoba {
                         let t = this.pron.target.clone();
                         let spd = this.pron.slow_speed;
                         this.play_tts_text(t, spd, "ja", cx);
-                    })),
+                    }))
+                    .when(self.last_pron_audio_b64.is_some(), |el| {
+                        el.child(self.pill_button(
+                            "kotoba-pron-compare-pitch",
+                            if self.pitch_compare_loading {
+                                "Comparing…"
+                            } else {
+                                "Compare Pitch"
+                            },
+                            self.pitch_compare.is_some(),
+                            cx,
+                            |this, _, cx| this.run_pitch_compare(cx),
+                        ))
+                    }),
             );
             col = col.child(score_card);
+
+            if let Some(err) = &self.pitch_compare_error {
+                col = col.child(self.practice_error_card(max_w, err));
+            }
+
+            if let Some(pc) = &self.pitch_compare {
+                col = col.child(self.render_pitch_contour_card(pc, max_w));
+            }
 
             // Acoustic Phoneme & Timing Visualizer
             if let Some(viz) = self.render_phoneme_visualizer(res, max_w) {
@@ -936,6 +1006,13 @@ impl Kotoba {
                                     this.play_tts_text(src_for_shadow.clone(), 0.88, &lang, cx);
                                 }
                             },
+                        ))
+                        .child(self.pill_button(
+                            "kotoba-immersion-save-lib",
+                            if self.library_saving { "Saving…" } else { "Save to Library" },
+                            false,
+                            cx,
+                            |this, _, cx| this.save_immersion_to_library(cx),
                         )),
                 );
 
@@ -1203,6 +1280,289 @@ impl Kotoba {
             );
         }
 
+        // Generate i+1 Story + Saved Immersion Library + Subtitle Miner (.srt / .vtt)
+        let mut story_card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(13.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .text_size(px(11.5))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(self.accent_text())
+                    .child("GENERATE i+1 STORY"),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .h(px(44.))
+                            .px(px(10.))
+                            .rounded(px(12.))
+                            .bg(control_fill(&self.look))
+                            .flex()
+                            .items_center()
+                            .text_color(self.ink())
+                            .child(self.story_topic_input.clone()),
+                    )
+                    .child(self.pill_button(
+                        "kotoba-gen-i1-story",
+                        if self.story_generating { "Writing…" } else { "Generate i+1 Story" },
+                        true,
+                        cx,
+                        |this, _, cx| this.generate_i_plus_one_story(cx),
+                    )),
+            );
+        if let Some(status) = &self.library_status {
+            story_card = story_card.child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(self.good_color())
+                    .child(status.clone()),
+            );
+        }
+        col = col.child(story_card);
+
+        // Saved Library list
+        let mut lib_card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(13.))
+            .flex()
+            .flex_col()
+            .gap(px(7.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(self.secondary())
+                            .child(format!("SAVED LIBRARY ({})", self.library_items.len())),
+                    )
+                    .child(self.pill_button(
+                        "kotoba-lib-refresh",
+                        if self.library_loading { "Loading…" } else { "Refresh" },
+                        false,
+                        cx,
+                        |this, _, cx| this.refresh_library(cx),
+                    )),
+            );
+        if self.library_items.is_empty() {
+            lib_card = lib_card.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.secondary())
+                    .child("No saved articles or stories yet. Analyze text or generate an i+1 story above."),
+            );
+        } else {
+            for (idx, item) in self.library_items.iter().take(10).enumerate() {
+                let open_id = item.id.clone();
+                let del_id = item.id.clone();
+                lib_card = lib_card.child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(
+                            div()
+                                .id(("kotoba-lib-open", idx))
+                                .flex_1()
+                                .min_w(px(0.))
+                                .p(px(9.))
+                                .rounded(px(11.))
+                                .bg(control_fill(&self.look))
+                                .cursor_pointer()
+                                .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _window, cx| {
+                                    this.open_library_item(open_id.clone(), cx);
+                                }))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(8.))
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(px(0.))
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(1.))
+                                        .child(
+                                            div()
+                                                .text_size(px(13.5))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .truncate()
+                                                .child(item.title.clone()),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(11.5))
+                                                .text_color(self.secondary())
+                                                .child(format!(
+                                                    "{} · {:.0}% known · {} words",
+                                                    item.source_type, item.known_pct, item.word_count
+                                                )),
+                                        ),
+                                ),
+                        )
+                        .child(self.icon_button(
+                            ("kotoba-lib-del", idx),
+                            Icon::Delete,
+                            38.0,
+                            15.0,
+                            control_fill(&self.look),
+                            self.error_color(),
+                            cx,
+                            move |this, _, cx| this.delete_library_item(del_id.clone(), cx),
+                        )),
+                );
+            }
+        }
+        col = col.child(lib_card);
+
+        // Subtitle Miner (.srt / .vtt)
+        let mut sub_card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(13.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .text_size(px(11.5))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(self.accent_text())
+                    .child("MINE SUBTITLES (.SRT / .VTT)"),
+            )
+            .child(
+                div()
+                    .min_h(px(64.))
+                    .px(px(10.))
+                    .py(px(8.))
+                    .rounded(px(12.))
+                    .bg(control_fill(&self.look))
+                    .flex()
+                    .items_center()
+                    .text_color(self.ink())
+                    .child(self.subtitle_input.clone()),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_end()
+                    .child(self.pill_button(
+                        "kotoba-mine-subs-btn",
+                        if self.subtitle_mining { "Mining…" } else { "Mine Subtitles" },
+                        true,
+                        cx,
+                        |this, _, cx| this.mine_subtitles_from_input(cx),
+                    )),
+            );
+        if let Some(err) = &self.subtitle_error {
+            sub_card = sub_card.child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(self.error_color())
+                    .child(err.clone()),
+            );
+        }
+        if let Some(res) = &self.subtitle_result {
+            sub_card = sub_card.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .flex_wrap()
+                    .child(self.stat_chip(format!("{} cues", res.total_cues)))
+                    .child(self.stat_chip(format!("{} i+1", res.i_plus_one_count)))
+                    .child(self.stat_chip(format!("{:.0}% known", res.known_pct))),
+            );
+            for (idx, cand) in res.candidates.iter().take(10).enumerate() {
+                let key = if !cand.lemma.is_empty() {
+                    cand.lemma.clone()
+                } else {
+                    cand.target_word.clone()
+                };
+                let added = self.subtitle_added.contains(&key);
+                let cand_add = cand.clone();
+                sub_card = sub_card.child(
+                    div()
+                        .p(px(9.))
+                        .rounded(px(11.))
+                        .bg(control_fill(&self.look))
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(0.))
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_baseline()
+                                        .gap(px(6.))
+                                        .flex_wrap()
+                                        .child(
+                                            div()
+                                                .text_size(px(14.5))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .child(key.clone()),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(12.))
+                                                .text_color(self.secondary())
+                                                .child(cand.reading.clone()),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(12.))
+                                                .text_color(self.accent_text())
+                                                .child(cand.meaning.clone()),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(12.5))
+                                        .line_height(relative(1.35))
+                                        .text_color(self.ink())
+                                        .child(cand.sentence.clone()),
+                                ),
+                        )
+                        .child(self.pill_button(
+                            ("kotoba-sub-cand-add", idx),
+                            if added { "Added" } else { "+ Deck" },
+                            !added,
+                            cx,
+                            move |this, _, cx| {
+                                if !added {
+                                    this.add_subtitle_candidate_to_deck(cand_add.clone(), cx);
+                                }
+                            },
+                        )),
+                );
+            }
+        }
+        col = col.child(sub_card);
+
         col
     }
 
@@ -1437,6 +1797,154 @@ impl Kotoba {
         }
 
         col
+    }
+
+    fn render_pitch_contour_card(
+        &self,
+        pc: &kotoba_client::models::PitchCompareResponse,
+        max_w: f32,
+    ) -> Div {
+        let score_i = pc.score.round() as i64;
+        let (band, _) = self.score_band(score_i);
+
+        // Downsample contours to at most 28 columns so it fits phone & desktop cleanly
+        let len = pc.ref_contour.len().max(pc.user_contour.len());
+        let cols = len.min(28).max(1);
+        let mut ref_vals = Vec::with_capacity(cols);
+        let mut usr_vals = Vec::with_capacity(cols);
+        let mut min_f0 = f32::MAX;
+        let mut max_f0 = f32::MIN;
+        for c in 0..cols {
+            let idx = if len == 0 { 0 } else { c * len / cols };
+            let r = pc.ref_contour.get(idx).copied().flatten();
+            let u = pc.user_contour.get(idx).copied().flatten();
+            if let Some(v) = r {
+                min_f0 = min_f0.min(v);
+                max_f0 = max_f0.max(v);
+            }
+            if let Some(v) = u {
+                min_f0 = min_f0.min(v);
+                max_f0 = max_f0.max(v);
+            }
+            ref_vals.push(r);
+            usr_vals.push(u);
+        }
+        let span = (max_f0 - min_f0).max(20.0);
+
+        let mut chart = div()
+            .w_full()
+            .h(px(74.))
+            .px(px(6.))
+            .py(px(6.))
+            .rounded(px(11.))
+            .bg(color(self.look.palette.foreground, 0.05))
+            .flex()
+            .items_end()
+            .justify_between()
+            .gap(px(2.));
+
+        for i in 0..cols {
+            let rh = ref_vals[i]
+                .map(|v| (((v - min_f0) / span) * 52.0 + 8.0).clamp(6.0, 60.0))
+                .unwrap_or(2.0);
+            let uh = usr_vals[i]
+                .map(|v| (((v - min_f0) / span) * 52.0 + 8.0).clamp(6.0, 60.0))
+                .unwrap_or(2.0);
+            chart = chart.child(
+                div()
+                    .flex_1()
+                    .h_full()
+                    .flex()
+                    .items_end()
+                    .justify_center()
+                    .gap(px(1.))
+                    .child(
+                        div()
+                            .w(px(4.))
+                            .h(px(rh))
+                            .rounded_full()
+                            .bg(if ref_vals[i].is_some() {
+                                self.accent()
+                            } else {
+                                color(self.look.palette.foreground, 0.08)
+                            }),
+                    )
+                    .child(
+                        div()
+                            .w(px(4.))
+                            .h(px(uh))
+                            .rounded_full()
+                            .bg(if usr_vals[i].is_some() {
+                                self.good_color()
+                            } else {
+                                color(self.look.palette.foreground, 0.08)
+                            }),
+                    ),
+            );
+        }
+
+        let mut card = island(&self.look)
+            .w_full()
+            .max_w(px(max_w))
+            .p(px(13.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(6.))
+                    .flex_wrap()
+                    .child(
+                        div()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(self.accent_text())
+                            .child("PITCH CONTOUR SHADOWING"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .child(
+                                chip(&self.look)
+                                    .bg(band.opacity(0.18))
+                                    .text_color(band)
+                                    .child(format!("Score: {score_i}/100")),
+                            )
+                            .child(self.stat_chip(format!("Pace: {:.2}x", pc.pace_ratio))),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .child(div().text_size(px(10.5)).text_color(self.accent_text()).child("■ Reference"))
+                    .child(div().text_size(px(10.5)).text_color(self.good_color()).child("■ You"))
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .text_color(self.secondary())
+                            .child(format!("{}ms vs {}ms", pc.ref_duration_ms, pc.user_duration_ms)),
+                    ),
+            )
+            .child(chart);
+
+        if !pc.feedback.is_empty() {
+            card = card.child(
+                div()
+                    .text_size(px(13.))
+                    .line_height(relative(1.4))
+                    .text_color(self.ink())
+                    .child(pc.feedback.clone()),
+            );
+        }
+
+        card
     }
 
     fn render_phoneme_visualizer(&self, res: &PronResult, max_w: f32) -> Option<Div> {

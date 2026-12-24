@@ -22,7 +22,10 @@ data/gemma12_*_tok.jsonl
 data/tools_*_tok.jsonl
 data/tools_*_raw.jsonl
 data/raw/
+data/dictionaries/
 data/kotoba.db*
+data/auth.db*
+data/users/
 
 # Editor / OS cruft
 .DS_Store

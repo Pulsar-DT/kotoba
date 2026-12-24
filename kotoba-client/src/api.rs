@@ -8,11 +8,15 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::models::{
-    CatchUpRequest, CatchUpResponse, ClozeCardResponse, DailyPlan, GrammarMilestone,
-    GrammarMilestonesResponse, HvptQuizResponse, ImmersionResponse, ImportVocabResponse,
-    MinimalPairsResponse, OnboardingRequest, OnboardingResponse, PackVocabResponse, PacksResponse,
-    PairNotesResponse, SavePairNoteRequest, SavePairNoteResponse, SessionDebriefResponse,
-    TokenizeResponse, TtsConfig,
+    AuthInvitesResponse, AuthStatusResponse, AuthTokenResponse, AuthUsersResponse, CatchUpRequest,
+    CatchUpResponse, ClozeCardResponse, CurriculumUnitsResponse, DailyPlan, DictionariesResponse,
+    GrammarMilestone, GrammarMilestonesResponse, HvptQuizResponse, ImmersionResponse,
+    ImportVocabResponse, InviteCode, JournalEntry, JournalListResponse, LibraryItem,
+    LibraryListResponse, MinimalPairsResponse, MistakeItem, MistakesResponse, OnboardingRequest,
+    OnboardingResponse, PackVocabResponse, PacksResponse, PairNotesResponse, PitchCompareResponse,
+    SavePairNoteRequest, SavePairNoteResponse, ScriptDeckResponse, ScriptQuizResponse,
+    SessionDebriefResponse, SrsQueueResponse, SubtitleMineResponse, TokenizeResponse, TtsConfig,
+    WeakPhonemesResponse,
 };
 
 fn encode_query_component(s: &str) -> String {
@@ -164,6 +168,40 @@ pub fn post_bytes(
     }
 }
 
+pub fn get_bytes(url: &str, api_token: Option<&str>, timeout_secs: u64) -> Result<Vec<u8>, String> {
+    let req = apply_auth(agent(timeout_secs).get(url), api_token);
+    match req.call() {
+        Ok(resp) => {
+            let mut out = Vec::new();
+            std::io::Read::read_to_end(&mut resp.into_reader(), &mut out)
+                .map_err(|e| format!("Could not read bytes from server: {e}"))?;
+            Ok(out)
+        }
+        Err(e) => Err(describe(e)),
+    }
+}
+
+pub fn post_raw_bytes(
+    url: &str,
+    bytes: &[u8],
+    content_type: &str,
+    api_token: Option<&str>,
+    timeout_secs: u64,
+) -> Result<Value, String> {
+    let req = apply_auth(
+        agent(timeout_secs)
+            .post(url)
+            .set("Content-Type", content_type),
+        api_token,
+    );
+    match req.send_bytes(bytes) {
+        Ok(resp) => resp
+            .into_json::<Value>()
+            .map_err(|e| format!("Bad response from server: {e}")),
+        Err(e) => Err(describe(e)),
+    }
+}
+
 pub fn encode_b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
@@ -228,6 +266,20 @@ impl KotobaClient {
 
     pub fn post_bytes(&self, path: &str, body: &Value, timeout_secs: u64) -> Result<Vec<u8>, String> {
         post_bytes(&self.url(path), body, self.token(), timeout_secs)
+    }
+
+    pub fn get_bytes(&self, path: &str, timeout_secs: u64) -> Result<Vec<u8>, String> {
+        get_bytes(&self.url(path), self.token(), timeout_secs)
+    }
+
+    pub fn post_raw_bytes(
+        &self,
+        path: &str,
+        bytes: &[u8],
+        content_type: &str,
+        timeout_secs: u64,
+    ) -> Result<Value, String> {
+        post_raw_bytes(&self.url(path), bytes, content_type, self.token(), timeout_secs)
     }
 
     pub fn get_packs(&self) -> Result<PacksResponse, String> {
@@ -464,5 +516,404 @@ impl KotobaClient {
 
     pub fn export_vocab_csv(&self) -> Result<String, String> {
         self.get_text("/api/vocab/export", 20)
+    }
+
+    // ---- Auth & Admin ----
+
+    pub fn auth_status(&self) -> Result<AuthStatusResponse, String> {
+        let v = self.get_json("/api/auth/status", 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad auth status payload: {e}"))
+    }
+
+    pub fn auth_register(
+        &self,
+        username: &str,
+        password: &str,
+        display_name: &str,
+        invite_code: &str,
+        device_label: &str,
+    ) -> Result<AuthTokenResponse, String> {
+        let body = json!({
+            "username": username,
+            "password": password,
+            "display_name": display_name,
+            "invite_code": invite_code,
+            "device_label": device_label,
+        });
+        let v = self.post_json("/api/auth/register", &body, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad auth register payload: {e}"))
+    }
+
+    pub fn auth_login(
+        &self,
+        username: &str,
+        password: &str,
+        device_label: &str,
+    ) -> Result<AuthTokenResponse, String> {
+        let body = json!({
+            "username": username,
+            "password": password,
+            "device_label": device_label,
+        });
+        let v = self.post_json("/api/auth/login", &body, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad auth login payload: {e}"))
+    }
+
+    pub fn auth_logout(&self) -> Result<(), String> {
+        self.post_json("/api/auth/logout", &json!({}), 10)?;
+        Ok(())
+    }
+
+    pub fn auth_set_signup_mode(&self, signup_mode: &str) -> Result<String, String> {
+        let body = json!({ "signup_mode": signup_mode });
+        let v = self.put_json("/api/auth/config", &body, 10)?;
+        Ok(v.get("signup_mode")
+            .and_then(|s| s.as_str())
+            .unwrap_or(signup_mode)
+            .to_owned())
+    }
+
+    pub fn auth_list_invites(&self) -> Result<AuthInvitesResponse, String> {
+        let v = self.get_json("/api/auth/invites", 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad auth invites payload: {e}"))
+    }
+
+    pub fn auth_create_invite(
+        &self,
+        max_uses: u32,
+        expires_days: u32,
+    ) -> Result<InviteCode, String> {
+        let body = json!({
+            "max_uses": max_uses,
+            "expires_days": expires_days,
+        });
+        let v = self.post_json("/api/auth/invites", &body, 10)?;
+        if let Some(inv) = v.get("invite") {
+            serde_json::from_value(inv.clone())
+                .map_err(|e| format!("Bad invite payload: {e}"))
+        } else {
+            serde_json::from_value(v).map_err(|e| format!("Bad invite payload: {e}"))
+        }
+    }
+
+    pub fn auth_delete_invite(&self, code: &str) -> Result<(), String> {
+        let c = encode_query_component(code);
+        let path = format!("/api/auth/invites/{c}");
+        self.delete_json(&path, 10)?;
+        Ok(())
+    }
+
+    pub fn auth_list_users(&self) -> Result<AuthUsersResponse, String> {
+        let v = self.get_json("/api/auth/users", 10)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad auth users payload: {e}"))
+    }
+
+    // ---- Two-Tier Dictionaries ----
+
+    pub fn list_dictionaries(&self) -> Result<DictionariesResponse, String> {
+        let v = self.get_json("/api/dictionaries", 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad dictionaries payload: {e}"))
+    }
+
+    pub fn install_full_dictionary(&self, lang: &str) -> Result<Value, String> {
+        let l = encode_query_component(lang);
+        let path = format!("/api/dictionaries/{l}/install");
+        self.post_json(&path, &json!({}), 30)
+    }
+
+    pub fn delete_full_dictionary(&self, lang: &str) -> Result<(), String> {
+        let l = encode_query_component(lang);
+        let path = format!("/api/dictionaries/{l}");
+        self.delete_json(&path, 15)?;
+        Ok(())
+    }
+
+    pub fn search_dictionary_scoped(
+        &self,
+        query: &str,
+        lang: &str,
+        scope: &str,
+    ) -> Result<Value, String> {
+        let path = format!(
+            "/api/dictionary/lookup?q={}&lang={}&scope={}",
+            encode_query_component(query),
+            encode_query_component(lang),
+            encode_query_component(scope),
+        );
+        self.get_json(&path, 15)
+    }
+
+    // ---- Context-Rich Sentence Mining & Multi-Mode SRS ----
+
+    pub fn add_vocab_with_context(
+        &self,
+        word: &str,
+        reading: &str,
+        meaning: &str,
+        context_sentence: &str,
+        context_source: &str,
+    ) -> Result<Value, String> {
+        let body = json!({
+            "word": word,
+            "reading": reading,
+            "meaning": meaning,
+            "example": context_sentence,
+            "context_sentence": context_sentence,
+            "context_source": context_source,
+        });
+        self.post_json("/api/vocab", &body, 12)
+    }
+
+    pub fn get_srs_queue(&self, mode: &str, limit: usize) -> Result<SrsQueueResponse, String> {
+        let path = format!(
+            "/api/vocab/queue?mode={}&limit={}",
+            encode_query_component(mode),
+            limit.max(1),
+        );
+        let v = self.get_json(&path, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad SRS queue payload: {e}"))
+    }
+
+    // ---- Weak-Phoneme Mastery & Pitch-Contour Shadowing ----
+
+    pub fn get_weak_phonemes(&self, lang: Option<&str>) -> Result<WeakPhonemesResponse, String> {
+        let mut path = "/api/pronunciation/weak-phonemes".to_owned();
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            path.push_str(&format!("?lang={}", encode_query_component(l)));
+        }
+        let v = self.get_json(&path, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad weak phonemes payload: {e}"))
+    }
+
+    pub fn compare_shadowing(
+        &self,
+        text: &str,
+        user_audio_b64: &str,
+    ) -> Result<PitchCompareResponse, String> {
+        let body = json!({
+            "text": text,
+            "user_audio_b64": user_audio_b64,
+        });
+        let v = self.post_json("/api/practice/shadow/compare", &body, 60)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad pitch compare payload: {e}"))
+    }
+
+    // ---- Immersion Library, Subtitles & i+1 Story Generator ----
+
+    pub fn list_library(&self, lang: Option<&str>) -> Result<LibraryListResponse, String> {
+        let mut path = "/api/library".to_owned();
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            path.push_str(&format!("?lang={}", encode_query_component(l)));
+        }
+        let v = self.get_json(&path, 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad library list payload: {e}"))
+    }
+
+    pub fn save_library_item(
+        &self,
+        title: &str,
+        text: &str,
+        source_type: &str,
+    ) -> Result<LibraryItem, String> {
+        let body = json!({
+            "title": title,
+            "text": text,
+            "source_type": source_type,
+        });
+        let v = self.post_json("/api/library", &body, 20)?;
+        if let Some(item) = v.get("item") {
+            serde_json::from_value(item.clone())
+                .map_err(|e| format!("Bad library item payload: {e}"))
+        } else {
+            serde_json::from_value(v).map_err(|e| format!("Bad library item payload: {e}"))
+        }
+    }
+
+    pub fn get_library_item(&self, item_id: &str) -> Result<Value, String> {
+        let id = encode_query_component(item_id);
+        let path = format!("/api/library/{id}");
+        self.get_json(&path, 15)
+    }
+
+    pub fn delete_library_item(&self, item_id: &str) -> Result<(), String> {
+        let id = encode_query_component(item_id);
+        let path = format!("/api/library/{id}");
+        self.delete_json(&path, 12)?;
+        Ok(())
+    }
+
+    pub fn mine_subtitles(
+        &self,
+        raw_text: &str,
+        lang: Option<&str>,
+    ) -> Result<SubtitleMineResponse, String> {
+        let mut body = json!({ "text": raw_text });
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            body["lang"] = json!(l);
+        }
+        let v = self.post_json("/api/immersion/subtitles", &body, 30)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad subtitle mine payload: {e}"))
+    }
+
+    pub fn generate_i_plus_one_story(&self, topic: &str, save: bool) -> Result<Value, String> {
+        let body = json!({
+            "topic": topic,
+            "save": save,
+        });
+        self.post_json("/api/immersion/story", &body, 90)
+    }
+
+    // ---- Guided Unit Path & Script / Alphabet Trainer ----
+
+    pub fn get_curriculum_units(
+        &self,
+        lang: Option<&str>,
+    ) -> Result<CurriculumUnitsResponse, String> {
+        let mut path = "/api/curriculum/units".to_owned();
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            path.push_str(&format!("?lang={}", encode_query_component(l)));
+        }
+        let v = self.get_json(&path, 15)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad curriculum units payload: {e}"))
+    }
+
+    pub fn get_script_deck(
+        &self,
+        lang: Option<&str>,
+        group: Option<&str>,
+    ) -> Result<ScriptDeckResponse, String> {
+        let mut params = Vec::new();
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            params.push(format!("lang={}", encode_query_component(l)));
+        }
+        if let Some(g) = group.map(str::trim).filter(|s| !s.is_empty()) {
+            params.push(format!("group={}", encode_query_component(g)));
+        }
+        let path = if params.is_empty() {
+            "/api/script/deck".to_owned()
+        } else {
+            format!("/api/script/deck?{}", params.join("&"))
+        };
+        let v = self.get_json(&path, 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad script deck payload: {e}"))
+    }
+
+    pub fn get_script_quiz(
+        &self,
+        lang: Option<&str>,
+        group: Option<&str>,
+        count: usize,
+    ) -> Result<ScriptQuizResponse, String> {
+        let mut params = vec![format!("count={}", count.max(1))];
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            params.push(format!("lang={}", encode_query_component(l)));
+        }
+        if let Some(g) = group.map(str::trim).filter(|s| !s.is_empty()) {
+            params.push(format!("group={}", encode_query_component(g)));
+        }
+        let path = format!("/api/script/quiz?{}", params.join("&"));
+        let v = self.get_json(&path, 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad script quiz payload: {e}"))
+    }
+
+    pub fn submit_script_answer(
+        &self,
+        lang: Option<&str>,
+        ch: &str,
+        is_correct: bool,
+    ) -> Result<Value, String> {
+        let mut body = json!({
+            "char": ch,
+            "is_correct": is_correct,
+        });
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            body["lang"] = json!(l);
+        }
+        self.post_json("/api/script/answer", &body, 12)
+    }
+
+    // ---- Mistake Notebook & Writing / Journal Coach ----
+
+    pub fn list_mistakes(&self, lang: Option<&str>) -> Result<MistakesResponse, String> {
+        let mut path = "/api/mistakes".to_owned();
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            path.push_str(&format!("?lang={}", encode_query_component(l)));
+        }
+        let v = self.get_json(&path, 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad mistakes payload: {e}"))
+    }
+
+    pub fn add_mistake(
+        &self,
+        user_said: &str,
+        natural_phrasing: &str,
+        explanation: &str,
+        category: &str,
+    ) -> Result<MistakeItem, String> {
+        let body = json!({
+            "user_said": user_said,
+            "natural_phrasing": natural_phrasing,
+            "explanation": explanation,
+            "category": category,
+        });
+        let v = self.post_json("/api/mistakes", &body, 12)?;
+        if let Some(m) = v.get("mistake") {
+            serde_json::from_value(m.clone())
+                .map_err(|e| format!("Bad mistake item payload: {e}"))
+        } else {
+            serde_json::from_value(v).map_err(|e| format!("Bad mistake item payload: {e}"))
+        }
+    }
+
+    pub fn toggle_mistake(&self, mistake_id: &str) -> Result<MistakeItem, String> {
+        let id = encode_query_component(mistake_id);
+        let path = format!("/api/mistakes/{id}/toggle");
+        let v = self.post_json(&path, &json!({}), 12)?;
+        if let Some(m) = v.get("mistake") {
+            serde_json::from_value(m.clone())
+                .map_err(|e| format!("Bad mistake item payload: {e}"))
+        } else {
+            serde_json::from_value(v).map_err(|e| format!("Bad mistake item payload: {e}"))
+        }
+    }
+
+    pub fn delete_mistake(&self, mistake_id: &str) -> Result<(), String> {
+        let id = encode_query_component(mistake_id);
+        let path = format!("/api/mistakes/{id}");
+        self.delete_json(&path, 12)?;
+        Ok(())
+    }
+
+    pub fn list_journal(&self, lang: Option<&str>) -> Result<JournalListResponse, String> {
+        let mut path = "/api/journal".to_owned();
+        if let Some(l) = lang.map(str::trim).filter(|s| !s.is_empty()) {
+            path.push_str(&format!("?lang={}", encode_query_component(l)));
+        }
+        let v = self.get_json(&path, 12)?;
+        serde_json::from_value(v).map_err(|e| format!("Bad journal list payload: {e}"))
+    }
+
+    pub fn check_journal(&self, prompt: &str, user_text: &str) -> Result<JournalEntry, String> {
+        let body = json!({
+            "prompt": prompt,
+            "user_text": user_text,
+        });
+        let v = self.post_json("/api/journal/check", &body, 90)?;
+        if let Some(entry) = v.get("entry") {
+            serde_json::from_value(entry.clone())
+                .map_err(|e| format!("Bad journal entry payload: {e}"))
+        } else {
+            serde_json::from_value(v).map_err(|e| format!("Bad journal entry payload: {e}"))
+        }
+    }
+
+    // ---- Full Backup / Restore (.zip) ----
+
+    pub fn export_backup_bytes(&self) -> Result<Vec<u8>, String> {
+        self.get_bytes("/api/backup/export", 60)
+    }
+
+    pub fn restore_backup_bytes(&self, zip_bytes: &[u8]) -> Result<Value, String> {
+        self.post_raw_bytes("/api/backup/restore", zip_bytes, "application/zip", 60)
     }
 }

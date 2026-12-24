@@ -15,13 +15,15 @@ use kotoba_client::helpers::{
     teacher_from_value,
 };
 use kotoba_client::models::{
-    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, DailyPlan,
-    GrammarMilestone, HvptQuizResponse, ImmersionResponse, ImportVocabResponse, LearnerProgress,
-    LlmConfig, MinimalPair, OnboardingRequest, PackSummary, PackVocabItem, PairNote,
-    PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail,
-    SessionSummary, Settings, SpeechChatRequest, TabMode, TokenSpan, TranslationGrade,
-    TranslationPrompt, TtsConfig, VocabCard, VocabCounts, load_history, load_settings,
-    save_history, save_settings,
+    AuthStatusResponse, CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse,
+    CurriculumUnit, DailyPlan, DictionaryStatus, GrammarMilestone, HvptQuizResponse,
+    ImmersionResponse, ImportVocabResponse, InviteCode, JournalEntry, LearnerProgress,
+    LibraryItemSummary, LlmConfig, MinimalPair, MistakeItem, OnboardingRequest, PackSummary,
+    PackVocabItem, PairNote, PitchCompareResponse, PracticeSubMode, PronResult, ReadingPassage,
+    SavePairNoteRequest, Scenario, ScriptDeckResponse, ScriptQuizResponse, SessionDetail,
+    SessionSummary, Settings, SpeechChatRequest, SrsStudyCard, SubtitleCandidate,
+    SubtitleMineResponse, TabMode, TokenSpan, TranslationGrade, TranslationPrompt, TtsConfig,
+    VocabCard, VocabCounts, WeakPhoneme, load_history, load_settings, save_history, save_settings,
 };
 use kotoba_client::offline::OfflineSrsStore;
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
@@ -53,6 +55,15 @@ pub enum VocabSubTab {
     Deck,
     Pack,
     Cloze,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgressSubTab {
+    Overview,
+    Units,
+    Script,
+    Mistakes,
+    Journal,
 }
 
 /// Run a blocking closure on a worker thread and await its result without
@@ -198,6 +209,66 @@ pub struct AppState {
     pub source_lang: Signal<String>,
     pub target_lang: Signal<String>,
     pub tts_config: Signal<TtsConfig>,
+
+    // v0.0.5: Multi-User Auth & Admin
+    pub auth_status: Signal<Option<AuthStatusResponse>>,
+    pub auth_loading: Signal<bool>,
+    pub auth_error: Signal<Option<String>>,
+    pub auth_invites: Signal<Vec<InviteCode>>,
+
+    // v0.0.5: Two-Tier Dictionaries
+    pub dictionaries: Signal<Vec<DictionaryStatus>>,
+    pub dictionaries_loading: Signal<bool>,
+    pub dict_action_lang: Signal<Option<String>>,
+    pub dict_scope: Signal<String>,
+    pub dict_search_results: Signal<Vec<Value>>,
+    pub dict_search_loading: Signal<bool>,
+
+    // v0.0.5: Multi-Mode SRS Queue
+    pub srs_mode: Signal<String>,
+    pub srs_queue: Signal<Vec<SrsStudyCard>>,
+    pub srs_queue_index: Signal<usize>,
+    pub srs_queue_active: Signal<bool>,
+    pub srs_queue_reveal: Signal<bool>,
+    pub srs_queue_loading: Signal<bool>,
+    pub srs_queue_error: Signal<Option<String>>,
+
+    // v0.0.5: Weak Phonemes & Pitch Shadowing
+    pub weak_phonemes: Signal<Vec<WeakPhoneme>>,
+    pub last_pron_audio_b64: Signal<Option<String>>,
+    pub pitch_compare: Signal<Option<PitchCompareResponse>>,
+    pub pitch_loading: Signal<bool>,
+    pub pitch_error: Signal<Option<String>>,
+
+    // v0.0.5: Immersion Library, Subtitles & i+1 Story
+    pub library_items: Signal<Vec<LibraryItemSummary>>,
+    pub library_loading: Signal<bool>,
+    pub library_saving: Signal<bool>,
+    pub story_generating: Signal<bool>,
+    pub subtitle_input: Signal<String>,
+    pub subtitle_result: Signal<Option<SubtitleMineResponse>>,
+    pub subtitle_loading: Signal<bool>,
+    pub subtitle_error: Signal<Option<String>>,
+    pub subtitle_added: Signal<Vec<String>>,
+
+    // v0.0.5: Progress Sub-Tabs (Units, Script, Mistakes, Journal)
+    pub progress_sub: Signal<ProgressSubTab>,
+    pub curriculum_units: Signal<Vec<CurriculumUnit>>,
+    pub curriculum_loading: Signal<bool>,
+    pub script_deck: Signal<Option<ScriptDeckResponse>>,
+    pub script_group: Signal<Option<String>>,
+    pub script_loading: Signal<bool>,
+    pub script_quiz: Signal<Option<ScriptQuizResponse>>,
+    pub script_quiz_index: Signal<usize>,
+    pub script_quiz_picked: Signal<Option<String>>,
+    pub script_quiz_score: Signal<(usize, usize)>,
+    pub mistakes: Signal<Vec<MistakeItem>>,
+    pub mistakes_loading: Signal<bool>,
+    pub journal_entries: Signal<Vec<JournalEntry>>,
+    pub journal_loading: Signal<bool>,
+    pub journal_checking: Signal<bool>,
+    pub journal_error: Signal<Option<String>>,
+    pub journal_latest: Signal<Option<JournalEntry>>,
 }
 
 impl AppState {
@@ -289,6 +360,60 @@ impl AppState {
             source_lang: use_signal(|| "en".to_owned()),
             target_lang: use_signal(|| "ja".to_owned()),
             tts_config: use_signal(TtsConfig::default),
+
+            auth_status: use_signal(|| None),
+            auth_loading: use_signal(|| false),
+            auth_error: use_signal(|| None),
+            auth_invites: use_signal(Vec::new),
+
+            dictionaries: use_signal(Vec::new),
+            dictionaries_loading: use_signal(|| false),
+            dict_action_lang: use_signal(|| None),
+            dict_scope: use_signal(|| "both".to_owned()),
+            dict_search_results: use_signal(Vec::new),
+            dict_search_loading: use_signal(|| false),
+
+            srs_mode: use_signal(|| "recognition".to_owned()),
+            srs_queue: use_signal(Vec::new),
+            srs_queue_index: use_signal(|| 0),
+            srs_queue_active: use_signal(|| false),
+            srs_queue_reveal: use_signal(|| false),
+            srs_queue_loading: use_signal(|| false),
+            srs_queue_error: use_signal(|| None),
+
+            weak_phonemes: use_signal(Vec::new),
+            last_pron_audio_b64: use_signal(|| None),
+            pitch_compare: use_signal(|| None),
+            pitch_loading: use_signal(|| false),
+            pitch_error: use_signal(|| None),
+
+            library_items: use_signal(Vec::new),
+            library_loading: use_signal(|| false),
+            library_saving: use_signal(|| false),
+            story_generating: use_signal(|| false),
+            subtitle_input: use_signal(String::new),
+            subtitle_result: use_signal(|| None),
+            subtitle_loading: use_signal(|| false),
+            subtitle_error: use_signal(|| None),
+            subtitle_added: use_signal(Vec::new),
+
+            progress_sub: use_signal(|| ProgressSubTab::Overview),
+            curriculum_units: use_signal(Vec::new),
+            curriculum_loading: use_signal(|| false),
+            script_deck: use_signal(|| None),
+            script_group: use_signal(|| None),
+            script_loading: use_signal(|| false),
+            script_quiz: use_signal(|| None),
+            script_quiz_index: use_signal(|| 0),
+            script_quiz_picked: use_signal(|| None),
+            script_quiz_score: use_signal(|| (0, 0)),
+            mistakes: use_signal(Vec::new),
+            mistakes_loading: use_signal(|| false),
+            journal_entries: use_signal(Vec::new),
+            journal_loading: use_signal(|| false),
+            journal_checking: use_signal(|| false),
+            journal_error: use_signal(|| None),
+            journal_latest: use_signal(|| None),
         }
     }
 
@@ -343,8 +468,10 @@ impl AppState {
     }
 
     pub fn bootstrap(&mut self) {
+        self.refresh_auth_status();
         self.refresh_config();
         self.refresh_packs();
+        self.refresh_dictionaries();
         self.refresh_daily_plan();
         self.refresh_tts_config();
         self.refresh_scenarios();
@@ -353,6 +480,8 @@ impl AppState {
         self.refresh_progress();
         self.refresh_pair_notes();
         self.refresh_minimal_pairs();
+        self.refresh_weak_phonemes();
+        self.refresh_library();
         self.refresh_llm_config();
     }
 
@@ -492,7 +621,12 @@ impl AppState {
         });
     }
 
-    pub fn add_token_to_deck(&mut self, tok: TokenSpan) {
+    pub fn add_token_to_deck(
+        &mut self,
+        tok: TokenSpan,
+        context_sentence: String,
+        context_source: String,
+    ) {
         let word = if !tok.lemma.trim().is_empty() {
             tok.lemma.clone()
         } else {
@@ -507,12 +641,26 @@ impl AppState {
         let lemma_match = tok.lemma.clone();
         spawn(async move {
             let res = run_blocking(move || {
-                let tier_opt = if tok.tier.trim().is_empty() {
-                    None
+                if !context_sentence.trim().is_empty() {
+                    client.add_vocab_with_context(
+                        &word,
+                        &tok.reading,
+                        &tok.meaning,
+                        context_sentence.trim(),
+                        if context_source.trim().is_empty() {
+                            "lookup"
+                        } else {
+                            context_source.trim()
+                        },
+                    )
                 } else {
-                    Some(tok.tier.as_str())
-                };
-                client.add_vocab(&word, &tok.reading, &tok.meaning, "", tier_opt)
+                    let tier_opt = if tok.tier.trim().is_empty() {
+                        None
+                    } else {
+                        Some(tok.tier.as_str())
+                    };
+                    client.add_vocab(&word, &tok.reading, &tok.meaning, "", tier_opt)
+                }
             })
             .await;
             match res {
@@ -1390,6 +1538,9 @@ impl AppState {
         if target.trim().is_empty() {
             return;
         }
+        self.last_pron_audio_b64.set(Some(audio_b64.clone()));
+        self.pitch_compare.set(None);
+        self.pitch_error.set(None);
         {
             let mut p = self.pron.write();
             p.pending = true;
@@ -1438,6 +1589,7 @@ impl AppState {
                     if let Some(arr) = v.get("actions").and_then(|x| x.as_array()) {
                         state.apply_actions(arr);
                     }
+                    state.refresh_weak_phonemes();
                 }
                 Err(e) => {
                     let mut p = state.pron.write();
@@ -2065,5 +2217,805 @@ impl AppState {
                 }
             }
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // v0.0.5: Multi-User Auth & Admin Controls
+    // -----------------------------------------------------------------------
+
+    pub fn refresh_auth_status(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            if let Ok(status) = run_blocking(move || client.auth_status()).await {
+                let is_admin = status.authenticated
+                    && status.user.as_ref().map(|u| u.is_admin).unwrap_or(false);
+                state.auth_status.set(Some(status));
+                if is_admin {
+                    state.refresh_auth_invites();
+                } else {
+                    state.auth_invites.set(Vec::new());
+                }
+            }
+        });
+    }
+
+    pub fn auth_login(&mut self, username: String, password: String) {
+        let user = username.trim().to_owned();
+        if user.is_empty() || password.is_empty() || *self.auth_loading.read() {
+            return;
+        }
+        self.auth_loading.set(true);
+        self.auth_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.auth_login(&user, &password, "Kotoba Android")).await
+            {
+                Ok(resp) => {
+                    {
+                        let mut s = state.settings.write();
+                        s.api_token = resp.token.clone();
+                        let _ = save_settings(&s);
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Signed in as {}.", resp.user.username)));
+                    state.bootstrap();
+                }
+                Err(e) => state.auth_error.set(Some(e)),
+            }
+            state.auth_loading.set(false);
+        });
+    }
+
+    pub fn auth_register(&mut self, username: String, password: String, invite_code: String) {
+        let user = username.trim().to_owned();
+        let inv = invite_code.trim().to_owned();
+        if user.is_empty() || password.is_empty() || *self.auth_loading.read() {
+            return;
+        }
+        self.auth_loading.set(true);
+        self.auth_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || {
+                client.auth_register(&user, &password, &user, &inv, "Kotoba Android")
+            })
+            .await
+            {
+                Ok(resp) => {
+                    {
+                        let mut s = state.settings.write();
+                        s.api_token = resp.token.clone();
+                        let _ = save_settings(&s);
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Registered and signed in as {}.", resp.user.username)));
+                    state.bootstrap();
+                }
+                Err(e) => state.auth_error.set(Some(e)),
+            }
+            state.auth_loading.set(false);
+        });
+    }
+
+    pub fn auth_logout(&mut self) {
+        if *self.auth_loading.read() {
+            return;
+        }
+        self.auth_loading.set(true);
+        self.auth_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            let _ = run_blocking(move || client.auth_logout()).await;
+            {
+                let mut s = state.settings.write();
+                s.api_token.clear();
+                let _ = save_settings(&s);
+            }
+            state.auth_invites.set(Vec::new());
+            state.status_notice.set(Some("Signed out.".to_owned()));
+            state.refresh_auth_status();
+            state.auth_loading.set(false);
+        });
+    }
+
+    pub fn auth_set_signup_mode(&mut self, mode: String) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.auth_set_signup_mode(&mode)).await {
+                Ok(new_mode) => {
+                    if let Some(st) = state.auth_status.write().as_mut() {
+                        st.signup_mode = new_mode.clone();
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Signup mode set to {new_mode}.")));
+                }
+                Err(e) => state.auth_error.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn refresh_auth_invites(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            if let Ok(resp) = run_blocking(move || client.auth_list_invites()).await {
+                state.auth_invites.set(resp.invites);
+            }
+        });
+    }
+
+    pub fn auth_create_invite(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.auth_create_invite(1, 7)).await {
+                Ok(inv) => {
+                    state
+                        .status_notice
+                        .set(Some(format!("Created invite code: {}", inv.code)));
+                    state.refresh_auth_invites();
+                }
+                Err(e) => state.auth_error.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn auth_delete_invite(&mut self, code: String) {
+        let mut state = *self;
+        let client = self.client();
+        let code_rm = code.clone();
+        spawn(async move {
+            match run_blocking(move || client.auth_delete_invite(&code)).await {
+                Ok(()) => {
+                    state.auth_invites.write().retain(|i| i.code != code_rm);
+                }
+                Err(e) => state.auth_error.set(Some(e)),
+            }
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // v0.0.5: Two-Tier Dictionaries
+    // -----------------------------------------------------------------------
+
+    pub fn refresh_dictionaries(&mut self) {
+        self.dictionaries_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            if let Ok(resp) = run_blocking(move || client.list_dictionaries()).await {
+                state.dictionaries.set(resp.dictionaries);
+            }
+            state.dictionaries_loading.set(false);
+        });
+    }
+
+    pub fn install_full_dictionary(&mut self, lang: String) {
+        if self.dict_action_lang.read().is_some() {
+            return;
+        }
+        self.dict_action_lang.set(Some(lang.clone()));
+        let mut state = *self;
+        let client = self.client();
+        let lang_lbl = lang.to_uppercase();
+        spawn(async move {
+            match run_blocking(move || client.install_full_dictionary(&lang)).await {
+                Ok(_) => {
+                    state.status_notice.set(Some(format!(
+                        "Full dictionary install triggered for {lang_lbl}."
+                    )));
+                    state.refresh_dictionaries();
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.dict_action_lang.set(None);
+        });
+    }
+
+    pub fn delete_full_dictionary(&mut self, lang: String) {
+        if self.dict_action_lang.read().is_some() {
+            return;
+        }
+        self.dict_action_lang.set(Some(lang.clone()));
+        let mut state = *self;
+        let client = self.client();
+        let lang_lbl = lang.to_uppercase();
+        spawn(async move {
+            match run_blocking(move || client.delete_full_dictionary(&lang)).await {
+                Ok(()) => {
+                    state.status_notice.set(Some(format!(
+                        "Removed full dictionary for {lang_lbl}."
+                    )));
+                    state.refresh_dictionaries();
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.dict_action_lang.set(None);
+        });
+    }
+
+    pub fn search_dictionary_scoped(&mut self, query: String) {
+        let q = query.trim().to_owned();
+        if q.is_empty() {
+            self.dict_search_results.set(Vec::new());
+            return;
+        }
+        self.dict_search_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        let lang = self.target_lang.read().clone();
+        let scope = self.dict_scope.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.search_dictionary_scoped(&q, &lang, &scope)).await {
+                Ok(v) => {
+                    let items = v
+                        .get("results")
+                        .or_else(|| v.get("entries"))
+                        .or_else(|| v.get("items"))
+                        .and_then(|x| x.as_array())
+                        .cloned()
+                        .unwrap_or_default();
+                    state.dict_search_results.set(items);
+                }
+                Err(e) => state.vocab.write().error = Some(e),
+            }
+            state.dict_search_loading.set(false);
+        });
+    }
+
+    pub fn add_dict_entry_to_deck(
+        &mut self,
+        word: String,
+        reading: String,
+        meaning: String,
+        tier: String,
+    ) {
+        if word.trim().is_empty() {
+            return;
+        }
+        let mut state = *self;
+        let client = self.client();
+        let word_mark = word.clone();
+        spawn(async move {
+            let res = run_blocking(move || {
+                let tier_opt = if tier.trim().is_empty() {
+                    None
+                } else {
+                    Some(tier.as_str())
+                };
+                client.add_vocab(&word, &reading, &meaning, "", tier_opt)
+            })
+            .await;
+            match res {
+                Ok(_) => {
+                    {
+                        let mut added = state.pack_vocab_added.write();
+                        if !added.contains(&word_mark) {
+                            added.push(word_mark.clone());
+                        }
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Added \"{word_mark}\" to your deck.")));
+                    state.refresh_vocab();
+                }
+                Err(e) => state.vocab.write().error = Some(e),
+            }
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // v0.0.5: Multi-Mode SRS Queue
+    // -----------------------------------------------------------------------
+
+    pub fn start_srs_mode_review(&mut self, mode: String) {
+        if *self.srs_queue_loading.read() {
+            return;
+        }
+        self.srs_mode.set(mode.clone());
+        self.srs_queue_loading.set(true);
+        self.srs_queue_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        let mode_req = mode.clone();
+        spawn(async move {
+            match run_blocking(move || client.get_srs_queue(&mode_req, 20)).await {
+                Ok(resp) => {
+                    if resp.cards.is_empty() {
+                        state
+                            .srs_queue_error
+                            .set(Some("No due cards for this SRS mode right now!".to_owned()));
+                        state.srs_queue_active.set(false);
+                    } else {
+                        let first_audio = resp.cards[0].audio_b64.clone();
+                        let first_word = resp.cards[0].word.clone();
+                        state.srs_queue.set(resp.cards);
+                        state.srs_queue_index.set(0);
+                        state.srs_queue_reveal.set(false);
+                        state.srs_queue_active.set(true);
+                        if mode == "listening" {
+                            if !first_audio.is_empty() {
+                                state.play_b64(&first_audio);
+                            } else if !first_word.is_empty() {
+                                state.play_tts(first_word, None, 0.90);
+                            }
+                        }
+                    }
+                }
+                Err(e) => state.srs_queue_error.set(Some(e)),
+            }
+            state.srs_queue_loading.set(false);
+        });
+    }
+
+    pub fn grade_srs_study_card(&mut self, word: String, grade: &'static str) {
+        let next_idx = *self.srs_queue_index.read() + 1;
+        let queue_len = self.srs_queue.read().len();
+        let mode = self.srs_mode.read().clone();
+        if next_idx >= queue_len {
+            self.srs_queue_active.set(false);
+            self.srs_queue_index.set(0);
+            self.srs_queue_reveal.set(false);
+            self.status_notice
+                .set(Some("SRS review session complete!".to_owned()));
+        } else {
+            self.srs_queue_index.set(next_idx);
+            self.srs_queue_reveal.set(false);
+            if mode == "listening" {
+                let next_card = self.srs_queue.read().get(next_idx).cloned();
+                if let Some(c) = next_card {
+                    if !c.audio_b64.is_empty() {
+                        self.play_b64(&c.audio_b64);
+                    } else if !c.word.is_empty() {
+                        self.play_tts(c.word, None, 0.90);
+                    }
+                }
+            }
+        }
+
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            let res = run_blocking(move || {
+                let mut store = OfflineSrsStore::open_default();
+                match client.review_vocab(&word, grade) {
+                    Ok(v) => {
+                        if store.pending_count() > 0 {
+                            let _ = store.flush_to_server(&client);
+                        }
+                        Ok((v, store.pending_count()))
+                    }
+                    Err(_) => {
+                        let _ = store.queue_review_key(&word, grade);
+                        Err(store.pending_count())
+                    }
+                }
+            })
+            .await;
+
+            match res {
+                Ok((v, pending)) => {
+                    if let Some(c) = v
+                        .get("counts")
+                        .and_then(|x| serde_json::from_value::<VocabCounts>(x.clone()).ok())
+                    {
+                        state.vocab.write().counts = c;
+                    }
+                    state.offline_queue_count.set(pending);
+                    state.refresh_vocab();
+                    state.refresh_daily_plan();
+                }
+                Err(pending) => {
+                    state.offline_queue_count.set(pending);
+                }
+            }
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // v0.0.5: Weak-Phoneme Tracker & Pitch-Contour Shadowing
+    // -----------------------------------------------------------------------
+
+    pub fn refresh_weak_phonemes(&mut self) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            if let Ok(resp) = run_blocking(move || client.get_weak_phonemes(None)).await {
+                state.weak_phonemes.set(resp.weak_phonemes);
+            }
+        });
+    }
+
+    pub fn compare_pitch_shadowing(&mut self) {
+        if *self.pitch_loading.read() {
+            return;
+        }
+        let text = self.pron.read().target.clone();
+        let Some(audio_b64) = self.last_pron_audio_b64.read().clone() else {
+            self.pitch_error
+                .set(Some("Record your voice first to compare pitch contour.".to_owned()));
+            return;
+        };
+        if text.trim().is_empty() {
+            return;
+        }
+        self.pitch_loading.set(true);
+        self.pitch_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.compare_shadowing(&text, &audio_b64)).await {
+                Ok(resp) => state.pitch_compare.set(Some(resp)),
+                Err(e) => state.pitch_error.set(Some(e)),
+            }
+            state.pitch_loading.set(false);
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // v0.0.5: Immersion Library, Subtitles & i+1 Story Generator
+    // -----------------------------------------------------------------------
+
+    pub fn refresh_library(&mut self) {
+        self.library_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            if let Ok(resp) = run_blocking(move || client.list_library(None)).await {
+                state.library_items.set(resp.items);
+            }
+            state.library_loading.set(false);
+        });
+    }
+
+    pub fn save_to_library(&mut self, title: String, text: String, source_type: String) {
+        let trimmed = text.trim().to_owned();
+        if trimmed.is_empty() || *self.library_saving.read() {
+            return;
+        }
+        let clean_title = if title.trim().is_empty() {
+            trimmed.chars().take(28).collect::<String>()
+        } else {
+            title.trim().to_owned()
+        };
+        self.library_saving.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.save_library_item(&clean_title, &trimmed, &source_type))
+                .await
+            {
+                Ok(item) => {
+                    state
+                        .status_notice
+                        .set(Some(format!("Saved \"{}\" to Library.", item.title)));
+                    state.refresh_library();
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.library_saving.set(false);
+        });
+    }
+
+    pub fn open_library_item(&mut self, item_id: String) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.get_library_item(&item_id)).await {
+                Ok(v) => {
+                    let item = v.get("item").unwrap_or(&v);
+                    let title = item
+                        .get("title")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("Saved Text")
+                        .to_owned();
+                    let text = item
+                        .get("text")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    if !text.is_empty() {
+                        let passage = ReadingPassage {
+                            title,
+                            passage: text.clone(),
+                            reading: String::new(),
+                            translation: String::new(),
+                            target_vocab: Vec::new(),
+                            focus: "Library Text".to_owned(),
+                        };
+                        state.reading.write().set_passage(passage);
+                        state.reading_tokens.set(Vec::new());
+                        state.reading_custom_input.set(text);
+                    }
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn delete_library_item(&mut self, item_id: String) {
+        let mut state = *self;
+        let client = self.client();
+        let rm_id = item_id.clone();
+        spawn(async move {
+            match run_blocking(move || client.delete_library_item(&item_id)).await {
+                Ok(()) => {
+                    state.library_items.write().retain(|it| it.id != rm_id);
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn generate_i_plus_one_story(&mut self, topic: String) {
+        if *self.story_generating.read() {
+            return;
+        }
+        self.story_generating.set(true);
+        self.reading.write().error = None;
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.generate_i_plus_one_story(&topic, true)).await {
+                Ok(v) => {
+                    let title = v
+                        .get("title")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("i+1 Story")
+                        .to_owned();
+                    let passage_text = v
+                        .get("passage")
+                        .or_else(|| v.get("story"))
+                        .or_else(|| v.get("text"))
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let reading = v
+                        .get("reading")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let translation = v
+                        .get("translation")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let target_vocab: Vec<String> = v
+                        .get("target_vocab")
+                        .or_else(|| v.get("new_words"))
+                        .and_then(|x| serde_json::from_value(x.clone()).ok())
+                        .unwrap_or_default();
+                    let passage = ReadingPassage {
+                        title,
+                        passage: passage_text,
+                        reading,
+                        translation,
+                        target_vocab,
+                        focus: "i+1 Story".to_owned(),
+                    };
+                    state.reading.write().set_passage(passage);
+                    state.reading_tokens.set(Vec::new());
+                    state.refresh_library();
+                }
+                Err(e) => state.reading.write().error = Some(e),
+            }
+            state.story_generating.set(false);
+        });
+    }
+
+    pub fn mine_subtitles(&mut self, raw_text: String) {
+        let trimmed = raw_text.trim().to_owned();
+        if trimmed.is_empty() || *self.subtitle_loading.read() {
+            return;
+        }
+        self.subtitle_loading.set(true);
+        self.subtitle_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        let lang = self.target_lang.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.mine_subtitles(&trimmed, Some(&lang))).await {
+                Ok(resp) => state.subtitle_result.set(Some(resp)),
+                Err(e) => state.subtitle_error.set(Some(e)),
+            }
+            state.subtitle_loading.set(false);
+        });
+    }
+
+    pub fn add_subtitle_candidate_to_deck(&mut self, cand: SubtitleCandidate) {
+        let word = if !cand.lemma.trim().is_empty() {
+            cand.lemma.clone()
+        } else {
+            cand.target_word.clone()
+        };
+        if word.trim().is_empty() {
+            return;
+        }
+        let mut state = *self;
+        let client = self.client();
+        let key_mark = format!("{}:{}", cand.target_word, cand.start_ms);
+        let word_lbl = word.clone();
+        spawn(async move {
+            let res = run_blocking(move || {
+                client.add_vocab_with_context(
+                    &word,
+                    &cand.reading,
+                    &cand.meaning,
+                    &cand.sentence,
+                    "subtitles",
+                )
+            })
+            .await;
+            match res {
+                Ok(_) => {
+                    {
+                        let mut added = state.subtitle_added.write();
+                        if !added.contains(&key_mark) {
+                            added.push(key_mark);
+                        }
+                    }
+                    state
+                        .status_notice
+                        .set(Some(format!("Mined \"{word_lbl}\" with subtitle context.")));
+                    state.refresh_vocab();
+                }
+                Err(e) => state.subtitle_error.set(Some(e)),
+            }
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // v0.0.5: Guided Unit Path, Script Trainer, Mistakes & Journal
+    // -----------------------------------------------------------------------
+
+    pub fn refresh_curriculum_units(&mut self) {
+        self.curriculum_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.get_curriculum_units(None)).await {
+                Ok(resp) => state.curriculum_units.set(resp.units),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.curriculum_loading.set(false);
+        });
+    }
+
+    pub fn refresh_script_deck(&mut self, group: Option<String>) {
+        self.script_group.set(group.clone());
+        self.script_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.get_script_deck(None, group.as_deref())).await {
+                Ok(resp) => state.script_deck.set(Some(resp)),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.script_loading.set(false);
+        });
+    }
+
+    pub fn start_script_quiz(&mut self) {
+        self.script_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        let group = self.script_group.read().clone();
+        spawn(async move {
+            match run_blocking(move || client.get_script_quiz(None, group.as_deref(), 8)).await {
+                Ok(resp) => {
+                    state.script_quiz_index.set(0);
+                    state.script_quiz_picked.set(None);
+                    state.script_quiz_score.set((0, 0));
+                    state.script_quiz.set(Some(resp));
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.script_loading.set(false);
+        });
+    }
+
+    pub fn answer_script_quiz(&mut self, ch: String, picked: String, correct_answer: String) {
+        if self.script_quiz_picked.read().is_some() {
+            return;
+        }
+        let is_correct = picked == correct_answer;
+        self.script_quiz_picked.set(Some(picked));
+        {
+            let (ok_n, total_n) = *self.script_quiz_score.read();
+            self.script_quiz_score
+                .set((ok_n + usize::from(is_correct), total_n + 1));
+        }
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            let _ = run_blocking(move || client.submit_script_answer(None, &ch, is_correct)).await;
+            let grp = state.script_group.read().clone();
+            state.refresh_script_deck(grp);
+        });
+    }
+
+    pub fn refresh_mistakes(&mut self) {
+        self.mistakes_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.list_mistakes(None)).await {
+                Ok(resp) => state.mistakes.set(resp.mistakes),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.mistakes_loading.set(false);
+        });
+    }
+
+    pub fn toggle_mistake(&mut self, mistake_id: String) {
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.toggle_mistake(&mistake_id)).await {
+                Ok(updated) => {
+                    let mut list = state.mistakes.write();
+                    if let Some(m) = list.iter_mut().find(|x| x.id == updated.id) {
+                        m.mastered = updated.mastered;
+                    }
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn delete_mistake(&mut self, mistake_id: String) {
+        let mut state = *self;
+        let client = self.client();
+        let rm_id = mistake_id.clone();
+        spawn(async move {
+            match run_blocking(move || client.delete_mistake(&mistake_id)).await {
+                Ok(()) => {
+                    state.mistakes.write().retain(|m| m.id != rm_id);
+                }
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+        });
+    }
+
+    pub fn refresh_journal(&mut self) {
+        self.journal_loading.set(true);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.list_journal(None)).await {
+                Ok(resp) => state.journal_entries.set(resp.entries),
+                Err(e) => state.status_notice.set(Some(e)),
+            }
+            state.journal_loading.set(false);
+        });
+    }
+
+    pub fn check_journal(&mut self, prompt: String, user_text: String) {
+        let trimmed = user_text.trim().to_owned();
+        if trimmed.is_empty() || *self.journal_checking.read() {
+            return;
+        }
+        self.journal_checking.set(true);
+        self.journal_error.set(None);
+        let mut state = *self;
+        let client = self.client();
+        spawn(async move {
+            match run_blocking(move || client.check_journal(&prompt, &trimmed)).await {
+                Ok(entry) => {
+                    state.journal_latest.set(Some(entry));
+                    state.refresh_journal();
+                }
+                Err(e) => state.journal_error.set(Some(e)),
+            }
+            state.journal_checking.set(false);
+        });
     }
 }

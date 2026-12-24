@@ -33,12 +33,15 @@ use kotoba_client::helpers::{
     pron_from_report, session_detail_to_chat_items, teacher_from_value,
 };
 use kotoba_client::models::{
-    CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse, DailyPlan,
-    GrammarMilestone, HvptQuizResponse, ImmersionResponse, LearnerProgress, LlmConfig, MinimalPair,
-    OnboardingRequest, PackSummary, PackVocabItem, PairNote, PracticeSubMode, PronResult,
-    ReadingPassage, SavePairNoteRequest, Scenario, SessionDetail, SessionSummary, Settings,
-    SpeechChatRequest, TabMode, TeacherMsg, TokenSpan, TranslationGrade, TranslationPrompt,
-    TtsConfig, VocabCard, VocabCounts, load_history, load_settings, save_history, save_settings,
+    AuthStatusResponse, CatchUpResponse, ChatItem, ChatRequest, ClientAction, ClozeCardResponse,
+    CurriculumUnit, DailyPlan, DictionaryStatus, GrammarMilestone, HvptQuizResponse,
+    ImmersionResponse, InviteCode, JournalEntry, LearnerProgress, LibraryItemSummary, LlmConfig,
+    MinimalPair, MistakeItem, OnboardingRequest, PackSummary, PackVocabItem, PairNote,
+    PitchCompareResponse, PracticeSubMode, PronResult, ReadingPassage, SavePairNoteRequest,
+    Scenario, ScriptDeckResponse, ScriptQuizResponse, SessionDetail, SessionSummary, Settings,
+    SpeechChatRequest, SrsStudyCard, SubtitleCandidate, SubtitleMineResponse, TabMode, TeacherMsg,
+    TokenSpan, TranslationGrade, TranslationPrompt, TtsConfig, VocabCard, VocabCounts,
+    WeakPhoneme, load_history, load_settings, save_history, save_settings,
 };
 use kotoba_client::offline::OfflineSrsStore;
 use kotoba_client::state::{PronunciationState, ReadingState, TranslatorState, VocabState};
@@ -76,6 +79,15 @@ pub(crate) enum VocabSubTab {
     Deck,
     Pack,
     Cloze,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ProgressSubTab {
+    Overview,
+    Units,
+    Script,
+    Mistakes,
+    Journal,
 }
 
 pub struct Kotoba {
@@ -123,6 +135,7 @@ pub struct Kotoba {
 
     // Tap-any-word inline lookup
     pub(crate) lookup_source: Option<LookupSource>,
+    pub(crate) lookup_context_text: String,
     pub(crate) lookup_tokens: Vec<TokenSpan>,
     pub(crate) lookup_loading: bool,
     pub(crate) lookup_error: Option<String>,
@@ -132,6 +145,12 @@ pub struct Kotoba {
     // Practice & Vocab states
     pub(crate) pron: PronunciationState,
     pub(crate) pron_custom_input: Entity<TextInput>,
+    pub(crate) weak_phonemes: Vec<WeakPhoneme>,
+    pub(crate) weak_phonemes_loading: bool,
+    pub(crate) last_pron_audio_b64: Option<String>,
+    pub(crate) pitch_compare: Option<PitchCompareResponse>,
+    pub(crate) pitch_compare_loading: bool,
+    pub(crate) pitch_compare_error: Option<String>,
     pub(crate) minimal_pairs: Vec<MinimalPair>,
     pub(crate) minimal_pairs_loading: bool,
     pub(crate) hvpt_quiz: Option<HvptQuizResponse>,
@@ -144,10 +163,33 @@ pub struct Kotoba {
     pub(crate) immersion_source_text: String,
     pub(crate) immersion_loading: bool,
     pub(crate) immersion_error: Option<String>,
+    pub(crate) library_items: Vec<LibraryItemSummary>,
+    pub(crate) library_loading: bool,
+    pub(crate) library_saving: bool,
+    pub(crate) library_status: Option<String>,
+    pub(crate) story_topic_input: Entity<TextInput>,
+    pub(crate) story_generating: bool,
+    pub(crate) subtitle_input: Entity<TextInput>,
+    pub(crate) subtitle_mining: bool,
+    pub(crate) subtitle_result: Option<SubtitleMineResponse>,
+    pub(crate) subtitle_error: Option<String>,
+    pub(crate) subtitle_added: Vec<String>,
     pub(crate) translator: TranslatorState,
     pub(crate) vocab: VocabState,
+    pub(crate) srs_mode: String,
+    pub(crate) srs_queue: Vec<SrsStudyCard>,
+    pub(crate) srs_index: usize,
+    pub(crate) srs_reveal: bool,
     pub(crate) vocab_search_input: Entity<TextInput>,
     pub(crate) vocab_sub: VocabSubTab,
+    pub(crate) dict_scope: String,
+    pub(crate) dict_results: Vec<PackVocabItem>,
+    pub(crate) dict_search_loading: bool,
+    pub(crate) dict_search_error: Option<String>,
+    pub(crate) dictionaries: Vec<DictionaryStatus>,
+    pub(crate) dictionaries_loading: bool,
+    pub(crate) dict_action_lang: Option<String>,
+    pub(crate) dict_status_msg: Option<String>,
     pub(crate) pack_vocab: Vec<PackVocabItem>,
     pub(crate) pack_vocab_total: usize,
     pub(crate) pack_vocab_loading: bool,
@@ -165,12 +207,33 @@ pub struct Kotoba {
     pub(crate) vocab_export_status: Option<String>,
 
     // Progress & Settings overlays
+    pub(crate) progress_tab: ProgressSubTab,
     pub(crate) progress: Option<LearnerProgress>,
     pub(crate) progress_loading: bool,
     pub(crate) progress_error: Option<String>,
     pub(crate) grammar_milestones: Vec<GrammarMilestone>,
     pub(crate) grammar_loading: bool,
     pub(crate) grammar_error: Option<String>,
+    pub(crate) curriculum_units: Vec<CurriculumUnit>,
+    pub(crate) curriculum_loading: bool,
+    pub(crate) curriculum_error: Option<String>,
+    pub(crate) script_deck: Option<ScriptDeckResponse>,
+    pub(crate) script_loading: bool,
+    pub(crate) script_error: Option<String>,
+    pub(crate) script_quiz: Option<ScriptQuizResponse>,
+    pub(crate) script_quiz_index: usize,
+    pub(crate) script_quiz_picked: Option<String>,
+    pub(crate) script_quiz_score: usize,
+    pub(crate) mistakes: Vec<MistakeItem>,
+    pub(crate) mistakes_loading: bool,
+    pub(crate) mistakes_error: Option<String>,
+    pub(crate) journal_entries: Vec<JournalEntry>,
+    pub(crate) journal_loading: bool,
+    pub(crate) journal_checking: bool,
+    pub(crate) journal_error: Option<String>,
+    pub(crate) journal_latest: Option<JournalEntry>,
+    pub(crate) journal_prompt_input: Entity<TextInput>,
+    pub(crate) journal_text_input: Entity<TextInput>,
     pub(crate) catchup_input: Entity<TextInput>,
     pub(crate) catchup_pending: bool,
     pub(crate) catchup_error: Option<String>,
@@ -179,6 +242,22 @@ pub struct Kotoba {
     pub(crate) pair_notes_loading: bool,
     pub(crate) pair_note_input: Entity<TextInput>,
     pub(crate) pair_note_saving: bool,
+
+    // Multi-user Auth & Admin
+    pub(crate) auth_status: Option<AuthStatusResponse>,
+    pub(crate) auth_loading: bool,
+    pub(crate) auth_pending: bool,
+    pub(crate) auth_error: Option<String>,
+    pub(crate) auth_notice: Option<String>,
+    pub(crate) auth_username_input: Entity<TextInput>,
+    pub(crate) auth_password_input: Entity<TextInput>,
+    pub(crate) auth_invite_input: Entity<TextInput>,
+    pub(crate) auth_invites: Vec<InviteCode>,
+    pub(crate) auth_invites_loading: bool,
+
+    // Backup
+    pub(crate) backup_exporting: bool,
+    pub(crate) backup_status: Option<String>,
 
     pub(crate) settings_url_input: Entity<TextInput>,
     pub(crate) settings_token_input: Entity<TextInput>,
@@ -287,6 +366,21 @@ impl Kotoba {
                 cx,
             )
         });
+        let story_topic_input =
+            cx.new(|cx| TextInput::new("Topic for i+1 story (optional, e.g. cafe, travel)…", &look, 1, cx));
+        let subtitle_input = cx.new(|cx| {
+            TextInput::new("Paste .srt or .vtt subtitles to mine i+1 sentences…", &look, 3, cx)
+        });
+        let journal_prompt_input = cx.new(|cx| {
+            let mut f = TextInput::new("Journal prompt (e.g. What did you do today?)", &look, 1, cx);
+            f.set_text("Write 2-3 sentences about your day.".to_owned(), cx);
+            f
+        });
+        let journal_text_input =
+            cx.new(|cx| TextInput::new("Write your journal entry in your target language…", &look, 3, cx));
+        let auth_username_input = cx.new(|cx| TextInput::new("Username", &look, 1, cx));
+        let auth_password_input = cx.new(|cx| TextInput::new("Password", &look, 1, cx));
+        let auth_invite_input = cx.new(|cx| TextInput::new("Invite code (if required)", &look, 1, cx));
 
         let sub_chat = cx.subscribe_in(&input, window, |this, _, _: &Submitted, window, cx| {
             this.submit_composer(window, cx);
@@ -298,7 +392,7 @@ impl Kotoba {
         let sub_vocab =
             cx.subscribe_in(&vocab_search_input, window, |this, _, _: &Submitted, _window, cx| {
                 match this.vocab_sub {
-                    VocabSubTab::Pack => this.refresh_pack_vocab(cx),
+                    VocabSubTab::Pack => this.search_dictionary_or_pack(cx),
                     VocabSubTab::Deck => this.refresh_vocab(cx),
                     VocabSubTab::Cloze => this.fetch_cloze_card(cx),
                 }
@@ -357,6 +451,7 @@ impl Kotoba {
             onboarding_pending: false,
             onboarding_error: None,
             lookup_source: None,
+            lookup_context_text: String::new(),
             lookup_tokens: Vec::new(),
             lookup_loading: false,
             lookup_error: None,
@@ -364,6 +459,12 @@ impl Kotoba {
             lookup_added_words: Vec::new(),
             pron: PronunciationState::default(),
             pron_custom_input,
+            weak_phonemes: Vec::new(),
+            weak_phonemes_loading: false,
+            last_pron_audio_b64: None,
+            pitch_compare: None,
+            pitch_compare_loading: false,
+            pitch_compare_error: None,
             minimal_pairs: Vec::new(),
             minimal_pairs_loading: false,
             hvpt_quiz: None,
@@ -376,10 +477,33 @@ impl Kotoba {
             immersion_source_text: String::new(),
             immersion_loading: false,
             immersion_error: None,
+            library_items: Vec::new(),
+            library_loading: false,
+            library_saving: false,
+            library_status: None,
+            story_topic_input,
+            story_generating: false,
+            subtitle_input,
+            subtitle_mining: false,
+            subtitle_result: None,
+            subtitle_error: None,
+            subtitle_added: Vec::new(),
             translator: TranslatorState::default(),
             vocab: VocabState::default(),
+            srs_mode: "recognition".to_owned(),
+            srs_queue: Vec::new(),
+            srs_index: 0,
+            srs_reveal: false,
             vocab_search_input,
             vocab_sub: VocabSubTab::Deck,
+            dict_scope: "both".to_owned(),
+            dict_results: Vec::new(),
+            dict_search_loading: false,
+            dict_search_error: None,
+            dictionaries: Vec::new(),
+            dictionaries_loading: false,
+            dict_action_lang: None,
+            dict_status_msg: None,
             pack_vocab: Vec::new(),
             pack_vocab_total: 0,
             pack_vocab_loading: false,
@@ -395,12 +519,33 @@ impl Kotoba {
             vocab_import_status: None,
             vocab_export_pending: false,
             vocab_export_status: None,
+            progress_tab: ProgressSubTab::Overview,
             progress: None,
             progress_loading: false,
             progress_error: None,
             grammar_milestones: Vec::new(),
             grammar_loading: false,
             grammar_error: None,
+            curriculum_units: Vec::new(),
+            curriculum_loading: false,
+            curriculum_error: None,
+            script_deck: None,
+            script_loading: false,
+            script_error: None,
+            script_quiz: None,
+            script_quiz_index: 0,
+            script_quiz_picked: None,
+            script_quiz_score: 0,
+            mistakes: Vec::new(),
+            mistakes_loading: false,
+            mistakes_error: None,
+            journal_entries: Vec::new(),
+            journal_loading: false,
+            journal_checking: false,
+            journal_error: None,
+            journal_latest: None,
+            journal_prompt_input,
+            journal_text_input,
             catchup_input,
             catchup_pending: false,
             catchup_error: None,
@@ -409,6 +554,18 @@ impl Kotoba {
             pair_notes_loading: false,
             pair_note_input,
             pair_note_saving: false,
+            auth_status: None,
+            auth_loading: false,
+            auth_pending: false,
+            auth_error: None,
+            auth_notice: None,
+            auth_username_input,
+            auth_password_input,
+            auth_invite_input,
+            auth_invites: Vec::new(),
+            auth_invites_loading: false,
+            backup_exporting: false,
+            backup_status: None,
             settings_url_input,
             settings_token_input,
             settings_error: None,
@@ -441,11 +598,13 @@ impl Kotoba {
             _settings: cx.spawn(async move |this, cx| Self::follow_settings(this, cx).await),
             _subs: subs,
         };
+        view.refresh_auth_status(cx);
         view.refresh_packs(cx);
         view.refresh_tts_config(cx);
         view.refresh_scenarios(cx);
         view.refresh_sessions(cx);
         view.refresh_vocab(cx);
+        view.refresh_dictionaries(cx);
         view.refresh_minimal_pairs(cx);
         view.refresh_daily_plan(cx);
         if let Ok(tab_env) = std::env::var("KOTOBA_INITIAL_TAB") {
@@ -1801,6 +1960,9 @@ impl Kotoba {
         self.pron.pending = true;
         self.pron.result = None;
         self.pron.error = None;
+        self.last_pron_audio_b64 = Some(audio_b64.clone());
+        self.pitch_compare = None;
+        self.pitch_compare_error = None;
         cx.notify();
         let client = self.client();
         let payload = json!({
@@ -1831,6 +1993,7 @@ impl Kotoba {
                                 this.pron.romaji = report.target_romaji.clone();
                             }
                             this.pron.result = Some(report);
+                            this.refresh_weak_phonemes(cx);
                         } else {
                             this.pron.error =
                                 Some("Unexpected pronunciation response from server.".into());
@@ -2118,38 +2281,63 @@ impl Kotoba {
     pub(crate) fn start_vocab_review_from_server(&mut self, cx: &mut Context<Self>) {
         self.vocab.loading = true;
         self.vocab.error = None;
+        self.srs_reveal = false;
         cx.notify();
         let client = self.client();
+        let mode = self.srs_mode.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move { client.get_json("/api/vocab/due?limit=25", 15) })
+                .background_spawn(async move { client.get_srs_queue(&mode, 20) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.vocab.loading = false;
                 match result {
-                    Ok(v) => {
-                        let due: Vec<VocabCard> = v
-                            .get("words")
-                            .cloned()
-                            .and_then(|w| serde_json::from_value(w).ok())
-                            .unwrap_or_default();
-                        if let Some(c) = v.get("counts").cloned() {
-                            if let Ok(counts) = serde_json::from_value::<VocabCounts>(c) {
-                                this.vocab.counts = counts;
-                            }
-                        }
-                        if due.is_empty() {
+                    Ok(resp) => {
+                        if resp.cards.is_empty() {
                             this.vocab.review_mode = false;
+                            this.srs_queue.clear();
+                            this.srs_index = 0;
                             this.vocab.error = Some("No cards due right now! Great work.".into());
                         } else {
-                            let _ = this.offline_srs.cache_cards(&due);
-                            this.vocab.start_review(due);
+                            this.srs_queue = resp.cards;
+                            this.srs_index = 0;
+                            this.srs_reveal = false;
+                            this.vocab.review_mode = true;
+                            if this.srs_mode == "listening" {
+                                if let Some(first) = this.srs_queue.first().cloned() {
+                                    if !first.audio_b64.is_empty() {
+                                        let _ = this.play_b64(&first.audio_b64);
+                                    } else {
+                                        let lang = this.target_lang.clone();
+                                        this.play_tts_text(first.word, 0.88, &lang, cx);
+                                    }
+                                }
+                            }
                         }
                     }
                     Err(e) => {
                         let cached = this.offline_srs.load_cached_cards();
                         if !cached.is_empty() {
-                            this.vocab.start_review(cached);
+                            this.srs_queue = cached
+                                .into_iter()
+                                .map(|c| SrsStudyCard {
+                                    id: c.id,
+                                    word: c.word,
+                                    reading: c.reading,
+                                    romaji: c.romaji,
+                                    meaning: c.meaning,
+                                    example: c.example.clone(),
+                                    context_sentence: c.example,
+                                    context_source: "offline".to_owned(),
+                                    cloze_sentence: String::new(),
+                                    audio_b64: String::new(),
+                                    level: c.level,
+                                    mode: this.srs_mode.clone(),
+                                })
+                                .collect();
+                            this.srs_index = 0;
+                            this.srs_reveal = false;
+                            this.vocab.review_mode = true;
                             this.vocab.error = Some("Offline review — grades will sync when reconnected.".into());
                         } else {
                             this.vocab.error = Some(e);
@@ -2163,7 +2351,7 @@ impl Kotoba {
     }
 
     pub(crate) fn submit_vocab_grade(&mut self, grade: &'static str, cx: &mut Context<Self>) {
-        let Some(card) = self.vocab.current_review_card().cloned() else {
+        let Some(card) = self.srs_queue.get(self.srs_index).cloned() else {
             return;
         };
         let client = self.client();
@@ -2173,7 +2361,18 @@ impl Kotoba {
             card.id.clone()
         };
         let payload = json!({"word": card_key, "grade": grade});
-        self.vocab.advance_review();
+        self.srs_index += 1;
+        self.srs_reveal = false;
+        if self.srs_mode == "listening" {
+            if let Some(next) = self.srs_queue.get(self.srs_index).cloned() {
+                if !next.audio_b64.is_empty() {
+                    let _ = self.play_b64(&next.audio_b64);
+                } else {
+                    let lang = self.target_lang.clone();
+                    self.play_tts_text(next.word, 0.88, &lang, cx);
+                }
+            }
+        }
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx
@@ -2402,6 +2601,7 @@ impl Kotoba {
             return;
         }
         self.lookup_source = Some(source);
+        self.lookup_context_text = text.clone();
         self.lookup_loading = true;
         self.lookup_error = None;
         self.lookup_tokens.clear();
@@ -2439,15 +2639,21 @@ impl Kotoba {
         let client = self.client();
         let mark = word.clone();
         let surface_mark = tok.surface.clone();
+        let context_sentence = self.lookup_context_text.trim().to_owned();
+        let context_source = match self.lookup_source {
+            Some(LookupSource::Reading) => "reading",
+            _ => "chat",
+        }
+        .to_owned();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    client.add_vocab(
+                    client.add_vocab_with_context(
                         &word,
                         &tok.reading,
                         &tok.meaning,
-                        "",
-                        if tok.tier.is_empty() { None } else { Some(tok.tier.as_str()) },
+                        &context_sentence,
+                        &context_source,
                     )
                 })
                 .await;
@@ -2649,6 +2855,935 @@ impl Kotoba {
         .detach();
     }
 
+    // --------------------------------------------------- v0.0.5 auth & admin
+
+    pub(crate) fn refresh_auth_status(&mut self, cx: &mut Context<Self>) {
+        self.auth_loading = true;
+        self.auth_error = None;
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.auth_status() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.auth_loading = false;
+                match result {
+                    Ok(status) => {
+                        let is_admin = status.user.as_ref().map(|u| u.is_admin).unwrap_or(false);
+                        this.auth_status = Some(status);
+                        if is_admin {
+                            this.refresh_auth_invites(cx);
+                        } else {
+                            this.auth_invites.clear();
+                        }
+                    }
+                    Err(e) => this.auth_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn auth_sign_in(&mut self, cx: &mut Context<Self>) {
+        if self.auth_pending {
+            return;
+        }
+        let username = self.auth_username_input.read(cx).text().trim().to_owned();
+        let password = self.auth_password_input.read(cx).text().to_owned();
+        if username.is_empty() || password.is_empty() {
+            self.auth_error = Some("Enter both username and password.".into());
+            cx.notify();
+            return;
+        }
+        self.auth_pending = true;
+        self.auth_error = None;
+        self.auth_notice = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.auth_login(&username, &password, "kotoba-gpui") })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.auth_pending = false;
+                match result {
+                    Ok(resp) => {
+                        this.settings.api_token = resp.token.clone();
+                        let _ = save_settings(&this.settings);
+                        this.settings_token_input
+                            .update(cx, |f, cx| f.set_text(resp.token, cx));
+                        this.auth_password_input.update(cx, |f, cx| f.clear(cx));
+                        this.auth_notice = Some(format!("Signed in as {}.", resp.user.username));
+                        this.refresh_auth_status(cx);
+                        this.refresh_sessions(cx);
+                        this.refresh_vocab(cx);
+                        this.refresh_progress(cx);
+                        this.refresh_daily_plan(cx);
+                    }
+                    Err(e) => this.auth_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn auth_register(&mut self, cx: &mut Context<Self>) {
+        if self.auth_pending {
+            return;
+        }
+        let username = self.auth_username_input.read(cx).text().trim().to_owned();
+        let password = self.auth_password_input.read(cx).text().to_owned();
+        let invite = self.auth_invite_input.read(cx).text().trim().to_owned();
+        if username.is_empty() || password.is_empty() {
+            self.auth_error = Some("Enter a username and password to register.".into());
+            cx.notify();
+            return;
+        }
+        self.auth_pending = true;
+        self.auth_error = None;
+        self.auth_notice = None;
+        cx.notify();
+        let client = self.client();
+        let display_name = username.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.auth_register(&username, &password, &display_name, &invite, "kotoba-gpui")
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.auth_pending = false;
+                match result {
+                    Ok(resp) => {
+                        this.settings.api_token = resp.token.clone();
+                        let _ = save_settings(&this.settings);
+                        this.settings_token_input
+                            .update(cx, |f, cx| f.set_text(resp.token, cx));
+                        this.auth_password_input.update(cx, |f, cx| f.clear(cx));
+                        this.auth_invite_input.update(cx, |f, cx| f.clear(cx));
+                        this.auth_notice =
+                            Some(format!("Registered and signed in as {}.", resp.user.username));
+                        this.refresh_auth_status(cx);
+                        this.refresh_sessions(cx);
+                        this.refresh_vocab(cx);
+                        this.refresh_progress(cx);
+                        this.refresh_daily_plan(cx);
+                    }
+                    Err(e) => this.auth_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn auth_sign_out(&mut self, cx: &mut Context<Self>) {
+        if self.auth_pending {
+            return;
+        }
+        self.auth_pending = true;
+        self.auth_error = None;
+        self.auth_notice = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let _ = cx
+                .background_spawn(async move { client.auth_logout() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.auth_pending = false;
+                this.settings.api_token.clear();
+                let _ = save_settings(&this.settings);
+                this.settings_token_input.update(cx, |f, cx| f.clear(cx));
+                this.auth_invites.clear();
+                this.auth_notice = Some("Signed out.".into());
+                this.refresh_auth_status(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn auth_set_signup_mode(&mut self, mode: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.auth_set_signup_mode(&mode) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(new_mode) => {
+                        if let Some(st) = &mut this.auth_status {
+                            st.signup_mode = new_mode.clone();
+                        }
+                        this.auth_notice = Some(format!("Signup mode set to {new_mode}."));
+                    }
+                    Err(e) => this.auth_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_auth_invites(&mut self, cx: &mut Context<Self>) {
+        self.auth_invites_loading = true;
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.auth_list_invites() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.auth_invites_loading = false;
+                if let Ok(resp) = result {
+                    this.auth_invites = resp.invites;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn auth_create_invite(&mut self, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.auth_create_invite(5, 7) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(inv) => {
+                        this.auth_notice = Some(format!("Created invite code: {}", inv.code));
+                        this.refresh_auth_invites(cx);
+                    }
+                    Err(e) => this.auth_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn auth_delete_invite(&mut self, code: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.auth_delete_invite(&code) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(()) => this.refresh_auth_invites(cx),
+                    Err(e) => this.auth_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- v0.0.5 two-tier dictionaries
+
+    pub(crate) fn refresh_dictionaries(&mut self, cx: &mut Context<Self>) {
+        self.dictionaries_loading = true;
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.list_dictionaries() })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.dictionaries_loading = false;
+                if let Ok(resp) = result {
+                    this.dictionaries = resp.dictionaries;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn install_full_dictionary(&mut self, lang: String, cx: &mut Context<Self>) {
+        if self.dict_action_lang.is_some() {
+            return;
+        }
+        self.dict_action_lang = Some(lang.clone());
+        self.dict_status_msg = Some(format!("Installing full {} dictionary…", lang.to_uppercase()));
+        cx.notify();
+        let client = self.client();
+        let lang_req = lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.install_full_dictionary(&lang_req) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.dict_action_lang = None;
+                match result {
+                    Ok(_) => {
+                        this.dict_status_msg =
+                            Some(format!("Full {} dictionary install started/ready.", lang.to_uppercase()));
+                        this.refresh_dictionaries(cx);
+                    }
+                    Err(e) => this.dict_status_msg = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn delete_full_dictionary(&mut self, lang: String, cx: &mut Context<Self>) {
+        if self.dict_action_lang.is_some() {
+            return;
+        }
+        self.dict_action_lang = Some(lang.clone());
+        cx.notify();
+        let client = self.client();
+        let lang_req = lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.delete_full_dictionary(&lang_req) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.dict_action_lang = None;
+                match result {
+                    Ok(()) => {
+                        this.dict_status_msg =
+                            Some(format!("Removed full {} dictionary.", lang.to_uppercase()));
+                        this.refresh_dictionaries(cx);
+                    }
+                    Err(e) => this.dict_status_msg = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn search_dictionary_or_pack(&mut self, cx: &mut Context<Self>) {
+        let query = self.vocab_search_input.read(cx).text().trim().to_owned();
+        if query.is_empty() {
+            self.dict_results.clear();
+            self.dict_search_error = None;
+            self.refresh_pack_vocab(cx);
+            return;
+        }
+        self.dict_search_loading = true;
+        self.dict_search_error = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        let scope = self.dict_scope.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.search_dictionary_scoped(&query, &lang, &scope) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.dict_search_loading = false;
+                match result {
+                    Ok(v) => {
+                        let arr = v
+                            .get("results")
+                            .or_else(|| v.get("entries"))
+                            .or_else(|| v.get("items"))
+                            .and_then(|x| x.as_array())
+                            .cloned()
+                            .unwrap_or_default();
+                        this.dict_results = arr
+                            .into_iter()
+                            .enumerate()
+                            .map(|(idx, item)| {
+                                let word = as_str(&item, "word");
+                                let lemma = as_str(&item, "lemma");
+                                let reading = as_str(&item, "reading");
+                                let meaning = {
+                                    let m = as_str(&item, "meaning");
+                                    if !m.is_empty() {
+                                        m
+                                    } else if let Some(glosses) = item.get("glosses").and_then(|g| g.as_array()) {
+                                        glosses
+                                            .iter()
+                                            .filter_map(|g| g.as_str())
+                                            .collect::<Vec<_>>()
+                                            .join("; ")
+                                    } else {
+                                        as_str(&item, "gloss")
+                                    }
+                                };
+                                let tier = {
+                                    let t = as_str(&item, "tier");
+                                    if !t.is_empty() {
+                                        t
+                                    } else {
+                                        as_str(&item, "source")
+                                    }
+                                };
+                                PackVocabItem {
+                                    id: format!("dict-{idx}"),
+                                    rank: item.get("rank").and_then(|r| r.as_i64()),
+                                    word: if !word.is_empty() { word } else { lemma },
+                                    reading,
+                                    meaning,
+                                    pos: item.get("pos").and_then(|p| p.as_str()).map(str::to_owned),
+                                    tier,
+                                    example: item.get("example").and_then(|e| e.as_str()).map(str::to_owned),
+                                    example_reading: None,
+                                    zipf: None,
+                                    curated: None,
+                                }
+                            })
+                            .filter(|x| !x.word.is_empty())
+                            .collect();
+                    }
+                    Err(e) => this.dict_search_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- v0.0.5 weak phonemes & pitch contour
+
+    pub(crate) fn refresh_weak_phonemes(&mut self, cx: &mut Context<Self>) {
+        self.weak_phonemes_loading = true;
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_weak_phonemes(Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.weak_phonemes_loading = false;
+                if let Ok(resp) = result {
+                    this.weak_phonemes = resp.weak_phonemes;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn run_pitch_compare(&mut self, cx: &mut Context<Self>) {
+        if self.pitch_compare_loading {
+            return;
+        }
+        let Some(audio_b64) = self.last_pron_audio_b64.clone() else {
+            self.pitch_compare_error = Some("Record a shadow attempt first.".into());
+            cx.notify();
+            return;
+        };
+        let target = self.pron.target.clone();
+        if target.trim().is_empty() {
+            return;
+        }
+        self.pitch_compare_loading = true;
+        self.pitch_compare_error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.compare_shadowing(&target, &audio_b64) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.pitch_compare_loading = false;
+                match result {
+                    Ok(resp) => this.pitch_compare = Some(resp),
+                    Err(e) => this.pitch_compare_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- v0.0.5 library, i+1 story & subtitles
+
+    pub(crate) fn refresh_library(&mut self, cx: &mut Context<Self>) {
+        self.library_loading = true;
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.list_library(Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.library_loading = false;
+                if let Ok(resp) = result {
+                    this.library_items = resp.items;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn save_immersion_to_library(&mut self, cx: &mut Context<Self>) {
+        if self.library_saving {
+            return;
+        }
+        let text = if !self.immersion_source_text.trim().is_empty() {
+            self.immersion_source_text.clone()
+        } else if let Some(p) = &self.reading.passage {
+            p.passage.clone()
+        } else {
+            return;
+        };
+        let title: String = text.chars().take(28).collect::<String>().trim().to_owned();
+        let title = if title.is_empty() {
+            "Saved Reading".to_owned()
+        } else {
+            title
+        };
+        self.library_saving = true;
+        self.library_status = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.save_library_item(&title, &text, "article") })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.library_saving = false;
+                match result {
+                    Ok(item) => {
+                        this.library_status = Some(format!("Saved \"{}\" to library.", item.title));
+                        this.refresh_library(cx);
+                    }
+                    Err(e) => this.immersion_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn open_library_item(&mut self, item_id: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_library_item(&item_id) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(v) => {
+                        let item = v.get("item").unwrap_or(&v);
+                        let title = as_str(item, "title");
+                        let text = as_str(item, "text");
+                        if !text.is_empty() {
+                            this.reading.set_passage(ReadingPassage {
+                                title: if title.is_empty() { "Library Item".to_owned() } else { title },
+                                passage: text.clone(),
+                                ..Default::default()
+                            });
+                            this.analyze_immersion_text(text, cx);
+                        }
+                    }
+                    Err(e) => this.immersion_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn delete_library_item(&mut self, item_id: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.delete_library_item(&item_id) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(()) => this.refresh_library(cx),
+                    Err(e) => this.immersion_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn generate_i_plus_one_story(&mut self, cx: &mut Context<Self>) {
+        if self.story_generating {
+            return;
+        }
+        let topic = self.story_topic_input.read(cx).text().trim().to_owned();
+        self.story_generating = true;
+        self.immersion_error = None;
+        self.library_status = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.generate_i_plus_one_story(&topic, true) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.story_generating = false;
+                match result {
+                    Ok(v) => {
+                        let story = v.get("story").unwrap_or(&v);
+                        let title = {
+                            let t = as_str(story, "title");
+                            if t.is_empty() { "i+1 Story".to_owned() } else { t }
+                        };
+                        let text = {
+                            let t = as_str(story, "text");
+                            if !t.is_empty() { t } else { as_str(story, "passage") }
+                        };
+                        let reading = as_str(story, "reading");
+                        let translation = as_str(story, "translation");
+                        if !text.is_empty() {
+                            this.reading.set_passage(ReadingPassage {
+                                title: title.clone(),
+                                passage: text.clone(),
+                                reading,
+                                translation,
+                                ..Default::default()
+                            });
+                            this.immersion_source_text = text;
+                            this.library_status = Some(format!("Generated & saved \"{title}\"."));
+                            this.refresh_library(cx);
+                        }
+                    }
+                    Err(e) => this.immersion_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn mine_subtitles_from_input(&mut self, cx: &mut Context<Self>) {
+        if self.subtitle_mining {
+            return;
+        }
+        let raw = self.subtitle_input.read(cx).text().trim().to_owned();
+        if raw.is_empty() {
+            return;
+        }
+        self.subtitle_mining = true;
+        self.subtitle_error = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.mine_subtitles(&raw, Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.subtitle_mining = false;
+                match result {
+                    Ok(resp) => this.subtitle_result = Some(resp),
+                    Err(e) => this.subtitle_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn add_subtitle_candidate_to_deck(
+        &mut self,
+        cand: SubtitleCandidate,
+        cx: &mut Context<Self>,
+    ) {
+        let word = if !cand.lemma.is_empty() {
+            cand.lemma.clone()
+        } else {
+            cand.target_word.clone()
+        };
+        if word.trim().is_empty() {
+            return;
+        }
+        let client = self.client();
+        let mark = word.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    client.add_vocab_with_context(
+                        &word,
+                        &cand.reading,
+                        &cand.meaning,
+                        &cand.sentence,
+                        "subtitle",
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(_) => {
+                        if !this.subtitle_added.contains(&mark) {
+                            this.subtitle_added.push(mark);
+                        }
+                        this.refresh_vocab(cx);
+                    }
+                    Err(e) => this.subtitle_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // --------------------------------------------------- v0.0.5 unit path, script, mistakes, journal & backup
+
+    pub(crate) fn refresh_curriculum_units(&mut self, cx: &mut Context<Self>) {
+        self.curriculum_loading = true;
+        self.curriculum_error = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_curriculum_units(Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.curriculum_loading = false;
+                match result {
+                    Ok(resp) => this.curriculum_units = resp.units,
+                    Err(e) => this.curriculum_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_script_deck(&mut self, cx: &mut Context<Self>) {
+        self.script_loading = true;
+        self.script_error = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_script_deck(Some(&lang), None) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.script_loading = false;
+                match result {
+                    Ok(deck) => this.script_deck = Some(deck),
+                    Err(e) => this.script_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn start_script_quiz(&mut self, cx: &mut Context<Self>) {
+        self.script_loading = true;
+        self.script_error = None;
+        self.script_quiz_index = 0;
+        self.script_quiz_picked = None;
+        self.script_quiz_score = 0;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.get_script_quiz(Some(&lang), None, 8) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.script_loading = false;
+                match result {
+                    Ok(quiz) => this.script_quiz = Some(quiz),
+                    Err(e) => this.script_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn answer_script_quiz(&mut self, option: String, cx: &mut Context<Self>) {
+        let Some(quiz) = &self.script_quiz else {
+            return;
+        };
+        let Some(q) = quiz.questions.get(self.script_quiz_index) else {
+            return;
+        };
+        if self.script_quiz_picked.is_some() {
+            return;
+        }
+        let is_correct = option == q.answer;
+        if is_correct {
+            self.script_quiz_score += 1;
+        }
+        self.script_quiz_picked = Some(option);
+        let ch = q.char_str.clone();
+        let lang = self.target_lang.clone();
+        let client = self.client();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let _ = cx
+                .background_spawn(async move {
+                    client.submit_script_answer(Some(&lang), &ch, is_correct)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.refresh_script_deck(cx);
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_mistakes(&mut self, cx: &mut Context<Self>) {
+        self.mistakes_loading = true;
+        self.mistakes_error = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.list_mistakes(Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.mistakes_loading = false;
+                match result {
+                    Ok(resp) => this.mistakes = resp.mistakes,
+                    Err(e) => this.mistakes_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn toggle_mistake_mastered(&mut self, mistake_id: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        let mid = mistake_id.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.toggle_mistake(&mid) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(updated) => {
+                        if let Some(slot) = this.mistakes.iter_mut().find(|m| m.id == mistake_id) {
+                            *slot = updated;
+                        } else {
+                            this.refresh_mistakes(cx);
+                        }
+                    }
+                    Err(e) => this.mistakes_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn delete_mistake_item(&mut self, mistake_id: String, cx: &mut Context<Self>) {
+        let client = self.client();
+        let mid = mistake_id.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.delete_mistake(&mid) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(()) => this.mistakes.retain(|m| m.id != mistake_id),
+                    Err(e) => this.mistakes_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn refresh_journal(&mut self, cx: &mut Context<Self>) {
+        self.journal_loading = true;
+        self.journal_error = None;
+        cx.notify();
+        let client = self.client();
+        let lang = self.target_lang.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.list_journal(Some(&lang)) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.journal_loading = false;
+                match result {
+                    Ok(resp) => this.journal_entries = resp.entries,
+                    Err(e) => this.journal_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn submit_journal_check(&mut self, cx: &mut Context<Self>) {
+        if self.journal_checking {
+            return;
+        }
+        let prompt = self.journal_prompt_input.read(cx).text().trim().to_owned();
+        let user_text = self.journal_text_input.read(cx).text().trim().to_owned();
+        if user_text.is_empty() {
+            self.journal_error = Some("Write a few sentences first.".into());
+            cx.notify();
+            return;
+        }
+        self.journal_checking = true;
+        self.journal_error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { client.check_journal(&prompt, &user_text) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.journal_checking = false;
+                match result {
+                    Ok(entry) => {
+                        this.journal_latest = Some(entry);
+                        this.journal_text_input.update(cx, |f, cx| f.clear(cx));
+                        this.refresh_journal(cx);
+                    }
+                    Err(e) => this.journal_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn export_backup_zip(&mut self, cx: &mut Context<Self>) {
+        if self.backup_exporting {
+            return;
+        }
+        self.backup_exporting = true;
+        self.backup_status = None;
+        self.settings_error = None;
+        cx.notify();
+        let client = self.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let bytes = client.export_backup_bytes()?;
+                    let home = std::env::var_os("HOME")
+                        .map(std::path::PathBuf::from)
+                        .unwrap_or_else(|| std::path::PathBuf::from("."));
+                    let out_path = home.join("kotoba-backup.zip");
+                    std::fs::write(&out_path, &bytes)
+                        .map_err(|e| format!("Could not write backup zip: {e}"))?;
+                    Ok::<String, String>(out_path.display().to_string())
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.backup_exporting = false;
+                match result {
+                    Ok(path) => this.backup_status = Some(format!("Saved backup to {path}")),
+                    Err(e) => this.settings_error = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     // --------------------------------------------------- navigation helpers
 
     pub(crate) fn open_practice(&mut self, sub: PracticeSubMode, window: &mut Window, cx: &mut Context<Self>) {
@@ -2658,8 +3793,15 @@ impl Kotoba {
         self.tab = TabMode::Practice;
         self.practice_sub = sub;
         self.overlay = None;
-        if sub == PracticeSubMode::Pronunciation && self.minimal_pairs.is_empty() && !self.minimal_pairs_loading {
-            self.refresh_minimal_pairs(cx);
+        if sub == PracticeSubMode::Pronunciation {
+            if self.minimal_pairs.is_empty() && !self.minimal_pairs_loading {
+                self.refresh_minimal_pairs(cx);
+            }
+            if !self.weak_phonemes_loading {
+                self.refresh_weak_phonemes(cx);
+            }
+        } else if sub == PracticeSubMode::Reading && !self.library_loading {
+            self.refresh_library(cx);
         }
         window.focus(&self.focus_handle, cx);
         cx.notify();
@@ -2672,6 +3814,7 @@ impl Kotoba {
         self.tab = TabMode::Vocab;
         self.overlay = None;
         self.refresh_vocab(cx);
+        self.refresh_dictionaries(cx);
         window.focus(&self.focus_handle, cx);
         cx.notify();
     }
@@ -2718,6 +3861,8 @@ impl Kotoba {
         let tok = self.settings.api_token.clone();
         self.settings_url_input.update(cx, |f, cx| f.set_text(url, cx));
         self.settings_token_input.update(cx, |f, cx| f.set_text(tok, cx));
+        self.refresh_auth_status(cx);
+        self.refresh_dictionaries(cx);
         self.refresh_llm_config(cx);
         self.refresh_packs(cx);
         self.refresh_tts_config(cx);

@@ -325,9 +325,16 @@ class PronunciationAnalyzer:
                 run = 0
         return len(pauses), max(pauses) if pauses else 0
 
+    @staticmethod
+    def extract_pitch(audio16: np.ndarray, sample_rate: int = 16000, points: int = 48) -> dict:
+        from server.prosody import extract_pitch_contour_from_samples
+
+        return extract_pitch_contour_from_samples(audio16, sample_rate=sample_rate, points=points)
+
     def analyze(self, audio16: np.ndarray, target_text: str | None, heard: str, asr_confidence: float | None = None,
-                free_mode: bool = False) -> dict:
+                free_mode: bool = False, include_pitch: bool = False) -> dict:
         audio16 = np.asarray(audio16, dtype=np.float32)
+        pitch_contour = self.extract_pitch(audio16, sample_rate=16000) if include_pitch else None
         duration = len(audio16) / 16000.0
         logp = self._infer(audio16)
         T = logp.shape[0]
@@ -338,7 +345,7 @@ class PronunciationAnalyzer:
         asr_kana = self.kana_reading(heard)
         kana = target_kana if target_kana else asr_kana
         if not kana:
-            return {
+            res = {
                 "score": None, "target": target_text, "kana": "", "heard": heard, "mora": [],
                 "issues": [{"type": "no_speech", "severity": "high", "kana": "", "romaji": "",
                             "hint": "No Japanese speech was detected. Try again a little closer to the microphone.", "start_ms": 0}],
@@ -346,6 +353,9 @@ class PronunciationAnalyzer:
                             "pause_count": 0, "longest_pause_ms": 0, "base_mora_ms": 0},
                 "asr_confidence": asr_confidence, "greedy_kana": greedy_s, "mode": "free" if free_mode else "target",
             }
+            if include_pitch:
+                res["pitch_contour"] = pitch_contour
+            return res
 
         token_ids = [self.vocab[ch] for ch in kana]
         spans, peaks = self._forced_align(logp, token_ids)
@@ -480,7 +490,8 @@ class PronunciationAnalyzer:
                     "flags": [k for k in ("long", "sokuon", "hatsuon") if getattr(grp, "is_" + k)],
                 })
             return self._result(score, target_text, kana, heard, mora_out, issues, duration, speech_ms, rate,
-                                pause_count, longest_pause_ms, int(base_ms), asr_confidence, greedy_s, "free")
+                                pause_count, longest_pause_ms, int(base_ms), asr_confidence, greedy_s, "free",
+                                pitch_contour=pitch_contour)
 
         # ---------------- target mode: transcript evidence -----------------
         edit_bad = 0
@@ -591,11 +602,12 @@ class PronunciationAnalyzer:
                 "issue": grp.issues[0]["type"] if grp.issues else None,
             })
         return self._result(score, target_text, kana, heard, mora_out, issues, duration, speech_ms, rate,
-                            pause_count, longest_pause_ms, int(base_ms), asr_confidence, greedy_s, "target")
+                            pause_count, longest_pause_ms, int(base_ms), asr_confidence, greedy_s, "target",
+                            pitch_contour=pitch_contour)
 
     @staticmethod
     def _result(score, target_text, kana, heard, mora_out, issues, duration, speech_ms, rate, pause_count,
-                longest_pause_ms, base_ms, asr_confidence, greedy_s, mode):
+                longest_pause_ms, base_ms, asr_confidence, greedy_s, mode, pitch_contour=None):
         # de-duplicate and sort: high severity first, then by time
         sev_rank = {"high": 0, "medium": 1, "low": 2}
         seen = set()
@@ -606,7 +618,7 @@ class PronunciationAnalyzer:
                 continue
             seen.add(key)
             uniq.append(it)
-        return {
+        out = {
             "score": score, "target": target_text, "kana": kana, "heard": heard, "mora": mora_out,
             "issues": uniq,
             "fluency": {"duration_ms": int(duration * 1000), "speech_ms": int(speech_ms),
@@ -614,3 +626,6 @@ class PronunciationAnalyzer:
                         "longest_pause_ms": int(longest_pause_ms), "base_mora_ms": int(base_ms)},
             "asr_confidence": asr_confidence, "greedy_kana": greedy_s, "mode": mode,
         }
+        if pitch_contour is not None:
+            out["pitch_contour"] = pitch_contour
+        return out

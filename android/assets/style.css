@@ -1033,3 +1033,202 @@ ruby.jp-ruby rt {
     border: 1px solid var(--border);
     color: var(--muted);
 }
+
+/* v0.0.5: Weak Phonemes & Pitch Contour Shadowing */
+.weak-phoneme-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.weak-phoneme-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+}
+
+.weak-phoneme-chip.high {
+    border-color: var(--red);
+    background: var(--red-soft);
+    color: #ffd5dc;
+}
+
+.weak-phoneme-chip.mid {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+    color: var(--amber);
+}
+
+.weak-phoneme-chip.low {
+    border-color: var(--green);
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.weak-phoneme-sym {
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.weak-phoneme-rate {
+    font-size: 11px;
+    opacity: 0.88;
+}
+
+.pitch-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.pitch-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pitch-dot::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.pitch-dot.ref::before {
+    background: var(--blue);
+}
+
+.pitch-dot.user::before {
+    background: var(--accent);
+}
+
+.pitch-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 84px;
+    padding: 8px 6px 4px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.pitch-col {
+    flex: 1 1 0;
+    min-width: 8px;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+}
+
+.pitch-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    min-height: 2px;
+    transition: height 0.2s ease;
+}
+
+.pitch-bar.ref {
+    background: rgba(106, 163, 216, 0.8);
+}
+
+.pitch-bar.user {
+    background: rgba(224, 108, 77, 0.9);
+}
+
+/* v0.0.5: SRS Context Box */
+.srs-context-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+}
+
+/* v0.0.5: Curriculum Units, Script Trainer & Mistake Notebook */
+.unit-locked {
+    opacity: 0.68;
+}
+
+.script-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+}
+
+.script-cell {
+    min-height: 56px;
+    padding: 6px 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+}
+
+.script-cell.mastered {
+    border-color: var(--green);
+    background: var(--green-soft);
+}
+
+.script-char {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.script-rom {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.script-quiz-char {
+    font-size: 48px;
+    font-weight: 700;
+    text-align: center;
+    padding: 12px 0;
+    line-height: 1.2;
+}
+
+.script-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.mistake-diff {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mistake-bad {
+    color: #ffb8c3;
+    text-decoration: line-through;
+    font-size: 14px;
+}
+
+.mistake-good {
+    color: var(--green);
+    font-weight: 600;
+    font-size: 15px;
+}
