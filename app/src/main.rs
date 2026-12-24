@@ -346,6 +346,34 @@ impl Kotoba {
         view.refresh_sessions(cx);
         view.refresh_vocab(cx);
         view.refresh_minimal_pairs(cx);
+        if let Ok(tab_env) = std::env::var("KOTOBA_INITIAL_TAB") {
+            match tab_env.trim().to_ascii_lowercase().as_str() {
+                "practice" => {
+                    view.tab = TabMode::Practice;
+                }
+                "vocab" => {
+                    view.tab = TabMode::Vocab;
+                    view.refresh_pack_vocab(cx);
+                }
+                _ => {}
+            }
+        }
+        if let Ok(ov_env) = std::env::var("KOTOBA_INITIAL_OVERLAY") {
+            match ov_env.trim().to_ascii_lowercase().as_str() {
+                "scenarios" => view.overlay = Some(Overlay::Scenarios),
+                "progress" => {
+                    view.overlay = Some(Overlay::Progress);
+                    view.refresh_progress(cx);
+                    view.refresh_pair_notes(cx);
+                }
+                "settings" => {
+                    view.overlay = Some(Overlay::Settings);
+                    view.refresh_llm_config(cx);
+                }
+                "sessions" => view.overlay = Some(Overlay::Sessions),
+                _ => {}
+            }
+        }
         window.focus(&view.focus_handle, cx);
         view
     }

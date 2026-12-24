@@ -26,13 +26,13 @@ Most language apps lock you into cloud subscriptions, isolated flashcards, or ge
 
 ## Screenshots
 
-| Desktop — Welcome | Desktop — Roleplay Corrections | Desktop — Pronunciation Coaching |
+| Desktop — Welcome & Coach/Flow | Desktop — Pronunciation & HVPT | Desktop — FSRS Vocab & Cloze |
 | :---: | :---: | :---: |
-| ![](docs/screens/desktop-welcome.png) | ![](docs/screens/desktop-roleplay-chat.png) | ![](docs/screens/desktop-pron-result.png) |
+| ![](docs/screens/desktop-welcome.png) | ![](docs/screens/desktop-practice.png) | ![](docs/screens/desktop-vocab.png) |
 
-| Denial Phone — Welcome | Denial Phone — Scenario Picker | Denial Phone — Live Roleplay |
+| Denial Phone — Welcome | Denial Phone — Scenario Picker | Denial Phone — Progress & AI Catch-Up |
 | :---: | :---: | :---: |
-| ![](docs/screens/phone-welcome.png) | ![](docs/screens/phone-scenarios.png) | ![](docs/screens/phone-roleplay.png) |
+| ![](docs/screens/phone-welcome.png) | ![](docs/screens/phone-scenarios.png) | ![](docs/screens/phone-progress.png) |
 
 | Android — Chat (Coach / Flow) | Android — Practice & HVPT | Android — FSRS Vocab & Cloze | Android — Progress & AI Catch-Up |
 | :---: | :---: | :---: | :---: |
