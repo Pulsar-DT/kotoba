@@ -20,57 +20,58 @@
 
 ## Why Kotoba?
 
-Most language apps lock you into cloud subscriptions, isolated flashcards, or generic chatbots that can't actually hear how you pronounce sounds. Kotoba pairs a **native OpenAI tool-calling tutor** (local `llama.cpp`, Ollama, OpenRouter, or OpenAI) with **acoustic pronunciation analysis**, **FSRS-4.5 spaced repetition**, **declarative multi-language packs**, and **research-backed SLA drills**—all backed by a single local SQLite database with strict **multi-pair isolation** so you can study several languages at once without mixing decks, weak spots, or tutor notes.
+Most language apps lock you into cloud subscriptions, isolated flashcards, or generic chatbots that can't actually hear how you pronounce sounds. Kotoba pairs a **native OpenAI tool-calling tutor** (local `llama.cpp`, Ollama, OpenRouter, or OpenAI) with **acoustic pronunciation & pitch-contour analysis**, **4-mode FSRS-4.5 spaced repetition**, **two-tier offline dictionaries (common + full SQLite FTS5)**, **declarative multi-language packs**, and **multi-user internet auth with per-user SQLite isolation**—so you can self-host one server for yourself, friends, or a classroom and sync seamlessly across Linux Desktop, Denial Phone, and Android.
 
 ---
 
 ## Screenshots
 
-| Desktop — Welcome & Coach/Flow | Desktop — Pronunciation & HVPT | Desktop — FSRS Vocab & Cloze |
+| Desktop — Today's Plan & Chat | Desktop — Pronunciation & Pitch Contour | Desktop — 4-Mode SRS & Dual Dictionaries |
 | :---: | :---: | :---: |
 | ![](docs/screens/desktop-welcome.png) | ![](docs/screens/desktop-practice.png) | ![](docs/screens/desktop-vocab.png) |
 
-| Denial Phone — Welcome | Denial Phone — Scenario Picker | Denial Phone — Progress & AI Catch-Up |
+| Denial Phone — Today's Plan | Denial Phone — Scenarios | Denial Phone — Progress, Units & Script |
 | :---: | :---: | :---: |
 | ![](docs/screens/phone-welcome.png) | ![](docs/screens/phone-scenarios.png) | ![](docs/screens/phone-progress.png) |
 
-| Android — Chat (Coach / Flow) | Android — Practice & HVPT | Android — FSRS Vocab & Cloze | Android — Progress & AI Catch-Up |
+| Android — Chat & Tap-to-Lookup | Android — Practice & Pitch Shadowing | Android — 4-Mode SRS & Dual Dicts | Android — Progress, Units & Script |
 | :---: | :---: | :---: | :---: |
 | ![](docs/screens/android-chat.png) | ![](docs/screens/android-practice.png) | ![](docs/screens/android-vocab.png) | ![](docs/screens/android-progress.png) |
 
 ---
 
-## Practice & SLA Modes
+## Core Capabilities & Practice Modes
 
-| Mode | What You Do | Built-In SLA & AI Capabilities |
+| Area | What You Do | Built-In SLA, Acoustic & AI Capabilities |
 | :--- | :--- | :--- |
-| **Chat & Roleplay** | Free talk or structured roleplays (90 Japanese + curated scenarios across packs) | **Coach \| Flow** toggle (inline corrections vs. immersion recasts), **Post-Roleplay Debrief** (`/api/sessions/{id}/debrief`), TBLT micro-goal tracking (`complete_scenario_goal`), living per-pair tutor notes |
-| **Pronunciation & HVPT** | Drill target sentences, minimal pairs, and sound contrasts | Pluggable `wav2vec2` (Japanese mora/CTC + automatic non-`ja` transcript fallback) or `prosodic_ipa` (123-token timestamped phoneme/prosody model); **HVPT Listen-and-Pick Quiz** (randomized voices + `0.85×/1.0×/1.1×` speed) with 1-tap **Speak It** bridge |
-| **Reading Aloud (120s)** | Read tutor-generated or pasted passages aloud | Up to 120s audio capture, weaves due FSRS vocab & weak spots into level-appropriate passages, fluency pacing vs. pack `prosody_benchmarks.json`, segment highlighting |
-| **Live Translator** | Bidirectional sight or listening-only interpreter drills | `L1→L2` and `L2→L1` modes, **Listening Interpreter** toggle (audio-only prompt), `0–100` accuracy + naturalness scorecard & missing-nuance feedback |
-| **Vocab (FSRS-4.5 & Cloze)** | Spaced-repetition deck + corpus browser + contextual fill-in-the-blank | **FSRS-4.5** memory scheduling (90% retention), **lemmatized implicit SRS credit** (`食べました` → `食べる`), **My Deck \| Pack Vocab \| Cloze** tabs, offline JMdict + 12-pack dictionary lookup |
-| **Shadowing** | Listen & shadow native cadence | Slow (`0.85×`) or native (`1.0×`) TTS synthesis paired with language rhythm benchmarks (`/api/practice/shadow`) |
+| **Daily Plan & Onboarding** | 10-minute guided daily loop + streak tracking | First-run onboarding wizard, **Today's 10-Min Session** card (due reviews, weak-sound drill, tutor session), daily XP/streaks, and **Guided Unit Path** (6 sequential units per pack) |
+| **Chat & Roleplay** | Free talk or structured roleplays (90+ scenarios) with SSE streaming | **Coach \| Flow** toggle, auto-play + `0.75×` slow replay, hands-free mic auto-send, **Tap-Any-Word Inline Lookup** (IPA, gloss, **Hear**, **+ Deck** with source sentence), **Post-Roleplay Debrief** & searchable **Mistake Notebook** |
+| **Pronunciation & Pitch Shadowing** | Drill sentences, minimal pairs, and shadow native cadence | Pluggable `wav2vec2` or `prosodic_ipa` phoneme-confidence backend; **Phoneme Confidence Heatmap** + **Mora/Duration Timing Bars**; **Top Weak Sounds** tracker; **F0 Pitch-Contour Shadowing** overlay (`ref` vs. `user` semitone curve); **HVPT Listen-and-Pick Quiz** |
+| **Immersion Reading & Subtitles** | Paste articles, mine `.srt`/`.vtt` subtitles, or read generated stories | **Persistent Immersion Library** with `% Known` coverage analysis, **`.srt`/`.vtt` `i+1` Subtitle Miner** (surfaces 1-unknown-word lines for 1-click sentence mining), **`i+1` Graded Story Generator**, and 120s Reading Aloud fluency check |
+| **Vocab (4-Mode FSRS-4.5 & Anki)** | Context-rich sentence cards + offline review queue | **4 Study Modes** (**Recognition**, **Cloze**, **Listening**, **Speaking**), **Anki `.apkg` / CSV Import & Export**, **Offline SRS Cache & Queued Sync**, and **Two-Tier Dictionaries** (fast bundled 3.5k common-word pack + optional on-demand full SQLite FTS5 JMdict/CC-CEDICT/Kaikki dictionaries with deconjugation & `Both \| Common \| Full` scope toggle) |
+| **Script, Grammar & Writing** | Master non-Latin scripts, grammar checkpoints, and output | **Script / Alphabet Trainer & Quiz** (Hiragana/Katakana, Hangul, Cyrillic, Arabic connected forms, Devanagari, Pinyin tones), **Grammar Milestones** tracker, **Writing / Journal Coach** with native rewrites, and **Live Interpreter** (`L1↔L2`) |
+| **Multi-User Auth & Sync** | Self-host publicly over the internet | Salted `scrypt` username/password accounts, **Signup Control** (`open \| invite \| closed`) + admin invite codes, admin-gated LLM/TTS/dictionary controls, **per-user SQLite DB isolation**, and 1-click `.zip` Backup/Restore |
 
 ---
 
 ## 12 Tier-1 Language Packs
 
-Every language is a declarative, $O(N)$ pack under `packs/<lang>/` (with optional L1→L2 interference overlays under `packs/pairs/`). All 12 packs ship with **300 real-corpus `wordfreq` Zipf-ranked vocabulary entries** (3,600 total), phonology & minimal-pair contrasts, grammar taxonomies, register rules, prosody benchmarks, and starter scenarios:
+Every language is a declarative, $O(N)$ pack under `packs/<lang>/` (with optional L1→L2 interference overlays under `packs/pairs/`). All 12 packs ship with **1,000 real-corpus `wordfreq` Zipf-ranked vocabulary entries** (12,000 total) and a **3,500-entry offline common-word dictionary** (`dictionary.json.gz`, 42,000 total entries across 12 packs in 1.38 MB gzipped)—plus optional **on-demand full SQLite FTS5 dictionaries** (`data/dictionaries/<lang>.sqlite`: full JMdict ~210k, CC-CEDICT ~124k, Kaikki/Wiktionary 50k–200k+ with inflected forms):
 
-| Code | Language | Script | Proficiency Tiers | Starter + Corpus Vocab | Pair Overlays |
-| :---: | :--- | :--- | :--- | :---: | :--- |
-| `ja` | 日本語 (Japanese) | Kanji / Kana | `N5`–`N1` | 300 (JMdict + `pykakasi`) | `en-ja`, `ja-en` |
-| `en` | English | Latin | `A1`–`C2` | 300 (`wordfreq`) | `ja-en` |
-| `es` | Español (Spanish) | Latin | `A1`–`C2` | 300 (`wordfreq`) | `en-es` |
-| `fr` | Français (French) | Latin | `A1`–`C2` | 300 (`wordfreq`) | `en-fr` |
-| `it` | Italiano (Italian) | Latin | `A1`–`C2` | 300 (`wordfreq`) | `en-it` |
-| `pt` | Português (Portuguese) | Latin | `A1`–`C2` | 300 (`wordfreq`) | `en-pt` |
-| `zh` | 中文 (Mandarin) | Hanzi + Pinyin | `HSK1`–`HSK6` | 300 (`pypinyin` + `wordfreq`) | `en-zh` |
-| `ko` | 한국어 (Korean) | Hangul | `TOPIK1`–`TOPIK6` | 300 (`wordfreq`) | `en-ko` |
-| `de` | Deutsch (German) | Latin | `A1`–`C2` | 300 (`wordfreq`) | `en-de` |
-| `hi` | हिन्दी (Hindi) | Devanagari | `A1`–`C2` | 300 (`wordfreq`) | `en-hi` |
-| `ru` | Русский (Russian) | Cyrillic | `A1`–`C2` | 300 (`wordfreq`) | `en-ru` |
-| `ar` | العربية (Arabic) | Arabic (RTL) | `A1`–`C2` | 300 (`wordfreq`) | `en-ar` |
+| Code | Language | Script | Proficiency Tiers | Common Freq / Dict | Full SQLite Source | Pair Overlays |
+| :---: | :--- | :--- | :--- | :---: | :--- | :--- |
+| `ja` | 日本語 (Japanese) | Kanji / Kana | `N5`–`N1` | 1,000 / 3,500 | JMdict (~210k) | `en-ja`, `ja-en` |
+| `en` | English | Latin | `A1`–`C2` | 1,000 / 3,500 | Webster / Kaikki | `ja-en` |
+| `es` | Español (Spanish) | Latin | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-es` |
+| `fr` | Français (French) | Latin | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-fr` |
+| `it` | Italiano (Italian) | Latin | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-it` |
+| `pt` | Português (Portuguese) | Latin | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-pt` |
+| `zh` | 中文 (Mandarin) | Hanzi + Pinyin | `HSK1`–`HSK6` | 1,000 / 3,500 | CC-CEDICT (~124k) | `en-zh` |
+| `ko` | 한국어 (Korean) | Hangul | `TOPIK1`–`TOPIK6` | 1,000 / 3,500 | Kaikki + forms | `en-ko` |
+| `de` | Deutsch (German) | Latin | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-de` |
+| `hi` | हिन्दी (Hindi) | Devanagari | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-hi` |
+| `ru` | Русский (Russian) | Cyrillic | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-ru` |
+| `ar` | العربية (Arabic) | Arabic (RTL) | `A1`–`C2` | 1,000 / 3,500 | Kaikki + forms | `en-ar` |
 
 ---
 
@@ -87,11 +88,11 @@ flowchart LR
     end
 
     subgraph Server["server/ (FastAPI :18472)"]
-        API["REST API + Optional Bearer Auth"]
+        API["REST + SSE API · Multi-User Auth (scrypt + Invites)"]
         Tools["Native OpenAI Multi-Turn Tool Loop"]
-        DB["SQLite (data/kotoba.db)\nPair-Isolated FSRS · Sessions · Errors · Notes"]
-        Packs["12 Packs + 12 Pair Overlays\nPhonology · Vocab · Register · Prosody"]
-        Speech["Whisper ASR · wav2vec2 / prosodic_ipa · TTS"]
+        DB["Per-User SQLite (data/users/*.db)\nFSRS · Library · Mistakes · Phoneme Stats · Streaks"]
+        Packs["12 Packs + Dual Dictionaries\nBundled 42k Common + On-Demand Full SQLite FTS5"]
+        Speech["Whisper ASR · wav2vec2 / prosodic_ipa · F0 Prosody · TTS"]
         API --> Tools --> DB
         Tools --> Packs
         API --> Speech
@@ -156,7 +157,7 @@ VOICE_BACKEND=qwen3_tts VOICE_DEVICE=mps VOICE_API_KEY=my-secret \
 scripts/run_server.sh          # FastAPI on :18472; auto-starts local llama-server & whisper-server if needed
 ```
 
-Override defaults for BYO-LLM or the `prosodic_ipa` pronunciation backend:
+Override defaults for BYO-LLM, multi-user internet hosting, or the `prosodic_ipa` pronunciation backend:
 
 ```sh
 KOTOBA_SPAWN_LLM=0 \
@@ -164,8 +165,13 @@ KOTOBA_LLM_URL=https://api.openai.com/v1 \
 KOTOBA_LLM_MODEL_NAME=gpt-4o-mini \
 KOTOBA_LLM_API_KEY=sk-... \
 KOTOBA_PRON_BACKEND=prosodic_ipa \
+KOTOBA_SIGNUP_MODE=invite \
+KOTOBA_ADMIN_USER=admin \
+KOTOBA_ADMIN_PASSWORD=choose-a-strong-password \
 scripts/run_server.sh
 ```
+
+> **Multi-User Mode:** When no users are registered, Kotoba runs in single-user local mode (`data/kotoba.db`). Once the first user registers (automatically granted **Admin**) or `KOTOBA_ADMIN_USER` is set, Kotoba switches to multi-user mode with per-user SQLite DBs (`data/users/<id>.db`), signup control (`open`, `invite`, or `closed`), and admin-only server LLM/TTS/dictionary configuration.
 
 A systemd user service is included at [packaging/kotoba.service](packaging/kotoba.service).
 
@@ -189,12 +195,13 @@ ANDROID_NDK_HOME="$HOME/Android/Sdk/ndk/<version>" \
 ./scripts/build-android.sh
 ```
 
-### 5. Language Pack Corpus Builder & Validation
+### 5. Language Pack Corpus & Full SQLite Dictionary Builders
 
-Rebuild real-corpus `frequency_vocab.json` across all 12 packs and validate all 24 pack/overlay targets:
+Rebuild real-corpus `frequency_vocab.json` (1,000/pack) + common-word `dictionary.json.gz` (3,500/pack), install optional full SQLite FTS5 dictionaries (`data/dictionaries/<lang>.sqlite`), and validate all 24 pack/overlay targets:
 
 ```sh
-python scripts/build_pack_vocab.py --limit 300
+python scripts/build_rich_dictionaries.py
+python scripts/build_full_dictionary.py ja es fr   # or --all / --status (also 1-click in UI)
 python scripts/validate_pack.py
 ```
 
@@ -222,10 +229,11 @@ OPENAI_API_KEY=... python train/gen_tool_data.py \
 - **[SLA Research & OSS Roadmap](docs/sla-research-roadmap.md)** — research basis behind FSRS-4.5, HVPT, Flow/Debrief, TBLT, Cloze, and Shadowing.
 
 **Core Endpoints (`server/main.py`):**
-- **Config & Packs:** `GET /health`, `GET /api/config`, `GET /api/packs`, `GET /api/packs/{code}/minimal-pairs`, `GET /api/packs/{code}/vocab`, `GET/PUT /api/config/llm`, `GET/PUT /api/config/tts`
-- **Chat & Debrief:** `GET/POST /api/sessions`, `POST /api/sessions/{id}/debrief`, `POST /api/chat`, `POST /api/speech/chat`
-- **Practice & SLA:** `POST /api/pronounce`, `POST /api/practice/hvpt/quiz`, `POST /api/practice/cloze`, `POST /api/practice/shadow`, `POST /api/reading/{generate,evaluate}`, `POST /api/translate/{generate,evaluate}`
-- **Vocab, Dictionary & Progress:** `GET/POST /api/vocab`, `GET /api/vocab/due`, `POST /api/vocab/review`, `GET /api/dictionary/lookup`, `GET /api/progress`, `POST /api/progress/pair`, `GET/POST /api/progress/notes`, `DELETE /api/progress/notes/{id}`, `POST /api/tts`
+- **Auth & Admin:** `GET /api/auth/status`, `POST /api/auth/{register,login,logout,change-password}`, `GET/PUT /api/auth/admin/signup-mode`, `GET/POST/DELETE /api/auth/invites`, `GET/PUT /api/auth/users`
+- **Config, Packs & Dual Dictionaries:** `GET /health`, `GET /api/config`, `GET /api/packs`, `GET /api/dictionaries`, `POST/DELETE /api/dictionaries/{lang}/install`, `GET /api/dictionary/lookup?scope=both|common|full`, `GET/PUT /api/config/{llm,tts}`
+- **Daily Plan, Chat & Streaming:** `GET /api/daily-plan`, `POST /api/onboarding/complete`, `GET/POST /api/sessions`, `POST /api/sessions/{id}/debrief`, `POST /api/chat`, `POST /api/chat/stream` (SSE), `POST /api/speech/chat`, `POST /api/tokenize`
+- **Practice, Prosody & Immersion:** `POST /api/pronounce`, `GET /api/phonemes/weak`, `POST /api/shadowing/compare`, `POST /api/practice/{hvpt/quiz,cloze,shadow}`, `GET/POST /api/library`, `POST /api/library/generate-story`, `POST /api/immersion/analyze`, `POST /api/subtitles/mine`
+- **Vocab, Anki, Curriculum & Backup:** `GET/POST /api/vocab`, `GET /api/srs/queue?mode=recognition|cloze|listening|speaking`, `POST /api/vocab/import{,/anki}`, `GET /api/vocab/export`, `GET /api/curriculum/units`, `GET /api/script/{deck,quiz}`, `POST /api/script/answer`, `GET/POST /api/mistakes`, `GET/POST /api/journal`, `GET /api/backup/export`, `POST /api/backup/restore`
 
 ---
 
